@@ -38,5 +38,6 @@ class AppServiceProvider extends ServiceProvider
 
         // Pemetaan Policy Modul Gamifikasi (Man-015)
         Gate::policy(\App\Models\Badge015::class, \App\Policies\ManajemenLencanaPolicy015::class);
+        Gate::policy(\App\Models\Challenge015::class, \App\Policies\ManajemenTantanganPolicy015::class);
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ManajemenLencana015;
+use App\Http\Controllers\ManajemenTantangan015;
 use App\Http\Middleware\PastikanAdministrator314;
 use Illuminate\Support\Facades\Route;
 
@@ -8,7 +9,7 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 | Modul Gamifikasi (Man Rezki Setiawan - 102022430015)
 | PBI-13 Manajemen Lencana
-| PBI-14 Manajemen Tantangan      -- belum dikerjakan
+| PBI-14 Manajemen Tantangan
 | PBI-15 Keikutsertaan Tantangan  -- belum dikerjakan
 |--------------------------------------------------------------------------
 */
@@ -24,5 +25,12 @@ Route::middleware('auth')->group(function () {
         Route::put('/lencana/{lencana}', [ManajemenLencana015::class, 'update'])->name('lencana.update');
         Route::patch('/lencana/{lencana}/status', [ManajemenLencana015::class, 'status'])->name('lencana.status');
         Route::delete('/lencana/{lencana}', [ManajemenLencana015::class, 'destroy'])->name('lencana.destroy');
+
+        // PBI-14 (KF-15): pengelolaan tantangan berjangka, khusus administrator.
+        Route::get('/tantangan', [ManajemenTantangan015::class, 'index'])->name('tantangan.index');
+        Route::post('/tantangan', [ManajemenTantangan015::class, 'store'])->name('tantangan.store');
+        Route::put('/tantangan/{tantangan}', [ManajemenTantangan015::class, 'update'])->name('tantangan.update');
+        Route::delete('/tantangan/{tantangan}', [ManajemenTantangan015::class, 'destroy'])->name('tantangan.destroy');
+        Route::get('/tantangan/{tantangan}/peserta', [ManajemenTantangan015::class, 'peserta'])->name('tantangan.peserta');
     });
 });
