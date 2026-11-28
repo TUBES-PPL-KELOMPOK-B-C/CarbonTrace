@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\KeikutsertaanTantangan015;
 use App\Http\Controllers\ManajemenLencana015;
 use App\Http\Controllers\ManajemenTantangan015;
 use App\Http\Middleware\PastikanAdministrator314;
@@ -10,13 +11,20 @@ use Illuminate\Support\Facades\Route;
 | Modul Gamifikasi (Man Rezki Setiawan - 102022430015)
 | PBI-13 Manajemen Lencana
 | PBI-14 Manajemen Tantangan
-| PBI-15 Keikutsertaan Tantangan  -- belum dikerjakan
+| PBI-15 Keikutsertaan Tantangan
 |--------------------------------------------------------------------------
 */
 
 Route::middleware('auth')->group(function () {
     // PBI-13 (KF-14): galeri lencana, terbuka untuk semua pengguna yang sudah masuk.
     Route::get('/lencana', [ManajemenLencana015::class, 'galeri'])->name('lencana.galeri');
+
+    // PBI-15 (KF-16): keikutsertaan tantangan, untuk semua pengguna yang sudah masuk.
+    Route::get('/tantangan', [KeikutsertaanTantangan015::class, 'daftar'])->name('ikut.daftar');
+    Route::get('/tantangan-saya', [KeikutsertaanTantangan015::class, 'index'])->name('ikut.index');
+    Route::post('/tantangan/{tantangan}/ikuti', [KeikutsertaanTantangan015::class, 'store'])->name('ikut.store');
+    Route::delete('/tantangan/{tantangan}/mundur', [KeikutsertaanTantangan015::class, 'destroy'])->name('ikut.destroy');
+    Route::get('/api/tantangan-saya/progres', [KeikutsertaanTantangan015::class, 'progres'])->name('ikut.progres');
 
     // PBI-13 (KF-14): pengelolaan lencana, khusus administrator.
     Route::middleware(PastikanAdministrator314::class)->prefix('admin')->group(function () {

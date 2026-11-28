@@ -267,3 +267,81 @@
 
     .ct-tantangan__periode { grid-template-columns: 1fr; }
 }
+
+/* ==========================================================================
+   PBI-15 Keikutsertaan Tantangan (/tantangan dan /tantangan-saya)
+   ========================================================================== */
+
+/* Kisi kartu: tiga kolom di 1440px, dua di 768px, satu di 375px. */
+.ct-tantangan-kisi {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--ct-s4);
+}
+
+.ct-tantangan-kartu {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.ct-tantangan-rincian {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ct-s2) var(--ct-s4);
+    margin: var(--ct-s4) 0 0;
+}
+
+.ct-tantangan-rincian dt {
+    font-size: 12px;
+    color: var(--ct-text-muted);
+}
+
+.ct-tantangan-rincian dd {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ct-text);
+}
+
+.ct-kemajuan__teks {
+    margin: var(--ct-s2) 0 0;
+    font-size: 13px;
+    color: var(--ct-text-muted);
+}
+
+/* Sisa waktu: tulisannya yang berubah, warnanya hanya penegas — bukan satu-satunya penanda. */
+.ct-sisa-waktu {
+    margin: var(--ct-s3) 0 0;
+    font-size: 13px;
+    color: var(--ct-text-muted);
+}
+
+.ct-sisa-waktu--mendesak {
+    color: var(--ct-warning);
+    font-weight: 600;
+}
+
+/* Tombol aksi didorong ke dasar kartu supaya seluruh kartu dalam satu baris rata bawahnya. */
+.ct-tantangan-kartu__aksi {
+    margin-top: auto;
+    padding-top: var(--ct-s4);
+    display: flex;
+    gap: var(--ct-s2);
+}
+
+@media (max-width: 1024px) {
+    .ct-tantangan-kisi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 560px) {
+    .ct-tantangan-kisi { grid-template-columns: minmax(0, 1fr); }
+
+    /* 375px: tombol ikuti melebar penuh (README bagian Perilaku responsif). */
+    .ct-tantangan-kartu__aksi,
+    .ct-tantangan-kartu__aksi form,
+    .ct-tombol-penuh { width: 100%; }
+}

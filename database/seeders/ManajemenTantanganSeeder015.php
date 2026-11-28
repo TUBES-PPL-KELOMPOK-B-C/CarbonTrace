@@ -63,7 +63,7 @@ class ManajemenTantanganSeeder015 extends Seeder
             foreach ($pesertaTersedia->take($jumlahPeserta) as $urutan => $peserta) {
                 $baris->peserta()->syncWithoutDetaching([
                     $peserta->id => [
-                        'status' => $baris->status() === 'berakhir' ? 'selesai' : 'aktif',
+                        'status' => $baris->status() === 'berakhir' ? 'selesai' : 'berjalan',
                         // Kemajuan dibuat berbeda-beda supaya urutan pada daftar peserta terlihat.
                         'progress' => round($target * (0.4 + $urutan * 0.25), 4),
                         'joined_at' => $baris->start_date->copy()->addDay(),
