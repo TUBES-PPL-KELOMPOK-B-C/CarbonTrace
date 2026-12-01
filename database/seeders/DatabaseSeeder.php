@@ -26,6 +26,9 @@ class DatabaseSeeder extends Seeder
             PengingatPencatatanHarianSeeder022::class,
             // Modul Gamifikasi (Man-015)
             ManajemenLencanaSeeder015::class,
+            ManajemenTantanganSeeder015::class,
+            KeikutsertaanTantanganSeeder015::class,
+            // Modul Target dan Pengingat (Alvin-022)
             LaporanJejakKarbonSeeder022::class,
         ]);
     }

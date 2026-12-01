@@ -1,0 +1,379 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Challenge015;
+use App\Models\User314;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+// PBI-14 Manajemen Tantangan (KF-15) - Modul Gamifikasi (Man-015).
+class ManajemenTantanganTest015 extends TestCase
+{
+    use RefreshDatabase;
+
+    private User314 $admin;
+
+    private User314 $pengguna;
+
+    private Category $kategori;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // 23 November 2026, pukul 09.00 WIB. Seluruh tanggal di kelas ini dihitung dari sini.
+        Carbon::setTestNow(Carbon::parse('2026-11-23 09:00', 'Asia/Jakarta'));
+
+        $peranAdmin = Role::firstOrCreate(['name' => 'administrator', 'guard_name' => 'web']);
+        $peranPengguna = Role::firstOrCreate(['name' => 'pengguna', 'guard_name' => 'web']);
+
+        $this->admin = User314::factory()->create(['role_id' => $peranAdmin->id]);
+        $this->admin->assignRole('administrator');
+
+        $this->pengguna = User314::factory()->create(['role_id' => $peranPengguna->id]);
+        $this->pengguna->assignRole('pengguna');
+
+        $this->kategori = Category::create(['name' => 'Listrik & Energi', 'code' => 'listrik', 'is_active' => true]);
+    }
+
+    private function isian(array $ubah = []): array
+    {
+        return $ubah + [
+            'category_id' => $this->kategori->id,
+            'title' => 'Pekan Transportasi Hijau',
+            'description' => 'Tinggalkan kendaraan pribadi minimal lima hari.',
+            'start_date' => '2026-11-25',
+            'end_date' => '2026-12-09',
+            'reduction_target' => '15',
+            'reward_points' => '200',
+        ];
+    }
+
+    private function tantangan(array $ubah = []): Challenge015
+    {
+        return Challenge015::create($ubah + [
+            'category_id' => $this->kategori->id,
+            'title' => 'Hemat Listrik Rumah',
+            'description' => 'Turunkan pemakaian listrik rumah.',
+            'start_date' => '2026-11-21',
+            'end_date' => '2026-12-04',
+            'reduction_target' => 20,
+            'reward_points' => 500,
+        ]);
+    }
+
+    private function denganPeserta(Challenge015 $tantangan, int $jumlah = 1): Challenge015
+    {
+        foreach (range(1, $jumlah) as $urutan) {
+            $tantangan->peserta()->attach(User314::factory()->create()->id, [
+                'status' => 'aktif',
+                'progress' => $urutan,
+                'joined_at' => Carbon::parse('2026-11-22 08:00', 'Asia/Jakarta'),
+            ]);
+        }
+
+        return $tantangan;
+    }
+
+    // --- Akses -------------------------------------------------------------------------------
+
+    public function test_tamu_dipantulkan_ke_halaman_masuk(): void
+    {
+        $this->get(route('tantangan.index'))->assertRedirect(route('auth.masuk'));
+    }
+
+    public function test_pengguna_biasa_tidak_boleh_membuka_pengelolaan_tantangan(): void
+    {
+        $this->actingAs($this->pengguna)->get(route('tantangan.index'))->assertForbidden();
+    }
+
+    public function test_administrator_melihat_tantangan_terpilah_ke_tiga_tab(): void
+    {
+        $berjalan = $this->tantangan(['title' => 'Sedang Berjalan']);
+        $akanDatang = $this->tantangan([
+            'title' => 'Akan Datang', 'start_date' => '2026-12-01', 'end_date' => '2026-12-15',
+        ]);
+        $berakhir = $this->tantangan([
+            'title' => 'Sudah Berakhir', 'start_date' => '2026-10-01', 'end_date' => '2026-10-20',
+        ]);
+
+        $jawaban = $this->actingAs($this->admin)->get(route('tantangan.index'));
+
+        $jawaban->assertOk()->assertSee('Sedang Berjalan')->assertSee('Akan Datang')->assertSee('Sudah Berakhir');
+
+        $tab = $jawaban->viewData('tab');
+        $this->assertTrue($tab['berjalan']->contains($berjalan));
+        $this->assertTrue($tab['akan-datang']->contains($akanDatang));
+        $this->assertTrue($tab['berakhir']->contains($berakhir));
+    }
+
+    // --- Pengujian wajib: aturan validasi ----------------------------------------------------
+
+    public function test_menolak_ketika_title_tidak_diisi(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('tantangan.store'), $this->isian(['title' => '']))
+            ->assertSessionHasErrors('title');
+
+        $this->assertDatabaseCount('challenges', 0);
+    }
+
+    public function test_menolak_ketika_start_date_tidak_diisi(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('tantangan.store'), $this->isian(['start_date' => '']))
+            ->assertSessionHasErrors('start_date');
+
+        $this->assertDatabaseCount('challenges', 0);
+    }
+
+    public function test_menolak_ketika_end_date_tidak_diisi(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('tantangan.store'), $this->isian(['end_date' => '']))
+            ->assertSessionHasErrors('end_date');
+
+        $this->assertDatabaseCount('challenges', 0);
+    }
+
+    public function test_menolak_ketika_reduction_target_tidak_diisi(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('tantangan.store'), $this->isian(['reduction_target' => '']))
+            ->assertSessionHasErrors('reduction_target');
+
+        $this->assertDatabaseCount('challenges', 0);
+    }
+
+    public function test_menolak_ketika_reward_points_tidak_diisi(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('tantangan.store'), $this->isian(['reward_points' => '']))
+            ->assertSessionHasErrors('reward_points');
+
+        $this->assertDatabaseCount('challenges', 0);
+    }
+
+    public function test_menolak_periode_kurang_dari_tujuh_hari(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('tantangan.store'), $this->isian([
+                'start_date' => '2026-11-25', 'end_date' => '2026-11-28',
+            ]))
+            ->assertSessionHasErrors(['end_date' => 'Tantangan minimal berjalan tujuh hari.']);
+
+        $this->assertDatabaseCount('challenges', 0);
+    }
+
+    public function test_menolak_tanggal_mulai_di_masa_lalu_saat_dibuat(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('tantangan.store'), $this->isian(['start_date' => '2026-11-22']))
+            ->assertSessionHasErrors('start_date');
+    }
+
+    public function test_menolak_poin_hadiah_di_luar_rentang_sepuluh_sampai_seribu(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('tantangan.store'), $this->isian(['reward_points' => '9']))
+            ->assertSessionHasErrors('reward_points');
+
+        $this->actingAs($this->admin)
+            ->post(route('tantangan.store'), $this->isian(['reward_points' => '1001']))
+            ->assertSessionHasErrors('reward_points');
+    }
+
+    public function test_administrator_dapat_membuat_tantangan_yang_sah(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('tantangan.store'), $this->isian())
+            ->assertRedirect(route('tantangan.index', ['tab' => 'akan-datang']))
+            ->assertSessionHas('sukses');
+
+        // Kolom tanggal dibandingkan lewat model, bukan baris mentah: Eloquent menyimpan kolom
+        // DATE lengkap dengan jam 00:00:00, jadi mencocokkan teksnya langsung ke basis data rapuh.
+        $tersimpan = Challenge015::firstWhere('title', 'Pekan Transportasi Hijau');
+        $this->assertSame('2026-11-25', $tersimpan->start_date->toDateString());
+        $this->assertSame('2026-12-09', $tersimpan->end_date->toDateString());
+        $this->assertSame(200, $tersimpan->reward_points);
+    }
+
+    // --- Pengujian wajib: periode tantangan berpeserta ---------------------------------------
+
+    public function test_tantangan_dengan_peserta_tidak_dapat_diubah_periodenya(): void
+    {
+        $tantangan = $this->denganPeserta($this->tantangan(), 3);
+
+        $this->actingAs($this->admin)
+            ->put(route('tantangan.update', $tantangan), $this->isian([
+                'title' => $tantangan->title,
+                'start_date' => '2026-11-26',
+                'end_date' => '2026-12-20',
+            ]))
+            ->assertSessionHasErrors(['start_date' => 'Tantangan ini sudah diikuti 3 orang, periodenya tidak bisa diubah.']);
+
+        $tetap = $tantangan->fresh();
+        $this->assertSame('2026-11-21', $tetap->start_date->toDateString());
+        $this->assertSame('2026-12-04', $tetap->end_date->toDateString());
+    }
+
+    public function test_target_dan_poin_tantangan_berpeserta_masih_boleh_diubah(): void
+    {
+        $tantangan = $this->denganPeserta($this->tantangan());
+
+        $this->actingAs($this->admin)
+            ->put(route('tantangan.update', $tantangan), $this->isian([
+                'title' => 'Hemat Listrik Rumah',
+                'start_date' => '2026-11-21',
+                'end_date' => '2026-12-04',
+                'reduction_target' => '25',
+                'reward_points' => '650',
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('challenges', ['id' => $tantangan->id, 'reward_points' => 650]);
+    }
+
+    public function test_tantangan_tanpa_peserta_boleh_berganti_periode(): void
+    {
+        $tantangan = $this->tantangan(['start_date' => '2026-12-01', 'end_date' => '2026-12-15']);
+
+        $this->actingAs($this->admin)
+            ->put(route('tantangan.update', $tantangan), $this->isian([
+                'title' => $tantangan->title,
+                'start_date' => '2026-12-05',
+                'end_date' => '2026-12-20',
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('2026-12-05', $tantangan->fresh()->start_date->toDateString());
+    }
+
+    // --- Pengujian wajib: status berganti sendiri --------------------------------------------
+
+    public function test_status_berganti_sendiri_saat_tanggal_terlewat(): void
+    {
+        $tantangan = $this->tantangan(['start_date' => '2026-11-25', 'end_date' => '2026-12-09']);
+
+        $this->assertSame('akan-datang', $tantangan->status());
+
+        // Hari pertama periode: langsung berjalan, tanpa ada kolom yang diubah.
+        Carbon::setTestNow(Carbon::parse('2026-11-25 07:00', 'Asia/Jakarta'));
+        $this->assertSame('berjalan', $tantangan->fresh()->status());
+        $this->assertSame('Hari ke-1 dari 15', $tantangan->fresh()->garisWaktuTerbaca());
+
+        // Hari terakhir masih berjalan, bukan berakhir.
+        Carbon::setTestNow(Carbon::parse('2026-12-09 21:00', 'Asia/Jakarta'));
+        $this->assertSame('berjalan', $tantangan->fresh()->status());
+
+        Carbon::setTestNow(Carbon::parse('2026-12-10 00:30', 'Asia/Jakarta'));
+        $this->assertSame('berakhir', $tantangan->fresh()->status());
+    }
+
+    public function test_peralihan_status_memakai_tengah_malam_asia_jakarta(): void
+    {
+        $tantangan = $this->tantangan(['start_date' => '2026-11-21', 'end_date' => '2026-12-04']);
+
+        // 4 Des 23.30 WIB = 4 Des 16.30 UTC. Kalau peralihannya memakai UTC, tantangan ini
+        // sudah dianggap berakhir padahal di Jakarta hari terakhirnya belum lewat.
+        Carbon::setTestNow(Carbon::parse('2026-12-04 23:30', 'Asia/Jakarta'));
+        $this->assertSame('berjalan', $tantangan->fresh()->status());
+
+        // 5 Des 00.30 WIB = 4 Des 17.30 UTC. Di Jakarta sudah tanggal 5, jadi sudah berakhir.
+        Carbon::setTestNow(Carbon::parse('2026-12-05 00:30', 'Asia/Jakarta'));
+        $this->assertSame('berakhir', $tantangan->fresh()->status());
+    }
+
+    public function test_tantangan_yang_mulai_hari_ini_langsung_berstatus_berjalan(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('tantangan.store'), $this->isian([
+                'start_date' => '2026-11-23', 'end_date' => '2026-12-07',
+            ]))
+            ->assertRedirect(route('tantangan.index', ['tab' => 'berjalan']));
+
+        $this->assertSame('berjalan', Challenge015::firstWhere('title', 'Pekan Transportasi Hijau')->status());
+    }
+
+    // --- Pengujian wajib: poin hadiah hanya sekali per peserta -------------------------------
+
+    // Penyaluran poinnya sendiri dibangun di PBI-15. Yang dijamin PBI-14 adalah jalan masuknya:
+    // satu peserta hanya boleh punya satu baris pada challenge_user, ditegakkan kunci utama
+    // gabungan di basis data, sehingga satu tantangan tidak bisa membayar orang yang sama dua kali.
+    public function test_poin_hadiah_tersalurkan_hanya_satu_kali_per_peserta(): void
+    {
+        $tantangan = $this->tantangan();
+        $peserta = User314::factory()->create();
+
+        $baris = [
+            'challenge_id' => $tantangan->id,
+            'user_id' => $peserta->id,
+            'status' => 'selesai',
+            'progress' => 20,
+            'joined_at' => Carbon::parse('2026-11-22 08:00', 'Asia/Jakarta'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+
+        DB::table('challenge_user')->insert($baris);
+
+        $this->expectException(QueryException::class);
+
+        try {
+            DB::table('challenge_user')->insert($baris);
+        } finally {
+            $this->assertSame(1, DB::table('challenge_user')
+                ->where('challenge_id', $tantangan->id)
+                ->where('user_id', $peserta->id)
+                ->count());
+        }
+    }
+
+    // --- Pembatalan dan penutupan ------------------------------------------------------------
+
+    public function test_tantangan_tanpa_peserta_dihapus_permanen(): void
+    {
+        $tantangan = $this->tantangan();
+
+        $this->actingAs($this->admin)
+            ->delete(route('tantangan.destroy', $tantangan))
+            ->assertSessionHas('sukses');
+
+        $this->assertDatabaseMissing('challenges', ['id' => $tantangan->id]);
+    }
+
+    public function test_tantangan_berpeserta_hanya_ditutup_bukan_dihapus(): void
+    {
+        $tantangan = $this->denganPeserta($this->tantangan(), 2);
+
+        $this->actingAs($this->admin)
+            ->delete(route('tantangan.destroy', $tantangan))
+            ->assertRedirect(route('tantangan.index', ['tab' => 'berakhir']));
+
+        // Barisnya tetap ada, pesertanya tetap tercatat, hanya periodenya dipangkas ke kemarin
+        // supaya statusnya langsung berakhir.
+        $this->assertSame('2026-11-22', $tantangan->fresh()->end_date->toDateString());
+        $this->assertSame(2, $tantangan->fresh()->peserta()->count());
+        $this->assertSame('berakhir', $tantangan->fresh()->status());
+    }
+
+    public function test_daftar_peserta_dapat_dibuka_administrator(): void
+    {
+        $tantangan = $this->denganPeserta($this->tantangan(), 2);
+        $nama = $tantangan->peserta()->first()->name;
+
+        $this->actingAs($this->admin)
+            ->get(route('tantangan.peserta', $tantangan))
+            ->assertOk()
+            ->assertSee($nama);
+
+        $this->actingAs($this->pengguna)
+            ->get(route('tantangan.peserta', $tantangan))
+            ->assertForbidden();
+    }
+}

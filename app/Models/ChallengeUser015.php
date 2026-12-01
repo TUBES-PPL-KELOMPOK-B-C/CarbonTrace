@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\Pivot;
+
+// PBI-15 Keikutsertaan Tantangan (KF-16) - Modul Gamifikasi (Man-015).
+//
+// Tabel `challenge_user` sudah punya model lain, `ChallengeUser314` (Rosi), yang dipakai modul
+// Akun untuk membaca kolom `progress` di papan peringkat. Model itu tidak disentuh maupun
+// diganti: ia tetap jalur baca milik modul Akun. Yang menulis baris keikutsertaan — mendaftar,
+// mengundurkan diri, memperbarui kemajuan dan status — adalah model ini.
+class ChallengeUser015 extends Pivot
+{
+    use HasFactory;
+
+    protected $table = 'challenge_user';
+
+    // Kunci utamanya gabungan (user_id + challenge_id), bukan kolom id tunggal.
+    public $incrementing = false;
+
+    // Empat status yang dikenali README. "mundur" tetap disimpan, tidak dihapus, supaya
+    // pendaftaran ulang bisa membedakan orang yang pernah ikut dari yang belum pernah.
+    public const STATUS = ['berjalan', 'selesai', 'gagal', 'mundur'];
+
+    // Baris yang lebih dulu ada memakai "aktif" (seeder papan peringkat Rosi-314 dan seeder
+    // tantangan PBI-14), yaitu sebelum keempat status README dipakai. Nilai itu diperlakukan
+    // sama dengan "berjalan" supaya peserta lama tidak luput dari perhitungan harian; begitu
+    // kemajuannya dihitung ulang, statusnya ikut tertulis dengan nilai baku.
+    public const STATUS_WARISAN = ['aktif'];
+
+    protected $fillable = [
+        'user_id',
+        'challenge_id',
+        'status',
+        'progress',
+        'joined_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'progress' => 'decimal:4',
+            'joined_at' => 'datetime',
+        ];
+    }
+
+    public function pengguna(): BelongsTo
+    {
+        return $this->belongsTo(User314::class, 'user_id');
+    }
+
+    public function tantangan(): BelongsTo
+    {
+        return $this->belongsTo(Challenge015::class, 'challenge_id');
+    }
+
+    // Peserta yang masih dihitung kemajuannya: yang mundur tidak ikut dihitung ulang penjadwal.
+    public function scopeMasihIkut(Builder $kueri): Builder
+    {
+        return $kueri->whereIn('status', array_merge(['berjalan', 'selesai', 'gagal'], self::STATUS_WARISAN));
+    }
+
+    public function scopeBerjalan(Builder $kueri): Builder
+    {
+        return $kueri->whereIn('status', array_merge(['berjalan'], self::STATUS_WARISAN));
+    }
+
+    // Menyimpan sebagian kolom. Barisnya dialamatkan dengan kedua kunci sekaligus, sebab
+    // tabel ini tidak punya kolom id: save() bawaan Eloquent tidak tahu baris mana yang
+    // dimaksud, jadi perubahannya diam-diam tidak pernah tertulis.
+    public function simpanKolom(array $nilai): bool
+    {
+        $tersimpan = (bool) static::query()
+            ->where('challenge_id', $this->challenge_id)
+            ->where('user_id', $this->user_id)
+            ->update($nilai + ['updated_at' => now()]);
+
+        if ($tersimpan) {
+            $this->forceFill($nilai)->syncOriginal();
+        }
+
+        return $tersimpan;
+    }
+
+    public function mundur(): bool
+    {
+        return $this->status === 'mundur';
+    }
+
+    // "62,5%" — dipakai batang kemajuan dan padanan teksnya.
+    public function kemajuanTerbaca(): string
+    {
+        $angka = (float) $this->progress;
+
+        $teks = $angka == (int) $angka
+            ? number_format($angka, 0, ',', '.')
+            : rtrim(rtrim(number_format($angka, 2, ',', '.'), '0'), ',');
+
+        return $teks.'%';
+    }
+}

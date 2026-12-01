@@ -14,3 +14,11 @@ Schedule::command('pengingat:kirim')->everyMinute()->withoutOverlapping();
 
 // Lonceng notifikasi (Alvin-111): pengingat otomatis bagi pengguna yang 24 jam belum mencatat.
 Schedule::command('notifikasi:pengingat-otomatis')->hourly()->withoutOverlapping();
+
+// PBI-15 Keikutsertaan Tantangan (Man-015): hitung ulang kemajuan peserta sekali sehari dan
+// bayarkan poin hadiah tantangan yang sudah berakhir. Jam 00.30 Asia/Jakarta, bukan 00.00,
+// supaya perhitungan tidak jatuh tepat di pergantian tanggal yang menentukan status tantangan.
+Schedule::command('tantangan:hitung-kemajuan')
+    ->dailyAt('00:30')
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping();

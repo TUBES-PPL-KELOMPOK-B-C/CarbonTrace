@@ -1,0 +1,196 @@
+@extends('layouts.aplikasi-111')
+
+@section('judul', 'Tantangan Saya')
+
+@push('aset')
+    @vite(['resources/css/gamifikasi-015.css'])
+    {{-- Tanpa JavaScript, batang kemajuan tidak pernah diisi dari API, jadi angka yang sudah
+         dirender di server yang dipakai dan kerangka berdenyutnya disembunyikan. --}}
+    <noscript>
+        <style>
+            [data-kemajuan-kerangka] { display: none !important; }
+            [data-kemajuan-isi][hidden] { display: block !important; }
+        </style>
+    </noscript>
+@endpush
+
+@section('isi')
+    <x-notifikasi />
+
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <p class="text-sm m-0" style="color: var(--ct-text-muted); max-width: 56ch;">
+            Kemajuan dihitung ulang sekali sehari dari catatan aktivitasmu, jadi angka hari ini
+            muncul setelah perhitungan malam berikutnya.
+        </p>
+        <x-tombol varian="sekunder" href="{{ route('ikut.daftar') }}">Cari Tantangan</x-tombol>
+    </div>
+
+    @if ($daftar->isEmpty())
+        <x-kosong pesan="Kamu belum mengikuti tantangan"
+                  subpesan="Ikut satu untuk mengubah kebiasaan dalam periode tertentu.">
+            <x-slot:aksi>
+                <x-tombol varian="utama" href="{{ route('ikut.daftar') }}">Cari Tantangan</x-tombol>
+            </x-slot:aksi>
+        </x-kosong>
+    @else
+        <ul class="ct-tantangan-kisi" role="list">
+            @foreach ($daftar as $ikut)
+                @php
+                    $tantangan = $ikut->tantangan;
+                    $persen = (float) $ikut->progress;
+                    $target = (float) $tantangan->reduction_target;
+                    $sisaHari = (int) \App\Models\Challenge015::hariIni()->diffInDays(
+                        \Carbon\CarbonImmutable::parse($tantangan->end_date->toDateString()), false);
+                @endphp
+
+                <li>
+                    <x-kartu class="ct-tantangan-kartu">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <h3 class="ct-kartu__judul mb-1">{{ $tantangan->title }}</h3>
+                                <p class="ct-tantangan__kategori m-0">{{ $tantangan->kategori->name ?? 'Kategori kosong' }}</p>
+                            </div>
+                            <x-pelat :varian="match ($ikut->status) {
+                                'selesai' => 'aman',
+                                'gagal' => 'terlampaui',
+                                default => 'hampir',
+                            }">
+                                {{ \Illuminate\Support\Str::ucfirst($ikut->status === 'berjalan' ? 'Berjalan' : $ikut->status) }}
+                            </x-pelat>
+                        </div>
+
+                        {{-- Keadaan memuat: kerangka berdenyut, bukan batang nol. Batang nol akan
+                             terbaca sebagai "belum ada kemajuan", padahal angkanya belum tiba. --}}
+                        <div class="mt-4" data-kemajuan-kerangka="{{ $tantangan->id }}" aria-hidden="true">
+                            <div class="ct-kerangka h-2 w-full"></div>
+                            <div class="ct-kerangka h-3 w-1/2 mt-2"></div>
+                        </div>
+
+                        <div class="mt-4" data-kemajuan-isi="{{ $tantangan->id }}" hidden>
+                            <div class="ct-kemajuan"
+                                 role="progressbar"
+                                 aria-valuenow="{{ round($persen, 1) }}"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100"
+                                 aria-label="Kemajuan {{ $tantangan->title }}">
+                                <span class="ct-kemajuan__batang" style="width: {{ min(100, max(0, $persen)) }}%"></span>
+                            </div>
+
+                            {{-- Padanan teks batang kemajuan, wajib ada (README bagian Aksesibilitas). --}}
+                            <p class="ct-kemajuan__teks">
+                                <strong>{{ $ikut->kemajuanTerbaca() }}</strong> turun dari kebiasaanmu
+                                sebelum ikut, target {{ $tantangan->targetTerbaca() }}.
+                            </p>
+                        </div>
+
+                        <dl class="ct-tantangan-rincian">
+                            <div>
+                                <dt>Periode</dt>
+                                <dd>{{ $tantangan->periodeTerbaca() }}</dd>
+                            </div>
+                            <div>
+                                <dt>Poin hadiah</dt>
+                                <dd>{{ number_format($tantangan->reward_points, 0, ',', '.') }}</dd>
+                            </div>
+                        </dl>
+
+                        @if ($tantangan->status() === 'berjalan')
+                            <p class="ct-sisa-waktu @if ($sisaHari < 3) ct-sisa-waktu--mendesak @endif">
+                                {{ $sisaHari === 0 ? 'Hari terakhir' : 'Sisa '.$sisaHari.' hari' }}
+                            </p>
+                        @elseif ($ikut->status === 'selesai')
+                            <p class="ct-sisa-waktu">Selesai, target tercapai. Poin hadiah sudah masuk.</p>
+                        @else
+                            <p class="ct-sisa-waktu">Periode berakhir, kemajuan berhenti di {{ $ikut->kemajuanTerbaca() }}.</p>
+                        @endif
+
+                        @if ($persen < $target && $tantangan->status() === 'berjalan')
+                            <p class="ct-catatan">
+                                Belum sampai target. Kemajuan ikut terbaca nol kalau tidak ada aktivitas
+                                yang dicatat — tanpa catatan, penurunanmu tidak bisa dibuktikan.
+                            </p>
+                        @endif
+
+                        @if ($tantangan->status() === 'berjalan')
+                            <div class="ct-tantangan-kartu__aksi">
+                                <x-tombol varian="hantu" data-buka-modal="modal-mundur-{{ $tantangan->id }}">
+                                    Mundur
+                                </x-tombol>
+                            </div>
+                        @endif
+                    </x-kartu>
+                </li>
+            @endforeach
+        </ul>
+
+        {{-- Modal konfirmasi mundur, satu per tantangan berjalan --}}
+        @foreach ($daftar as $ikut)
+            @if ($ikut->tantangan->status() === 'berjalan')
+                <x-modal id="modal-mundur-{{ $ikut->tantangan->id }}" judul="Mundur dari tantangan?" :bahaya="true">
+                    <p class="text-sm m-0" style="color: var(--ct-text-muted);">
+                        Kamu akan keluar dari <strong>{{ $ikut->tantangan->title }}</strong>.
+                        Poin yang sudah kamu peroleh tidak ditarik kembali, dan kamu masih boleh ikut
+                        lagi nanti — hanya saja perhitungan kemajuanmu dimulai ulang dari saat itu.
+                    </p>
+                    <x-slot:tombol>
+                        <x-tombol varian="hantu" onclick="document.getElementById('modal-mundur-{{ $ikut->tantangan->id }}').style.display='none'">
+                            Batal
+                        </x-tombol>
+                        <form method="POST" action="{{ route('ikut.destroy', $ikut->tantangan) }}">
+                            @csrf
+                            @method('DELETE')
+                            <x-tombol varian="bahaya" tipe="submit">Ya, mundur</x-tombol>
+                        </form>
+                    </x-slot:tombol>
+                </x-modal>
+            @endif
+        @endforeach
+    @endif
+
+    <script>
+        (function () {
+            // Angka kemajuan diambil dari API supaya kartunya memakai hasil hitungan penjadwal,
+            // sekaligus menghindari batang nol tampil sebagai "tidak ada kemajuan" saat memuat.
+            function tampilkan(id) {
+                var kerangka = document.querySelector('[data-kemajuan-kerangka="' + id + '"]');
+                var isi = document.querySelector('[data-kemajuan-isi="' + id + '"]');
+                if (kerangka) { kerangka.remove(); }
+                if (isi) { isi.hidden = false; }
+            }
+
+            fetch('{{ route('ikut.progres') }}', { headers: { 'Accept': 'application/json' } })
+                .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+                .then(function (jawaban) {
+                    (jawaban.data || []).forEach(function (baris) {
+                        var isi = document.querySelector('[data-kemajuan-isi="' + baris.tantangan_id + '"]');
+                        if (isi) {
+                            var batang = isi.querySelector('.ct-kemajuan__batang');
+                            var wadah = isi.querySelector('[role="progressbar"]');
+                            if (batang) { batang.style.width = Math.min(100, Math.max(0, baris.progres)) + '%'; }
+                            if (wadah) { wadah.setAttribute('aria-valuenow', baris.progres); }
+                        }
+                        tampilkan(baris.tantangan_id);
+                    });
+                })
+                .catch(function () {
+                    // API gagal: tetap tampilkan angka yang sudah dirender server, jangan biarkan
+                    // kerangka berdenyut selamanya.
+                })
+                .finally(function () {
+                    document.querySelectorAll('[data-kemajuan-isi]').forEach(function (isi) {
+                        tampilkan(isi.dataset.kemajuanIsi);
+                    });
+                });
+
+            document.querySelectorAll('[data-buka-modal]').forEach(function (tombol) {
+                tombol.addEventListener('click', function () {
+                    var m = document.getElementById(tombol.dataset.bukaModal);
+                    if (!m) { return; }
+                    m.removeAttribute('hidden');
+                    m.classList.remove('hidden');
+                    m.style.display = 'flex';
+                });
+            });
+        })();
+    </script>
+@endsection

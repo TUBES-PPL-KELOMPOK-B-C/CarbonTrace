@@ -1,0 +1,476 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Challenge015;
+use App\Models\ChallengeUser015;
+use App\Models\PointLog015;
+use App\Models\User314;
+use App\Services\PenghitungKemajuanTantangan015;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+// PBI-15 Keikutsertaan Tantangan (KF-16) - Modul Gamifikasi (Man-015).
+class KeikutsertaanTantanganTest015 extends TestCase
+{
+    use RefreshDatabase;
+
+    private User314 $pengguna;
+
+    private Category $kategori;
+
+    private int $faktorId;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // 23 November 2026, pukul 09.00 WIB.
+        Carbon::setTestNow(Carbon::parse('2026-11-23 09:00', 'Asia/Jakarta'));
+
+        Role::firstOrCreate(['name' => 'administrator', 'guard_name' => 'web']);
+        $peranPengguna = Role::firstOrCreate(['name' => 'pengguna', 'guard_name' => 'web']);
+
+        $this->pengguna = User314::factory()->create(['role_id' => $peranPengguna->id, 'points' => 0]);
+        $this->pengguna->assignRole('pengguna');
+
+        $this->kategori = Category::create(['name' => 'Transportasi', 'code' => 'transportasi', 'is_active' => true]);
+
+        // Faktor emisi milik modul Data Master; di sini hanya dibutuhkan sebagai kunci asing
+        // supaya catatan aktivitas bisa ditulis.
+        $this->faktorId = (int) DB::table('emission_factors')->insertGetId([
+            'category_id' => $this->kategori->id,
+            'name' => 'Motor Bensin',
+            'unit' => 'km',
+            'factor_value' => 0.1,
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function tantangan(array $ubah = []): Challenge015
+    {
+        return Challenge015::create($ubah + [
+            'category_id' => $this->kategori->id,
+            'title' => 'Seminggu Tanpa Motor',
+            'description' => 'Tinggalkan motor selama periode tantangan.',
+            'start_date' => '2026-11-16',
+            'end_date' => '2026-11-30',
+            'reduction_target' => 15,
+            'reward_points' => 150,
+        ]);
+    }
+
+    private function catat(string $tanggal, float $emisi, ?User314 $pengguna = null): void
+    {
+        DB::table('activities')->insert([
+            'user_id' => ($pengguna ?? $this->pengguna)->id,
+            'emission_factor_id' => $this->faktorId,
+            'amount' => 1,
+            'emission' => $emisi,
+            'activity_date' => $tanggal,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function keikutsertaan(Challenge015 $tantangan, ?User314 $pengguna = null): ChallengeUser015
+    {
+        return ChallengeUser015::query()
+            ->with(['tantangan', 'pengguna'])
+            ->where('challenge_id', $tantangan->id)
+            ->where('user_id', ($pengguna ?? $this->pengguna)->id)
+            ->firstOrFail();
+    }
+
+    // --- Akses dan alur dasar ----------------------------------------------------------------
+
+    public function test_tamu_dipantulkan_ke_halaman_masuk(): void
+    {
+        $this->get(route('ikut.daftar'))->assertRedirect(route('auth.masuk'));
+        $this->get(route('ikut.index'))->assertRedirect(route('auth.masuk'));
+    }
+
+    public function test_pengguna_dapat_mengikuti_tantangan_yang_terbuka(): void
+    {
+        $tantangan = $this->tantangan();
+
+        $this->actingAs($this->pengguna)
+            ->post(route('ikut.store', $tantangan))
+            ->assertRedirect(route('ikut.index'))
+            ->assertSessionHas('sukses');
+
+        $keikutsertaan = $this->keikutsertaan($tantangan);
+        $this->assertSame('berjalan', $keikutsertaan->status);
+        // joined_at mengunci garis dasar, jadi harus benar-benar terisi.
+        $this->assertNotNull($keikutsertaan->joined_at);
+    }
+
+    // --- Pengujian wajib: aturan validasi ----------------------------------------------------
+
+    public function test_satu_pengguna_hanya_boleh_mendaftar_satu_kali_per_tantangan(): void
+    {
+        $tantangan = $this->tantangan();
+
+        $this->actingAs($this->pengguna)->post(route('ikut.store', $tantangan));
+
+        $this->actingAs($this->pengguna)
+            ->post(route('ikut.store', $tantangan))
+            ->assertSessionHasErrors(['tantangan' => 'Kamu sudah mengikuti tantangan ini.']);
+
+        $this->assertDatabaseCount('challenge_user', 1);
+    }
+
+    public function test_pendaftaran_ditolak_jika_tantangan_sudah_berakhir(): void
+    {
+        $tantangan = $this->tantangan(['start_date' => '2026-10-01', 'end_date' => '2026-10-20']);
+
+        $this->actingAs($this->pengguna)
+            ->post(route('ikut.store', $tantangan))
+            ->assertSessionHasErrors(['tantangan' => 'Tantangan ini sudah ditutup.']);
+
+        $this->assertDatabaseCount('challenge_user', 0);
+    }
+
+    public function test_status_hanya_menerima_nilai_yang_dikenal(): void
+    {
+        $tantangan = $this->tantangan();
+
+        $this->actingAs($this->pengguna)
+            ->post(route('ikut.store', $tantangan), ['status' => 'mangkir'])
+            ->assertSessionHasErrors('status');
+
+        // Keempat nilai README tetap diterima.
+        foreach (ChallengeUser015::STATUS as $status) {
+            $this->actingAs($this->pengguna)
+                ->post(route('ikut.store', $tantangan), ['status' => $status])
+                ->assertSessionDoesntHaveErrors('status');
+        }
+    }
+
+    public function test_progress_hanya_menerima_nol_sampai_seratus(): void
+    {
+        $tantangan = $this->tantangan();
+
+        foreach (['-1', '100.01', 'banyak'] as $nilai) {
+            $this->actingAs($this->pengguna)
+                ->post(route('ikut.store', $tantangan), ['progress' => $nilai])
+                ->assertSessionHasErrors('progress');
+        }
+
+        $this->actingAs($this->pengguna)
+            ->post(route('ikut.store', $tantangan), ['progress' => '62.5'])
+            ->assertSessionDoesntHaveErrors('progress');
+    }
+
+    public function test_pendaftaran_ganda_ditolak_lewat_kunci_unik_di_basis_data(): void
+    {
+        $tantangan = $this->tantangan();
+
+        $baris = [
+            'challenge_id' => $tantangan->id,
+            'user_id' => $this->pengguna->id,
+            'status' => 'berjalan',
+            'progress' => 0,
+            'joined_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+
+        DB::table('challenge_user')->insert($baris);
+
+        // Kunci utama gabungan (user_id + challenge_id) yang menolak, bukan pemeriksaan di PHP:
+        // jalur apa pun yang melewati validasi tetap tidak bisa membuat baris kedua.
+        $this->expectException(QueryException::class);
+
+        try {
+            DB::table('challenge_user')->insert($baris);
+        } finally {
+            $this->assertDatabaseCount('challenge_user', 1);
+        }
+    }
+
+    // --- Pengujian wajib: perhitungan kemajuan -----------------------------------------------
+
+    public function test_kemajuan_terhitung_benar_untuk_penurunan_dua_puluh_persen(): void
+    {
+        // Tantangan 15 hari: 16-30 Nov. Pengguna mendaftar pada hari pertama.
+        $tantangan = $this->tantangan();
+
+        // Garis dasar: 15 hari sebelum mendaftar, 5 kg/hari.
+        for ($i = 1; $i <= 15; $i++) {
+            $this->catat(Carbon::parse('2026-11-16')->subDays($i)->toDateString(), 5);
+        }
+
+        // Selama tantangan sampai hari ini (16-23 Nov, 8 hari): 4 kg/hari = turun 20%.
+        for ($i = 0; $i <= 7; $i++) {
+            $this->catat(Carbon::parse('2026-11-16')->addDays($i)->toDateString(), 4);
+        }
+
+        // Garis dasar diukur dari periode sebelum ia mendaftar, jadi tanggal pendaftarannya
+        // menentukan jendela pembanding: di sini ia ikut pada hari pertama tantangan.
+        Carbon::setTestNow(Carbon::parse('2026-11-16 08:00', 'Asia/Jakarta'));
+        $this->actingAs($this->pengguna)->post(route('ikut.store', $tantangan));
+        Carbon::setTestNow(Carbon::parse('2026-11-23 09:00', 'Asia/Jakarta'));
+
+        $keikutsertaan = $this->keikutsertaan($tantangan);
+        $penghitung = app(PenghitungKemajuanTantangan015::class);
+        $penghitung->perbarui($keikutsertaan);
+        $rincian = $penghitung->hitung($keikutsertaan);
+
+        $this->assertSame(5.0, (float) $rincian['garis_dasar']);
+        $this->assertSame(4.0, (float) $rincian['rata_sekarang']);
+        $this->assertSame(20.0, (float) $rincian['progress']);
+        $this->assertSame(20.0, (float) $this->keikutsertaan($tantangan)->progress);
+    }
+
+    public function test_tanpa_catatan_kemajuan_nol_bukan_seratus(): void
+    {
+        $tantangan = $this->tantangan();
+
+        // Punya kebiasaan sebelumnya, tetapi tidak mencatat apa pun selama tantangan.
+        for ($i = 1; $i <= 15; $i++) {
+            $this->catat(Carbon::parse('2026-11-16')->subDays($i)->toDateString(), 6);
+        }
+
+        $this->actingAs($this->pengguna)->post(route('ikut.store', $tantangan));
+
+        $rincian = app(PenghitungKemajuanTantangan015::class)->hitung($this->keikutsertaan($tantangan));
+
+        $this->assertFalse($rincian['ada_catatan']);
+        $this->assertSame(0.0, (float) $rincian['progress']);
+    }
+
+    public function test_pengguna_tanpa_riwayat_memakai_garis_dasar_pengganti(): void
+    {
+        $tantangan = $this->tantangan();
+
+        // Riwayat milik orang lain: dipakai sebagai rata-rata pengganti.
+        $orangLain = User314::factory()->create();
+        for ($i = 1; $i <= 10; $i++) {
+            $this->catat(Carbon::parse('2026-11-23')->subDays($i)->toDateString(), 8, $orangLain);
+        }
+
+        $this->actingAs($this->pengguna)->post(route('ikut.store', $tantangan));
+
+        $rincian = app(PenghitungKemajuanTantangan015::class)->hitung($this->keikutsertaan($tantangan));
+
+        $this->assertTrue($rincian['garis_dasar_pengganti']);
+        $this->assertGreaterThan(0.0, (float) $rincian['garis_dasar']);
+    }
+
+    // --- Pengujian wajib: poin hadiah --------------------------------------------------------
+
+    public function test_poin_hadiah_muncul_di_point_logs_tepat_satu_kali(): void
+    {
+        // Tantangan yang periodenya sudah lewat, dan pesertanya melewati target.
+        $tantangan = $this->tantangan(['start_date' => '2026-11-01', 'end_date' => '2026-11-14']);
+
+        for ($i = 1; $i <= 14; $i++) {
+            $this->catat(Carbon::parse('2026-11-01')->subDays($i)->toDateString(), 5);
+        }
+        for ($i = 0; $i <= 13; $i++) {
+            $this->catat(Carbon::parse('2026-11-01')->addDays($i)->toDateString(), 2.5);
+        }
+
+        DB::table('challenge_user')->insert([
+            'challenge_id' => $tantangan->id,
+            'user_id' => $this->pengguna->id,
+            'status' => 'berjalan',
+            'progress' => 0,
+            'joined_at' => Carbon::parse('2026-11-01 07:00', 'Asia/Jakarta'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        // Penjadwal dijalankan dua kali: tantangan yang selesai tepat saat perhitungan berjalan
+        // bisa terperiksa berulang, dan peserta tidak boleh dibayar dua kali.
+        $this->artisan('tantangan:hitung-kemajuan')->assertSuccessful();
+        $this->artisan('tantangan:hitung-kemajuan')->assertSuccessful();
+
+        $this->assertSame('selesai', $this->keikutsertaan($tantangan)->status);
+        $this->assertSame(1, PointLog015::query()
+            ->where('user_id', $this->pengguna->id)
+            ->hadiahTantangan($tantangan->id)
+            ->count());
+        $this->assertSame(150, (int) $this->pengguna->fresh()->points);
+    }
+
+    public function test_peserta_yang_tidak_mencapai_target_dinilai_gagal_tanpa_poin(): void
+    {
+        $tantangan = $this->tantangan(['start_date' => '2026-11-01', 'end_date' => '2026-11-14']);
+
+        for ($i = 1; $i <= 14; $i++) {
+            $this->catat(Carbon::parse('2026-11-01')->subDays($i)->toDateString(), 5);
+        }
+        // Turun 4% saja, target 15%.
+        for ($i = 0; $i <= 13; $i++) {
+            $this->catat(Carbon::parse('2026-11-01')->addDays($i)->toDateString(), 4.8);
+        }
+
+        DB::table('challenge_user')->insert([
+            'challenge_id' => $tantangan->id,
+            'user_id' => $this->pengguna->id,
+            'status' => 'berjalan',
+            'progress' => 0,
+            'joined_at' => Carbon::parse('2026-11-01 07:00', 'Asia/Jakarta'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->artisan('tantangan:hitung-kemajuan')->assertSuccessful();
+
+        $this->assertSame('gagal', $this->keikutsertaan($tantangan)->status);
+        $this->assertSame(0, PointLog015::query()->where('user_id', $this->pengguna->id)->count());
+    }
+
+    // --- Pengujian wajib: papan peringkat membaca angka ini ----------------------------------
+
+    public function test_papan_peringkat_membaca_poin_ini_tanpa_perubahan_di_modul_akun(): void
+    {
+        $tantangan = $this->tantangan(['start_date' => '2026-11-01', 'end_date' => '2026-11-14']);
+
+        // Poin hadiah ditulis lewat jalur modul Gamifikasi.
+        app(PenghitungKemajuanTantangan015::class)->bayarHadiah($this->pengguna, $tantangan);
+
+        // Papan peringkat memakai cache lima menit; dikosongkan dulu supaya yang diuji kuerinya.
+        Cache::flush();
+
+        $jawaban = $this->actingAs($this->pengguna)->get(route('peringkat.index'));
+
+        $jawaban->assertOk()->assertSee($this->pengguna->name);
+
+        // Angka yang dibaca modul Akun diambil langsung dari point_logs, tanpa kolom tambahan
+        // maupun perubahan apa pun di kuerinya.
+        $jumlah = (int) DB::table('point_logs')->where('user_id', $this->pengguna->id)->sum('points');
+        $this->assertSame(150, $jumlah);
+        $jawaban->assertSee((string) $jumlah);
+    }
+
+    // --- Mundur dan pendaftaran ulang --------------------------------------------------------
+
+    public function test_mengundurkan_diri_tidak_menarik_poin_dan_tidak_menghapus_barisnya(): void
+    {
+        $tantangan = $this->tantangan();
+
+        $this->actingAs($this->pengguna)->post(route('ikut.store', $tantangan));
+        app(PenghitungKemajuanTantangan015::class)->bayarHadiah($this->pengguna, $tantangan);
+
+        $this->actingAs($this->pengguna)
+            ->delete(route('ikut.destroy', $tantangan))
+            ->assertRedirect(route('ikut.index'))
+            ->assertSessionHas('sukses');
+
+        $this->assertSame('mundur', $this->keikutsertaan($tantangan)->status);
+        $this->assertDatabaseCount('challenge_user', 1);
+        $this->assertSame(1, PointLog015::query()->hadiahTantangan($tantangan->id)->count());
+    }
+
+    public function test_boleh_mendaftar_lagi_setelah_mundur_dan_garis_dasarnya_dihitung_ulang(): void
+    {
+        $tantangan = $this->tantangan();
+
+        $this->actingAs($this->pengguna)->post(route('ikut.store', $tantangan));
+        $pertama = $this->keikutsertaan($tantangan)->joined_at;
+
+        $this->actingAs($this->pengguna)->delete(route('ikut.destroy', $tantangan));
+
+        Carbon::setTestNow(Carbon::parse('2026-11-25 09:00', 'Asia/Jakarta'));
+
+        $this->actingAs($this->pengguna)
+            ->post(route('ikut.store', $tantangan))
+            ->assertSessionDoesntHaveErrors();
+
+        $kedua = $this->keikutsertaan($tantangan);
+
+        $this->assertSame('berjalan', $kedua->status);
+        $this->assertTrue($kedua->joined_at->greaterThan($pertama));
+        $this->assertDatabaseCount('challenge_user', 1);
+    }
+
+    public function test_tidak_boleh_memundurkan_keikutsertaan_orang_lain(): void
+    {
+        $tantangan = $this->tantangan();
+        $orangLain = User314::factory()->create();
+
+        $this->actingAs($orangLain)->post(route('ikut.store', $tantangan));
+
+        $this->actingAs($this->pengguna)
+            ->delete(route('ikut.destroy', $tantangan))
+            ->assertNotFound();
+
+        $this->assertSame('berjalan', $this->keikutsertaan($tantangan, $orangLain)->status);
+    }
+
+    // --- Layar dan API -----------------------------------------------------------------------
+
+    public function test_halaman_tantangan_saya_kosong_saat_belum_ikut_apa_pun(): void
+    {
+        $this->actingAs($this->pengguna)
+            ->get(route('ikut.index'))
+            ->assertOk()
+            ->assertSee('Kamu belum mengikuti tantangan');
+    }
+
+    public function test_daftar_tantangan_menandai_yang_sedang_diikuti(): void
+    {
+        $tantangan = $this->tantangan();
+
+        $this->actingAs($this->pengguna)->get(route('ikut.daftar'))->assertOk()->assertSee('Ikuti');
+
+        $this->actingAs($this->pengguna)->post(route('ikut.store', $tantangan));
+
+        $this->actingAs($this->pengguna)
+            ->get(route('ikut.daftar'))
+            ->assertOk()
+            ->assertSee('Sedang Diikuti');
+    }
+
+    public function test_api_progres_mengirim_bentuk_yang_dipakai_batang_kemajuan(): void
+    {
+        $tantangan = $this->tantangan();
+
+        for ($i = 1; $i <= 15; $i++) {
+            $this->catat(Carbon::parse('2026-11-16')->subDays($i)->toDateString(), 5);
+        }
+        for ($i = 0; $i <= 7; $i++) {
+            $this->catat(Carbon::parse('2026-11-16')->addDays($i)->toDateString(), 4);
+        }
+
+        Carbon::setTestNow(Carbon::parse('2026-11-16 08:00', 'Asia/Jakarta'));
+        $this->actingAs($this->pengguna)->post(route('ikut.store', $tantangan));
+        Carbon::setTestNow(Carbon::parse('2026-11-23 09:00', 'Asia/Jakarta'));
+
+        app(PenghitungKemajuanTantangan015::class)->perbarui($this->keikutsertaan($tantangan));
+
+        $this->actingAs($this->pengguna)
+            ->getJson(route('ikut.progres'))
+            ->assertOk()
+            ->assertJsonStructure([
+                'data' => [['tantangan_id', 'judul', 'status', 'progres', 'garis_dasar', 'rata_sekarang', 'sisa_hari', 'poin_hadiah']],
+            ])
+            ->assertJsonPath('data.0.progres', fn ($nilai) => (float) $nilai === 20.0)
+            ->assertJsonPath('data.0.sisa_hari', 7)
+            ->assertJsonPath('data.0.poin_hadiah', 150);
+    }
+
+    public function test_peserta_yang_mundur_tidak_ikut_dihitung_penjadwal(): void
+    {
+        $tantangan = $this->tantangan();
+
+        $this->actingAs($this->pengguna)->post(route('ikut.store', $tantangan));
+        $this->actingAs($this->pengguna)->delete(route('ikut.destroy', $tantangan));
+
+        $this->artisan('tantangan:hitung-kemajuan')
+            ->expectsOutputToContain('Kemajuan diperiksa: 0 peserta')
+            ->assertSuccessful();
+
+        $this->assertSame('mundur', $this->keikutsertaan($tantangan)->status);
+    }
+}
