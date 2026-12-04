@@ -17,6 +17,7 @@ class Target022 extends Model
     protected $fillable = ['user_id', 'period_start', 'period_end', 'emission_limit'];
 
     protected $casts = [
+        'user_id' => 'integer',
         'emission_limit' => 'decimal:4',
     ];
 

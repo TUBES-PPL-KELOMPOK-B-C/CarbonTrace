@@ -193,6 +193,7 @@ class LaporanJejakKarbonTest022 extends TestCase
 
         $this->actingAs(User::factory()->create())->get(route('laporan.show', $laporan))->assertForbidden();
         $this->put(route('laporan.update', $laporan), $this->isian())->assertForbidden();
+        $this->put(route('laporan.update', $laporan), [])->assertForbidden()->assertSessionHasNoErrors();
         $this->delete(route('laporan.destroy', $laporan))->assertForbidden();
         $this->get(route('laporan.index'))->assertDontSee('Laporan November');
     }
@@ -333,5 +334,22 @@ class LaporanJejakKarbonTest022 extends TestCase
             ->assertSee('PDF sekitar 1 halaman')
             ->assertSee('aria-valuenow="0"', false)
             ->assertDontSee('disusun di latar belakang');
+    }
+
+    public function test_api_tertutup_untuk_tamu_dan_pratinjau_dibatasi(): void
+    {
+        $laporan = $this->laporan();
+        $this->postJson(route('laporan.pratinjau'), [])->assertUnauthorized();
+        $this->postJson(route('laporan.pdf.mulai', $laporan))->assertUnauthorized();
+        $this->getJson(route('laporan.pdf.status', ['laporan' => $laporan, 'token' => 'apa-saja']))->assertUnauthorized();
+        $this->getJson(route('target.berjalan'))->assertUnauthorized();
+
+        // Pratinjau menghitung ulang seluruh rentang, jadi dibatasi 60 kali per menit per pengguna.
+        $this->actingAs($this->pengguna);
+        $isian = ['period_start' => '2026-11-01', 'period_end' => '2026-11-10'];
+        for ($i = 0; $i < 60; $i++) {
+            $this->postJson(route('laporan.pratinjau'), $isian)->assertOk();
+        }
+        $this->postJson(route('laporan.pratinjau'), $isian)->assertTooManyRequests();
     }
 }

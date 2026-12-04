@@ -8,9 +8,13 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class SimpanManajemenTargetEmisiBulanan022 extends FormRequest
 {
+    // Saat mengubah, kepemilikan diperiksa sebelum validasi: target milik orang lain langsung 403
+    // tanpa membocorkan galat isian.
     public function authorize(): bool
     {
-        return true;
+        $target = $this->route('target');
+
+        return ! $target || $this->user()->can('update', $target);
     }
 
     // Orang Indonesia menulis 150,5 bukan 150.5.

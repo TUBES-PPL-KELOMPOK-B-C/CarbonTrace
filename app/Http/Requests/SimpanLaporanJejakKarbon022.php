@@ -13,9 +13,12 @@ class SimpanLaporanJejakKarbon022 extends FormRequest
 {
     private const MAKS_HARI = 366;
 
+    // Saat mengubah, kepemilikan diperiksa sebelum validasi (laporan orang lain langsung 403).
     public function authorize(): bool
     {
-        return true;
+        $laporan = $this->route('laporan');
+
+        return ! $laporan || $this->user()->can('update', $laporan);
     }
 
     public function rules(): array

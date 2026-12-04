@@ -122,6 +122,8 @@ class PengingatPencatatanHarianTest022 extends TestCase
         $pengingat = $this->pengingat('20:00');
 
         $this->actingAs(User::factory()->create())->put(route('pengingat.update', $pengingat), ['remind_time' => '21:00'])->assertForbidden();
+        $this->put(route('pengingat.update', $pengingat), ['remind_time' => '20:00'])->assertForbidden()->assertSessionHasNoErrors();
+        $this->patch(route('pengingat.saklar', $pengingat))->assertForbidden();
         $this->delete(route('pengingat.destroy', $pengingat))->assertForbidden();
 
         $this->actingAs($this->pengguna)->put(route('pengingat.update', $pengingat), ['remind_time' => '21:30'])

@@ -303,6 +303,11 @@ if (pratinjau && formLaporan) {
                 tampilkan('galat');
                 return;
             }
+            if (jawaban.status === 429) {
+                isi('pesan', 'Pratinjau terlalu sering dimuat. Tunggu sebentar lalu coba lagi.');
+                tampilkan('galat');
+                return;
+            }
             if (!jawaban.ok) throw new Error(String(jawaban.status));
             gambar(d);
             tampilkan('isi');

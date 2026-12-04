@@ -196,6 +196,8 @@ class ManajemenTargetEmisiBulananTest022 extends TestCase
         $lain = User::factory()->create();
 
         $this->actingAs($lain)->put(route('target.update', $target), ['period_start' => '2026-11-01', 'period_end' => '2026-11-30', 'emission_limit' => 1])->assertForbidden();
+        // Isian kosong pun langsung 403: kepemilikan diperiksa sebelum validasi.
+        $this->put(route('target.update', $target), [])->assertForbidden()->assertSessionHasNoErrors();
         $this->delete(route('target.destroy', $target))->assertForbidden();
 
         $this->actingAs($this->pengguna)->delete(route('target.destroy', $target))->assertSessionHas('sukses', 'Target dibatalkan.');

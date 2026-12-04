@@ -49,17 +49,17 @@ flowchart TD
     K -- Ya --> L[Ubah kebiasaan]
     K -- Tidak --> G
     L --> G
-    I --> M[Laporan per periode]
-    E --> N[Papan peringkat]
-    P[Pengingat harian] -. email bila belum mencatat .-> G
+    I --> M[Laporan PDF per periode]
+    E --> N[Tantangan, lencana &<br/>papan peringkat]
+    P[Pengingat & notifikasi] -. email & lonceng bila belum mencatat .-> G
 ```
 
 1. **Coba dulu.** Pengunjung menghitung satu aktivitas lewat kalkulator publik tanpa membuat akun.
-2. **Daftar dan atur.** Pengguna membuat akun, lalu mengisi jumlah penghuni rumah supaya emisi listrik dibagi dengan tepat.
+2. **Daftar dan atur.** Pengguna membuat akun, mengisi kuis awal sebagai garis dasar emisi, lalu mengatur jumlah penghuni rumah supaya emisi listrik dibagi dengan tepat.
 3. **Catat.** Pilih kategori, isi jumlahnya, dan sistem menghitung emisinya. Aktivitas rutin bisa disimpan sebagai template.
-4. **Pantau.** Dashboard menampilkan emisi hari ini, bulan ini, dan sisa kuota target.
+4. **Pantau.** Dashboard menampilkan emisi hari ini, bulan ini, garis dasar kuis awal, dan sisa kuota target.
 5. **Tetapkan target.** Batas bulanan diberi status Aman, Hampir, atau Terlampaui.
-6. **Evaluasi.** Susun laporan untuk rentang tanggal dan kategori pilihan.
+6. **Evaluasi & konsisten.** Susun serta unduh laporan PDF per periode, ikuti tantangan pengurangan emisi, raih lencana, dan pantau posisi di papan peringkat.
 
 ### Alur administrator
 
@@ -68,8 +68,9 @@ flowchart LR
     A([Administrator]) --> B[Kategori emisi]
     A --> C[Faktor emisi dan sumbernya]
     A --> D[Konversi satuan]
-    A --> E[Bank soal kuis]
-    A --> F[Pengguna dan peran]
+    A --> E[Bank soal & hasil kuis]
+    A --> F[Lencana & tantangan]
+    A --> H[Pengguna dan peran]
     B & C & D --> G{{Dasar perhitungan emisi}}
 ```
 
@@ -97,12 +98,12 @@ Keterangan: ✅ tersedia · 🟡 sebagian · ⬜ direncanakan
 | | Pengisian kuis awal dan garis dasar emisi | ✅ |
 | **Data emisi** | Kategori, faktor emisi, dan konversi satuan | ✅ |
 | **Target dan laporan** | Target emisi bulanan | ✅ |
-| | Pengingat pencatatan harian lewat email | ✅ |
-| | Laporan jejak karbon dengan unduhan PDF | ✅ |
-| **Dashboard** | Ringkasan angka, aktivitas terbaru, dan pengumuman | ✅ |
+| | Pengingat pencatatan harian lewat email dan lonceng notifikasi | ✅ |
+| | Laporan jejak karbon dengan pratinjau, grafik SVG, dan unduhan PDF | ✅ |
+| **Dashboard** | Ringkasan angka, garis dasar kuis awal, aktivitas terbaru, dan lonceng notifikasi | ✅ |
 | | Grafik tren dan rincian per kategori | ⬜ |
 | **Gamifikasi** | Papan peringkat komunitas | ✅ |
-| | Lencana, tantangan, dan keikutsertaan tantangan | ⬜ |
+| | Lencana, tantangan berjangka, dan keikutsertaan tantangan | ✅ |
 | **Edukasi** | Artikel edukasi | 🟡 |
 | | Rekomendasi aksi, pengumuman, dan balasan artikel | ⬜ |
 | | Statistik dampak komunitas | ⬜ |
@@ -130,7 +131,8 @@ Contoh: 4 kWh × 0,681 kg CO2e/kWh = **2,72 kg CO2e**. Pembagian jumlah penghuni
 | Basis data | MySQL 8 |
 | Frontend | Blade, Tailwind CSS 4, Vite 8, JavaScript tanpa kerangka kerja |
 | Peran dan izin | spatie/laravel-permission |
-| Pengujian | PHPUnit 12 |
+| Ekspor PDF | barryvdh/laravel-dompdf (grafik SVG sisi server) |
+| Pengujian | PHPUnit 12, Laravel Dusk |
 
 ## Menjalankan di Komputer Sendiri
 
@@ -168,7 +170,7 @@ Buka `http://127.0.0.1:8000`. Data contoh menyediakan dua akun berikut, **hanya 
 | Pengguna | `pengguna@carbontrace.id` | `Password123!` |
 | Administrator | `admin@carbontrace.id` | `Admin123!` |
 
-Pengingat harian dikirim oleh penjadwal, dan PDF laporan berentang panjang (lebih dari 92 hari) disusun oleh antrean. Keduanya dijalankan di terminal terpisah:
+Pengingat harian, pengingat otomatis 24 jam, dan perhitungan kemajuan tantangan dijalankan oleh penjadwal; PDF laporan berentang panjang (lebih dari 92 hari) disusun oleh antrean. Keduanya dijalankan di terminal terpisah:
 
 ```bash
 php artisan schedule:work
@@ -183,6 +185,7 @@ Selama `MAIL_MAILER=log`, isi email dicatat di `storage/logs/laravel.log` dan ti
 
 ```bash
 php artisan test
+php artisan dusk
 ```
 
 ## Contoh API
@@ -197,6 +200,9 @@ Semua jawaban berbentuk JSON. Selain kalkulator, daftar, dan masuk, pengguna har
 | `POST` | `/api/aktivitas/pratinjau` | Menghitung emisi sebelum dicatat |
 | `GET` | `/api/target/berjalan` | Sisa kuota target berjalan |
 | `POST` | `/api/laporan/pratinjau` | Angka laporan tanpa menyimpan |
+| `POST` | `/api/laporan/{laporan}/pdf` | Memulai penyusunan PDF laporan (antrean untuk rentang panjang) |
+| `GET` | `/api/laporan/{laporan}/pdf/{token}` | Memeriksa status kesiapan PDF laporan |
+| `GET` | `/api/tantangan-saya/progres` | Kemajuan seluruh tantangan yang diikuti pengguna |
 | `GET` | `/api/papan-peringkat` | Data peringkat |
 
 ```bash
@@ -209,14 +215,16 @@ curl -X POST http://127.0.0.1:8000/api/kalkulator \
 
 ```text
 app/
-├── Console/Commands    perintah terjadwal, mis. pengiriman pengingat
+├── Console/Commands    perintah terjadwal (pengingat, notifikasi otomatis, kemajuan tantangan)
 ├── Http/Controllers    pengendali tiap modul
+├── Jobs                antrean penyusunan PDF laporan berentang panjang
+├── Notifications       notifikasi email dan lonceng dalam aplikasi
 ├── Policies            hak akses per data
-└── Services            perhitungan emisi, target, laporan, dan dashboard
+└── Services            perhitungan emisi, target, laporan/PDF, dashboard, kuis awal, dan gamifikasi
 database/               migrasi dan data contoh
 resources/views/        tampilan Blade per modul
 routes/                 satu berkas rute per modul
-tests/                  pengujian fitur dan unit
+tests/                  pengujian fitur, unit, dan browser (Dusk)
 Folder MD/              spesifikasi tiap anggota
 ```
 
@@ -228,29 +236,30 @@ Keterangan status: ✅ selesai · 🟡 sebagian · ⬜ belum
 
 ### Alvin Hibatullah
 
-Ketua, Scrum Master, Developer, QA. Penanggung jawab modul Target, Pengingat, dan Laporan, modul Pencatatan Aktivitas, serta seluruh fitur pendukung.
+Ketua, Project Manager, Scrum Master, Fullstack Developer, Quality Assurance, Front-End Lead (UI/UX). Penanggung jawab modul Target, Pengingat, dan Laporan, modul Pencatatan Aktivitas, serta seluruh fitur pendukung dan pengujian integrasi.
 
 | Kode | Pekerjaan | Status | Catatan |
 |---|---|:---:|---|
 | PBI-10 | Manajemen Target Emisi Bulanan | ✅ | |
-| PBI-11 | Pengingat Pencatatan Harian | ✅ | |
-| PBI-12 | Laporan Jejak Karbon | ✅ | Termasuk unduhan PDF; rentang lebih dari 92 hari disusun lewat antrean |
+| PBI-11 | Pengingat Pencatatan Harian | ✅ | Terhubung ke email dan lonceng notifikasi |
+| PBI-12 | Laporan Jejak Karbon | ✅ | Termasuk unduhan PDF grafik SVG sisi server; rentang > 92 hari lewat antrean |
 | PBI-04 | Pencatatan Aktivitas Emisi Harian | ✅ | Dilanjutkan dari Hadi Dwi Pranoto |
 | PBI-05 | Template Aktivitas Rutin | ✅ | Dilanjutkan dari Hadi Dwi Pranoto |
 | PBI-06 | Manajemen Bank Pertanyaan Kuis | ✅ | Dilanjutkan dari Hadi Dwi Pranoto |
-| KF-01 | Registrasi, login, logout, dan lupa kata sandi | ✅ | |
-| KF-04 | Manajemen Pengguna dan Peran | ✅ | Kode awal oleh Rosi Rahmawati |
+| KF-01 | Registrasi, login, logout, dan lupa kata sandi | ✅ | Termasuk pilihan masuk Pengguna/Administrator |
+| KF-04 | Manajemen Pengguna dan Peran | ✅ | Kode awal oleh Rosi Rahmawati; aturan 1 admin dengan serah terima |
 | KF-20 | Perhitungan Emisi Otomatis | ✅ | |
 | KF-21 | Dashboard Jejak Karbon | ✅ | |
-| KF-22 | Grafik Tren Emisi | ⬜ | |
-| KF-23 | Rincian Emisi per Kategori | ⬜ | |
+| KF-22 | Grafik Tren Emisi | ⬜ | Target Sprint 2 berikutnya |
+| KF-23 | Rincian Emisi per Kategori | ⬜ | Target Sprint 2 berikutnya |
 | KF-24 | Kalkulator Jejak Karbon Publik | ✅ | |
 | KF-25 | Kuis Awal dan Garis Dasar | ✅ | Ditambah halaman Hasil Kuis Awal untuk admin |
-| KF-27 | Statistik Dampak Komunitas | ⬜ | |
+| KF-27 | Statistik Dampak Komunitas | ⬜ | Target Sprint 2 berikutnya |
+| Pendukung | Lonceng Notifikasi & Tes Browser Laravel Dusk | ✅ | Pengingat otomatis 24 jam + 26 tes browser Dusk |
 
 ### Hadi Dwi Pranoto
 
-Product Owner, Front-End Lead, Developer.
+Fullstack Developer.
 
 > **Catatan:** Hadi pindah kampus ke STAN. PBI-04, PBI-05, dan PBI-06 dilanjutkan oleh Alvin Hibatullah.
 
@@ -260,17 +269,17 @@ Product Owner, Front-End Lead, Developer.
 
 ### Renaya Marvela Adoe
 
-Quality Assurance, Developer. Modul Data Master Emisi.
+Fullstack Developer. Modul Data Master Emisi.
 
-| Kode | Pekerjaan | Status |
-|---|---|:---:|
-| PBI-07 | Manajemen Kategori Emisi | ✅ |
-| PBI-08 | Manajemen Faktor Emisi | ✅ |
-| PBI-09 | Manajemen Acuan Konversi Satuan | ✅ |
+| Kode | Pekerjaan | Status | Catatan |
+|---|---|:---:|---|
+| PBI-07 | Manajemen Kategori Emisi | ✅ | Penambahan feature test & penyempurnaan otorisasi di Sprint 2 |
+| PBI-08 | Manajemen Faktor Emisi | ✅ | Penambahan feature test & penyempurnaan otorisasi di Sprint 2 |
+| PBI-09 | Manajemen Acuan Konversi Satuan | ✅ | Penambahan feature test & penyempurnaan otorisasi di Sprint 2 |
 
 ### Rosi Rahmawati
 
-Developer. Modul Akun dan Administrasi.
+Fullstack Developer. Modul Akun dan Administrasi.
 
 | Kode | Pekerjaan | Status |
 |---|---|:---:|
@@ -280,17 +289,17 @@ Developer. Modul Akun dan Administrasi.
 
 ### Man Rezki Setiawan
 
-Developer. Modul Gamifikasi.
+Fullstack Developer. Modul Gamifikasi.
 
 | Kode | Pekerjaan | Status | Catatan |
 |---|---|:---:|---|
-| PBI-13 | Manajemen Lencana | 🟡 | Di branch `Mann`, belum digabung |
-| PBI-14 | Manajemen Tantangan | ⬜ | |
-| PBI-15 | Keikutsertaan Tantangan | ⬜ | |
+| PBI-13 | Manajemen Lencana | ✅ | Galeri lencana & pengelolaan admin (PR #11); perbaikan tinjauan di branch `Mann` |
+| PBI-14 | Manajemen Tantangan | ✅ | CRUD tantangan berjangka, 3 tab status, daftar peserta (PR #25); perbaikan tinjauan di branch `Mann` |
+| PBI-15 | Keikutsertaan Tantangan | ✅ | Ikut serta, kemajuan terjadwal harian, poin hadiah (PR #25); perbaikan tinjauan di branch `Mann` |
 
 ### Tio Maria Anggita Sinaga
 
-Developer. Modul Edukasi dan Komunitas.
+Fullstack Developer. Modul Edukasi dan Komunitas.
 
 | Kode | Pekerjaan | Status | Catatan |
 |---|---|:---:|---|

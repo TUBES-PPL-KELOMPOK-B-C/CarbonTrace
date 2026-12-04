@@ -16,6 +16,10 @@ class SavedReport022 extends Model
 
     protected $fillable = ['user_id', 'title', 'period_start', 'period_end', 'category_scope'];
 
+    protected $casts = [
+        'user_id' => 'integer',
+    ];
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

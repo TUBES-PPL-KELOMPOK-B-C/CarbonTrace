@@ -10,9 +10,12 @@ class SimpanPengingatPencatatanHarian022 extends FormRequest
 {
     public const MAKS_AKTIF = 3;
 
+    // Saat mengubah, kepemilikan diperiksa sebelum validasi (pengingat orang lain langsung 403).
     public function authorize(): bool
     {
-        return true;
+        $pengingat = $this->route('pengingat');
+
+        return ! $pengingat || $this->user()->can('update', $pengingat);
     }
 
     // "8.30" atau "8:30" dari kolom ketik dirapikan menjadi "08:30".

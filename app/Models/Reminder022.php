@@ -17,6 +17,7 @@ class Reminder022 extends Model
     protected $fillable = ['user_id', 'remind_time', 'is_active'];
 
     protected $casts = [
+        'user_id' => 'integer',
         'is_active' => 'boolean',
     ];
 
