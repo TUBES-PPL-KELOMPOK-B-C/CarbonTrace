@@ -16,6 +16,7 @@
         'pengingat' => '<circle cx="12" cy="13" r="7"/><path d="M12 9v4l2 2M5 4 2 7M19 4l3 3"/>',
         'laporan' => '<path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/>',
         'tantangan' => '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+        'tantangan-saya' => '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/><path d="m13 18 2 2 4-4"/>',
         'kategori' => '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
         'faktor' => '<path d="M4 20h16M7 16V9M12 16V5M17 16v-4"/>',
         'konversi' => '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
@@ -41,7 +42,11 @@
             ['Pengingat', 'pengingat.index', 'pengingat', 'pengingat.*'],
             ['Laporan', 'laporan.index', 'laporan', 'laporan.*'],
         ]],
-        ['Tantangan', 'ikut.daftar', 'tantangan', 'ikut.*', []],
+        // PBI-15 (modul Gamifikasi, Man-015)
+        ['Tantangan', null, 'tantangan', null, [
+            ['Cari Tantangan', 'ikut.daftar', 'tantangan', 'ikut.daftar'],
+            ['Tantangan Saya', 'ikut.index', 'tantangan-saya', 'ikut.index'],
+        ]],
         ['Lencana', 'lencana.galeri', 'lencana', 'lencana.galeri', []],
         ['Papan Peringkat', 'peringkat.index', 'peringkat', 'peringkat.*', []],
         ['Edukasi', 'artikel.publik', 'edukasi', 'artikel.publik|artikel.baca', []],

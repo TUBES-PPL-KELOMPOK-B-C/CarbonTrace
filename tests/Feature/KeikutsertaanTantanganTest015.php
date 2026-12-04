@@ -562,4 +562,42 @@ class KeikutsertaanTantanganTest015 extends TestCase
         $this->actingAs($this->pengguna)->delete(route('ikut.destroy', $tantangan))->assertRedirect();
         $this->assertSame('mundur', $this->keikutsertaan($tantangan)->status);
     }
+
+    // --- Integrasi lintas modul ---------------------------------------------------------------
+
+    public function test_lonceng_notifikasi_memberi_judul_tantangan_bukan_judul_umum(): void
+    {
+        $tantangan = $this->tantangan();
+
+        $this->actingAs($this->pengguna)->post(route('ikut.store', $tantangan));
+
+        $notifikasi = $this->pengguna->fresh()->notifications()->latest()->first();
+
+        $this->assertNotNull($notifikasi);
+        $this->assertSame('Tantangan', $notifikasi->data['judul']);
+    }
+
+    public function test_sidebar_menampilkan_submenu_cari_tantangan_dan_tantangan_saya(): void
+    {
+        $this->actingAs($this->pengguna)->get(route('ikut.index'))
+            ->assertOk()
+            ->assertSee('data-kelompok="tantangan"', false)
+            ->assertSee('Cari Tantangan')
+            ->assertSee('Tantangan Saya')
+            ->assertSee(route('ikut.index'), false);
+    }
+
+    public function test_bayar_hadiah_membersihkan_cache_papan_peringkat(): void
+    {
+        $tantangan = $this->tantangan(['start_date' => '2026-11-01', 'end_date' => '2026-11-14']);
+
+        Cache::put('papan_peringkat_bulan_poin', ['basi'], now()->addMinutes(5));
+        Cache::put('papan_peringkat_semua_penurunan', ['basi'], now()->addMinutes(5));
+
+        $dibayar = app(PenghitungKemajuanTantangan015::class)->bayarHadiah($this->pengguna, $tantangan);
+
+        $this->assertTrue($dibayar);
+        $this->assertFalse(Cache::has('papan_peringkat_bulan_poin'));
+        $this->assertFalse(Cache::has('papan_peringkat_semua_penurunan'));
+    }
 }

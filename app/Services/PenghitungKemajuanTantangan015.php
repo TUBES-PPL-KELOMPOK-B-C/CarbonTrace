@@ -8,6 +8,7 @@ use App\Models\PointLog015;
 use App\Models\User314;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 // PBI-15: inti perhitungan kemajuan tantangan.
@@ -22,6 +23,13 @@ use Illuminate\Support\Facades\DB;
 class PenghitungKemajuanTantangan015
 {
     public const ZONA = Challenge015::ZONA;
+
+    // Nilai yang diterima papan peringkat PBI-20 (SimpanPapanPeringkatKomunitas314). Kunci
+    // cache-nya "papan_peringkat_{periode}_{urut}" ditulis PapanPeringkatKomunitas314; kalau
+    // salah satu di sana berubah, daftar ini ikut disesuaikan.
+    private const PERIODE_PERINGKAT = ['minggu', 'bulan', 'semua'];
+
+    private const URUT_PERINGKAT = ['poin', 'streak', 'penurunan'];
 
     // Hasil perhitungan satu peserta, dipakai controller, API progres, dan penjadwal.
     public function hitung(ChallengeUser015 $keikutsertaan): array
@@ -141,7 +149,7 @@ class PenghitungKemajuanTantangan015
             return false;
         }
 
-        return DB::transaction(function () use ($pengguna, $tantangan, $poin) {
+        $dibayar = DB::transaction(function () use ($pengguna, $tantangan, $poin) {
             $sudahDibayar = PointLog015::query()
                 ->where('user_id', $pengguna->id)
                 ->hadiahTantangan($tantangan->id)
@@ -163,6 +171,24 @@ class PenghitungKemajuanTantangan015
 
             return true;
         });
+
+        // Papan peringkat menyimpan hasilnya 5 menit; dibersihkan supaya poin baru langsung
+        // terlihat, bukan menunggu cache kedaluwarsa.
+        if ($dibayar) {
+            $this->lupakanPapanPeringkat();
+        }
+
+        return $dibayar;
+    }
+
+    // Membersihkan seluruh variasi cache papan peringkat PBI-20 (3 periode x 3 urutan).
+    public function lupakanPapanPeringkat(): void
+    {
+        foreach (self::PERIODE_PERINGKAT as $periode) {
+            foreach (self::URUT_PERINGKAT as $urut) {
+                Cache::forget("papan_peringkat_{$periode}_{$urut}");
+            }
+        }
     }
 
     // Tanggal pengguna masuk tantangan, sebagai tanggal polos. Peserta yang mendaftar sebelum

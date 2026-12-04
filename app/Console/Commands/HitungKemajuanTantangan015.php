@@ -68,6 +68,12 @@ class HitungKemajuanTantangan015 extends Command
                 }, 'user_id');
         }
 
+        // Urutan "penurunan" di papan peringkat PBI-20 merata-ratakan kolom progress, jadi
+        // cache-nya ikut dibersihkan bila ada kemajuan yang berubah malam ini.
+        if ($berubah > 0) {
+            $penghitung->lupakanPapanPeringkat();
+        }
+
         $this->info("Kemajuan diperiksa: {$diperiksa} peserta, berubah: {$berubah}, dilewati: {$dilewati}.");
 
         return self::SUCCESS;
