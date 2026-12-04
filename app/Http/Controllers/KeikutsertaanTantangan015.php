@@ -80,7 +80,15 @@ class KeikutsertaanTantangan015 extends Controller
 
         // Pendaftaran ulang setelah mundur memakai baris yang sama: kunci utamanya gabungan
         // user_id + challenge_id, jadi satu orang tidak mungkin punya dua baris di satu tantangan.
-        $nilai = ['status' => 'berjalan', 'progress' => 0, 'joined_at' => CarbonImmutable::now()];
+        // Angka lama dikosongkan: garis dasar orang yang mendaftar ulang dihitung dari tanggal baru.
+        $nilai = [
+            'status' => 'berjalan',
+            'progress' => 0,
+            'baseline_emission' => null,
+            'baseline_is_fallback' => null,
+            'current_avg' => null,
+            'joined_at' => CarbonImmutable::now(),
+        ];
 
         // updateOrCreate() tidak dipakai di sini: pembaruannya bergantung pada save(), dan tabel
         // ini tanpa kolom id sehingga perubahannya tidak pernah tertulis. Baris lama milik orang
@@ -149,15 +157,16 @@ class KeikutsertaanTantangan015 extends Controller
             ->get()
             ->map(function (ChallengeUser015 $baris) use ($hariIni) {
                 $tantangan = $baris->tantangan;
-                $rincian = $this->penghitung->hitung($baris);
 
                 return [
                     'tantangan_id' => (int) $tantangan->id,
                     'judul' => $tantangan->title,
                     'status' => $baris->status,
                     'progres' => (float) $baris->progress,
-                    'garis_dasar' => $rincian['garis_dasar'],
-                    'rata_sekarang' => $rincian['rata_sekarang'],
+                    // Null berarti penjadwal belum menghitungnya, bukan nol emisi.
+                    'garis_dasar' => $baris->baseline_emission === null ? null : (float) $baris->baseline_emission,
+                    'garis_dasar_pengganti' => $baris->baseline_is_fallback,
+                    'rata_sekarang' => $baris->current_avg === null ? null : (float) $baris->current_avg,
                     'sisa_hari' => max(0, (int) $hariIni->diffInDays(
                         CarbonImmutable::parse($tantangan->end_date->toDateString()), false
                     )),

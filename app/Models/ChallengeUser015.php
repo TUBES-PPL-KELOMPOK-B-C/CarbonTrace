@@ -37,6 +37,9 @@ class ChallengeUser015 extends Pivot
         'challenge_id',
         'status',
         'progress',
+        'baseline_emission',
+        'baseline_is_fallback',
+        'current_avg',
         'joined_at',
     ];
 
@@ -44,6 +47,9 @@ class ChallengeUser015 extends Pivot
     {
         return [
             'progress' => 'decimal:4',
+            'baseline_emission' => 'decimal:4',
+            'baseline_is_fallback' => 'boolean',
+            'current_avg' => 'decimal:4',
             'joined_at' => 'datetime',
         ];
     }
@@ -89,6 +95,16 @@ class ChallengeUser015 extends Pivot
     public function mundur(): bool
     {
         return $this->status === 'mundur';
+    }
+
+    // "5,2 kg CO2e" — angka emisi harian untuk kartu; null kalau belum dihitung penjadwal.
+    public static function emisiTerbaca(mixed $nilai): ?string
+    {
+        if ($nilai === null) {
+            return null;
+        }
+
+        return rtrim(rtrim(number_format((float) $nilai, 2, ',', '.'), '0'), ',').' kg CO2e';
     }
 
     // "62,5%" — dipakai batang kemajuan dan padanan teksnya.

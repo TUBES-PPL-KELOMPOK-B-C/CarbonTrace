@@ -92,6 +92,27 @@
                         </div>
 
                         <dl class="ct-tantangan-rincian">
+                            {{-- Angka tersimpan hasil penjadwal. Null berarti belum dihitung, bukan
+                                 nol emisi, jadi barisnya tidak ditampilkan sama sekali. --}}
+                            @if ($ikut->baseline_emission !== null)
+                                <div>
+                                    <dt>Sebelum ikut</dt>
+                                    <dd>
+                                        {{ \App\Models\ChallengeUser015::emisiTerbaca($ikut->baseline_emission) }}/hari
+                                        @if ($ikut->baseline_is_fallback)
+                                            <span class="ct-catatan block">Perkiraan dari rata-rata pengguna lain, karena kamu belum punya catatan sebelum ikut.</span>
+                                        @endif
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt>Sekarang</dt>
+                                    <dd>
+                                        {{ $ikut->current_avg === null
+                                            ? 'Belum ada catatan'
+                                            : \App\Models\ChallengeUser015::emisiTerbaca($ikut->current_avg).'/hari' }}
+                                    </dd>
+                                </div>
+                            @endif
                             <div>
                                 <dt>Periode</dt>
                                 <dd>{{ $tantangan->periodeTerbaca() }}</dd>

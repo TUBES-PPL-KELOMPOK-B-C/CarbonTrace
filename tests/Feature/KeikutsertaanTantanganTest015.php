@@ -600,4 +600,124 @@ class KeikutsertaanTantanganTest015 extends TestCase
         $this->assertFalse(Cache::has('papan_peringkat_bulan_poin'));
         $this->assertFalse(Cache::has('papan_peringkat_semua_penurunan'));
     }
+
+    // --- Tinjauan PM PBI-15 poin 4: garis dasar dan rata-rata disimpan ------------------------
+
+    // Membuat peserta dengan garis dasar 5 kg/hari dan rata-rata 4 kg/hari, lalu menghitungnya.
+    private function pesertaTerhitung(Challenge015 $tantangan): ChallengeUser015
+    {
+        for ($i = 1; $i <= 15; $i++) {
+            $this->catat(Carbon::parse('2026-11-16')->subDays($i)->toDateString(), 5);
+        }
+        for ($i = 0; $i <= 7; $i++) {
+            $this->catat(Carbon::parse('2026-11-16')->addDays($i)->toDateString(), 4);
+        }
+
+        Carbon::setTestNow(Carbon::parse('2026-11-16 08:00', 'Asia/Jakarta'));
+        $this->actingAs($this->pengguna)->post(route('ikut.store', $tantangan));
+        Carbon::setTestNow(Carbon::parse('2026-11-23 09:00', 'Asia/Jakarta'));
+
+        app(PenghitungKemajuanTantangan015::class)->perbarui($this->keikutsertaan($tantangan));
+
+        return $this->keikutsertaan($tantangan);
+    }
+
+    public function test_perbarui_menyimpan_garis_dasar_dan_rata_sekarang(): void
+    {
+        $baris = $this->pesertaTerhitung($this->tantangan());
+
+        $this->assertSame(5.0, (float) $baris->baseline_emission);
+        $this->assertFalse($baris->baseline_is_fallback);
+        $this->assertSame(4.0, (float) $baris->current_avg);
+    }
+
+    public function test_garis_dasar_pengganti_tersimpan_sebagai_tanda(): void
+    {
+        $tantangan = $this->tantangan();
+
+        $orangLain = User314::factory()->create();
+        for ($i = 1; $i <= 10; $i++) {
+            $this->catat(Carbon::parse('2026-11-23')->subDays($i)->toDateString(), 8, $orangLain);
+        }
+
+        $this->actingAs($this->pengguna)->post(route('ikut.store', $tantangan));
+
+        $baris = $this->keikutsertaan($tantangan);
+
+        $this->assertTrue($baris->baseline_is_fallback);
+        $this->assertGreaterThan(0.0, (float) $baris->baseline_emission);
+        // Belum mencatat apa pun selama tantangan: null, bukan nol emisi.
+        $this->assertNull($baris->current_avg);
+    }
+
+    public function test_api_progres_membaca_angka_tersimpan_tanpa_menghitung_ulang(): void
+    {
+        $tantangan = $this->tantangan();
+        $this->pesertaTerhitung($tantangan);
+
+        // Catatan baru sesudah penjadwal berjalan: kalau API menghitung ulang, angkanya berubah.
+        $this->catat('2026-11-23', 40);
+
+        $this->actingAs($this->pengguna)
+            ->getJson(route('ikut.progres'))
+            ->assertOk()
+            ->assertJsonPath('data.0.garis_dasar', fn ($nilai) => (float) $nilai === 5.0)
+            ->assertJsonPath('data.0.rata_sekarang', fn ($nilai) => (float) $nilai === 4.0)
+            ->assertJsonPath('data.0.garis_dasar_pengganti', false)
+            ->assertJsonPath('data.0.progres', fn ($nilai) => (float) $nilai === 20.0);
+    }
+
+    public function test_api_progres_mengirim_null_untuk_baris_yang_belum_dihitung(): void
+    {
+        $tantangan = $this->tantangan();
+
+        // Baris lama sebelum migrasi: ketiga kolom masih kosong.
+        ChallengeUser015::query()->create([
+            'user_id' => $this->pengguna->id,
+            'challenge_id' => $tantangan->id,
+            'status' => 'berjalan',
+            'progress' => 0,
+            'joined_at' => now(),
+        ]);
+
+        $this->actingAs($this->pengguna)
+            ->getJson(route('ikut.progres'))
+            ->assertOk()
+            ->assertJsonPath('data.0.garis_dasar', null)
+            ->assertJsonPath('data.0.garis_dasar_pengganti', null)
+            ->assertJsonPath('data.0.rata_sekarang', null);
+
+        $this->actingAs($this->pengguna)
+            ->get(route('ikut.index'))
+            ->assertOk()
+            ->assertDontSee('Sebelum ikut');
+    }
+
+    public function test_kartu_menampilkan_garis_dasar_dan_rata_sekarang(): void
+    {
+        $this->pesertaTerhitung($this->tantangan());
+
+        $this->actingAs($this->pengguna)
+            ->get(route('ikut.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['Sebelum ikut', '5 kg CO2e/hari', 'Sekarang', '4 kg CO2e/hari'])
+            ->assertDontSee('Perkiraan dari rata-rata pengguna lain');
+    }
+
+    public function test_mendaftar_ulang_menghitung_ulang_garis_dasar_dari_tanggal_baru(): void
+    {
+        $tantangan = $this->tantangan();
+        $this->pesertaTerhitung($tantangan);
+
+        $this->actingAs($this->pengguna)->delete(route('ikut.destroy', $tantangan));
+
+        // Daftar ulang 23 Nov: jendela pembandingnya kini 8-22 Nov (rata-rata 4,47 kg/hari),
+        // bukan lagi 1-15 Nov (5 kg/hari).
+        $this->actingAs($this->pengguna)->post(route('ikut.store', $tantangan));
+
+        $baris = $this->keikutsertaan($tantangan);
+
+        $this->assertNotSame(5.0, (float) $baris->baseline_emission);
+        $this->assertSame('berjalan', $baris->status);
+    }
 }

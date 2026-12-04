@@ -121,14 +121,24 @@ class PenghitungKemajuanTantangan015
             ? ($hasil['progress'] >= (float) $tantangan->reduction_target ? 'selesai' : 'gagal')
             : 'berjalan';
 
+        // Garis dasar dan rata-rata sekarang ikut disimpan, supaya API progres dan kartu cukup
+        // membaca baris ini tanpa menghitung ulang dari tabel activities.
+        $nilai = [
+            'progress' => $hasil['progress'],
+            'status' => $status,
+            'baseline_emission' => $hasil['garis_dasar'],
+            'baseline_is_fallback' => $hasil['garis_dasar_pengganti'],
+            'current_avg' => $hasil['rata_sekarang'],
+        ];
+
         $berubah = (float) $keikutsertaan->progress !== (float) $hasil['progress']
-            || $keikutsertaan->status !== $status;
+            || $keikutsertaan->status !== $status
+            || $this->angkaBerbeda($keikutsertaan->baseline_emission, $hasil['garis_dasar'])
+            || $keikutsertaan->baseline_is_fallback !== $hasil['garis_dasar_pengganti']
+            || $this->angkaBerbeda($keikutsertaan->current_avg, $hasil['rata_sekarang']);
 
         if ($berubah) {
-            $keikutsertaan->simpanKolom([
-                'progress' => $hasil['progress'],
-                'status' => $status,
-            ]);
+            $keikutsertaan->simpanKolom($nilai);
         }
 
         if ($status === 'selesai') {
@@ -142,6 +152,16 @@ class PenghitungKemajuanTantangan015
         }
 
         return $berubah;
+    }
+
+    // Membandingkan angka tersimpan (string desimal atau null) dengan hasil hitungan.
+    private function angkaBerbeda(mixed $tersimpan, ?float $baru): bool
+    {
+        if ($tersimpan === null || $baru === null) {
+            return $tersimpan !== $baru;
+        }
+
+        return (float) $tersimpan !== (float) $baru;
     }
 
     // Poin hadiah ditulis ke point_logs — sumber angka papan peringkat PBI-20 — dan ikut
