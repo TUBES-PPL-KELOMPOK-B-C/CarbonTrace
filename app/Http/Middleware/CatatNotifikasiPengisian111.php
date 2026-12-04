@@ -35,6 +35,9 @@ class CatatNotifikasiPengisian111
         'portion-units' => 'Konversi Satuan',
         'appliances' => 'Konversi Satuan',
         'lencana' => 'Lencana',
+        // PBI-14 (admin) dan PBI-15 (pengguna), modul Gamifikasi Man-015
+        'tantangan' => 'Kelola Tantangan',
+        'ikut' => 'Tantangan',
         'pengguna' => 'Manajemen Pengguna',
         'kuis' => 'Bank Soal Kuis',
         'artikel' => 'Edukasi',

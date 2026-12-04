@@ -2,7 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\Activitie221;
 use App\Models\Badge015;
+use App\Models\Category;
+use App\Models\Challenge015;
+use App\Notifications\LencanaTerbuka015;
+use App\Services\PenghitungKemajuanTantangan015;
 use App\Models\User314;
 use App\Services\PemeriksaSyaratLencana015;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -360,5 +365,134 @@ class ManajemenLencanaTest015 extends TestCase
             ->assertSessionHasErrors(['name' => 'Sudah ada lencana dengan nama ini.']);
 
         $this->assertDatabaseCount('badges', 1);
+    }
+
+    // --- Perbaikan tinjauan PM ---------------------------------------------------------------
+
+    public function test_menolak_nama_lebih_dari_delapan_puluh_karakter(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('lencana.store'), $this->isian(['name' => str_repeat('a', 81)]))
+            ->assertSessionHasErrors(['name' => 'Nama lencana maksimal 80 karakter.']);
+
+        $this->actingAs($this->admin)
+            ->post(route('lencana.store'), $this->isian(['name' => str_repeat('a', 80)]))
+            ->assertSessionHasNoErrors();
+    }
+
+    // Tantangan 1-14 Nov yang sudah lewat, beserta keikutsertaan pengguna dengan status tertentu.
+    private function tantanganDiikuti(string $status, int $poin = 0): Challenge015
+    {
+        $kategori = Category::firstOrCreate(['code' => 'transportasi'], ['name' => 'Transportasi', 'is_active' => true]);
+
+        $tantangan = Challenge015::create([
+            'category_id' => $kategori->id, 'title' => 'Tantangan '.uniqid(), 'start_date' => '2026-11-01',
+            'end_date' => '2026-11-14', 'reduction_target' => 10, 'reward_points' => $poin,
+        ]);
+
+        DB::table('challenge_user')->insert([
+            'challenge_id' => $tantangan->id, 'user_id' => $this->pengguna->id, 'status' => $status,
+            'progress' => 0, 'joined_at' => Carbon::parse('2026-11-01 07:00', 'Asia/Jakarta'),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return $tantangan;
+    }
+
+    public function test_jenis_tantangan_hanya_menghitung_tantangan_yang_selesai(): void
+    {
+        $this->tantanganDiikuti('selesai');
+        $this->tantanganDiikuti('gagal');
+        $this->tantanganDiikuti('mundur');
+
+        $capaian = app(PemeriksaSyaratLencana015::class)->capaian($this->pengguna);
+        $this->assertSame(1.0, $capaian['tantangan']);
+
+        $this->actingAs($this->admin)
+            ->post(route('lencana.store'), $this->isian(['name' => 'Penantang', 'type' => 'tantangan', 'required_value' => '1']))
+            ->assertSessionHasNoErrors();
+
+        $this->assertCount(1, app(PemeriksaSyaratLencana015::class)->periksa($this->pengguna));
+    }
+
+    public function test_lencana_diberikan_otomatis_saat_tantangan_selesai_tanpa_membuka_galeri(): void
+    {
+        $lencana = $this->lencana(['name' => 'Penantang Pertama', 'type' => 'tantangan', 'required_value' => 1]);
+
+        // Hadiah 0 poin: lencana tantangan tetap harus terbuka walau tidak ada poin yang dibayar.
+        $tantangan = $this->tantanganDiikuti('berjalan');
+        $kategoriId = $tantangan->category_id;
+        $faktor = (int) DB::table('emission_factors')->insertGetId([
+            'category_id' => $kategoriId, 'name' => 'Motor', 'unit' => 'km', 'factor_value' => 0.1,
+            'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        // 5 kg/hari sebelum, 2 kg/hari selama = turun 60%, melewati target 10%.
+        foreach (range(1, 14) as $i) {
+            foreach ([[Carbon::parse('2026-11-01')->subDays($i), 5], [Carbon::parse('2026-11-01')->addDays($i - 1), 2]] as [$tgl, $emisi]) {
+                DB::table('activities')->insert([
+                    'user_id' => $this->pengguna->id, 'emission_factor_id' => $faktor, 'amount' => 1,
+                    'emission' => $emisi, 'activity_date' => $tgl->toDateString(), 'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
+        }
+
+        $this->artisan('tantangan:hitung-kemajuan')->assertSuccessful();
+
+        $this->assertTrue(DB::table('badge_user')->where('user_id', $this->pengguna->id)->where('badge_id', $lencana->id)->exists());
+    }
+
+    public function test_lencana_diberikan_otomatis_saat_aktivitas_dicatat(): void
+    {
+        $lencana = $this->lencana(['name' => 'Pencatat Pertama', 'type' => 'aktivitas', 'required_value' => 1]);
+
+        $kategori = Category::create(['name' => 'Listrik', 'code' => 'listrik', 'is_active' => true]);
+        $faktor = (int) DB::table('emission_factors')->insertGetId([
+            'category_id' => $kategori->id, 'name' => 'PLN', 'unit' => 'kWh', 'factor_value' => 0.8,
+            'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        // Lewat model Eloquent milik modul Pencatatan, sama seperti controller PBI-04 menyimpannya.
+        Activitie221::create([
+            'user_id' => $this->pengguna->id, 'emission_factor_id' => $faktor, 'amount' => 2,
+            'emission' => 1.6, 'activity_date' => '2026-11-23',
+        ]);
+
+        $this->assertTrue(DB::table('badge_user')->where('user_id', $this->pengguna->id)->where('badge_id', $lencana->id)->exists());
+    }
+
+    public function test_lencana_baru_dikabarkan_di_lonceng_sekali_dan_dirayakan_sekali_di_galeri(): void
+    {
+        $this->pengguna->forceFill(['points' => 100])->save();
+        $this->lencana();
+
+        $pemeriksa = app(PemeriksaSyaratLencana015::class);
+        $pemeriksa->periksa($this->pengguna);
+        $pemeriksa->periksa($this->pengguna); // pemeriksaan kedua tidak boleh mengabari ulang
+
+        $kabar = $this->pengguna->notifications()->where('type', LencanaTerbuka015::class)->get();
+        $this->assertCount(1, $kabar);
+        $this->assertSame('Lencana Baru', $kabar->first()->data['judul']);
+
+        // Diberikan di belakang layar, tetapi modal perayaan tetap muncul saat galeri dibuka.
+        $this->actingAs($this->pengguna)->get(route('lencana.galeri'))
+            ->assertOk()
+            ->assertSee('Lencana baru terbuka');
+
+        // Kunjungan berikutnya: kabar sudah terbaca, modal tidak muncul lagi.
+        $this->actingAs($this->pengguna)->get(route('lencana.galeri'))
+            ->assertOk()
+            ->assertDontSee('Lencana baru terbuka');
+    }
+
+    public function test_sapuan_harian_memberi_lencana_runtutan_yang_berubah_dari_modul_lain(): void
+    {
+        $lencana = $this->lencana(['name' => 'Tujuh Hari Lurus', 'type' => 'runtutan', 'required_value' => 7]);
+        $this->pengguna->forceFill(['streak_count' => 7])->save();
+
+        $this->artisan('lencana:periksa')
+            ->expectsOutputToContain('diberikan: 1')
+            ->assertSuccessful();
+
+        $this->assertTrue(DB::table('badge_user')->where('user_id', $this->pengguna->id)->where('badge_id', $lencana->id)->exists());
     }
 }

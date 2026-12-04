@@ -4,14 +4,16 @@ namespace App\Services;
 
 use App\Models\Badge015;
 use App\Models\User314;
+use App\Notifications\LencanaTerbuka015;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 // PBI-13: satu-satunya tempat yang memeriksa syarat lencana dan menulis ke badge_user.
-// Dipanggil setiap kali poin atau emisi pengguna berubah, dan saat galeri dibuka.
+// Dipanggil otomatis saat aktivitas tersimpan (GamifikasiServiceProvider015), saat tantangan
+// selesai (PBI-15), oleh sapuan harian lencana:periksa, dan saat galeri dibuka.
 class PemeriksaSyaratLencana015
 {
-    // Capaian pengguna untuk keempat jenis syarat, dikumpulkan dengan dua kueri saja.
+    // Capaian pengguna untuk kelima jenis syarat, dikumpulkan dengan tiga kueri saja.
     // Hanya MEMBACA tabel milik anggota lain (users dan activities), tidak pernah mengubahnya.
     public function capaian(User314 $pengguna): array
     {
@@ -25,6 +27,11 @@ class PemeriksaSyaratLencana015
             'runtutan' => (float) $pengguna->streak_count,
             'aktivitas' => (float) ($aktivitas->jumlah ?? 0),
             'emisi' => (float) ($aktivitas->emisi ?? 0),
+            // Hanya status "selesai" (target tercapai) yang dihitung; gagal dan mundur tidak.
+            'tantangan' => (float) DB::table('challenge_user')
+                ->where('user_id', $pengguna->id)
+                ->where('status', 'selesai')
+                ->count(),
         ];
     }
 
@@ -47,19 +54,21 @@ class PemeriksaSyaratLencana015
 
         $sekarang = now();
 
-        // insertOrIgnore, bukan insert: kalau dua permintaan memeriksa di detik yang sama, baris
-        // kedua ditolak kunci unik badge_user tanpa melemparkan galat ke pengguna.
-        DB::table('badge_user')->insertOrIgnore(
-            $layak->map(fn (Badge015 $lencana) => [
-                'user_id' => $pengguna->id,
-                'badge_id' => $lencana->id,
-                'earned_at' => $sekarang,
-                'created_at' => $sekarang,
-                'updated_at' => $sekarang,
-            ])->all()
-        );
+        // insertOrIgnore satu per satu, bukan insert sekaligus: kalau dua permintaan memeriksa di
+        // detik yang sama, baris kedua ditolak kunci unik badge_user tanpa galat — dan hanya
+        // permintaan yang benar-benar menulis barisnya yang mengirim kabar ke lonceng, supaya
+        // satu lencana tidak dikabarkan dua kali.
+        $diberikan = $layak->filter(fn (Badge015 $lencana) => DB::table('badge_user')->insertOrIgnore([
+            'user_id' => $pengguna->id,
+            'badge_id' => $lencana->id,
+            'earned_at' => $sekarang,
+            'created_at' => $sekarang,
+            'updated_at' => $sekarang,
+        ]) > 0)->values();
 
-        return $layak;
+        $diberikan->each(fn (Badge015 $lencana) => $pengguna->notify(new LencanaTerbuka015($lencana)));
+
+        return $diberikan;
     }
 
     // Satu lencana memenuhi syarat bila capaian pada jenisnya sudah menyamai required_value.
@@ -105,6 +114,28 @@ class PemeriksaSyaratLencana015
                     'persen' => $syarat > 0 ? min(100, (int) round($capaianJenis / $syarat * 100)) : 100,
                 ];
             });
+    }
+
+    // Lencana yang kabarnya di lonceng belum dibaca: dirayakan sekali di galeri, lalu kabarnya
+    // ditandai terbaca. Dengan begitu lencana yang diberikan di belakang layar (saat aktivitas
+    // dicatat atau oleh penjadwal) tetap mendapat modal perayaan saat galeri dibuka.
+    public function rayakanYangBelumDibaca(User314 $pengguna): Collection
+    {
+        $kabar = $pengguna->unreadNotifications()
+            ->where('type', LencanaTerbuka015::class)
+            ->get();
+
+        if ($kabar->isEmpty()) {
+            return collect();
+        }
+
+        $lencana = Badge015::query()
+            ->whereIn('id', $kabar->pluck('data.badge_id')->filter()->unique()->all())
+            ->get();
+
+        $kabar->markAsRead();
+
+        return $lencana;
     }
 
     public function idYangSudahDiraih(User314 $pengguna): Collection

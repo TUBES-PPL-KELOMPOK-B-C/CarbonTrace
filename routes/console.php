@@ -22,3 +22,10 @@ Schedule::command('tantangan:hitung-kemajuan')
     ->dailyAt('00:30')
     ->timezone('Asia/Jakarta')
     ->withoutOverlapping();
+
+// PBI-13 Manajemen Lencana (Man-015): sapuan syarat lencana seluruh pengguna aktif. Jam 01.00,
+// setelah tantangan:hitung-kemajuan, supaya tantangan yang baru selesai malam itu ikut terhitung.
+Schedule::command('lencana:periksa')
+    ->dailyAt('01:00')
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping();

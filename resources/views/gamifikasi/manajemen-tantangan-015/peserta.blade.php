@@ -49,7 +49,12 @@
                         {{ rtrim(rtrim(number_format((float) $peserta->pivot->progress, 2, ',', '.'), '0'), ',') }}%
                     </td>
                     <td data-kolom="Status">
-                        <x-pelat :varian="$peserta->pivot->status === 'aktif' ? 'aman' : 'netral'">
+                        <x-pelat :varian="match ($peserta->pivot->status) {
+                            'selesai' => 'aman',
+                            'berjalan', 'aktif' => 'hampir',
+                            'gagal' => 'terlampaui',
+                            default => 'netral',
+                        }">
                             {{ \Illuminate\Support\Str::ucfirst($peserta->pivot->status) }}
                         </x-pelat>
                     </td>

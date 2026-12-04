@@ -85,13 +85,15 @@ class ManajemenLencana015 extends Controller
         return redirect()->route('lencana.index')->with('sukses', 'Lencana dihapus.');
     }
 
-    // GET /lencana: galeri lencana pengguna. Pemeriksaan syarat dijalankan sekali di sini supaya
-    // lencana yang baru layak langsung muncul, lalu dirayakan satu kali lewat modal.
+    // GET /lencana: galeri lencana pengguna. Pemeriksaan syarat tetap dijalankan di sini sebagai
+    // jaring pengaman, lalu setiap lencana yang kabarnya belum dibaca — termasuk yang diberikan di
+    // belakang layar oleh pemeriksaan otomatis — dirayakan satu kali lewat modal.
     public function galeri(Request $request): View
     {
         $pengguna = $request->user();
 
-        $baru = DB::transaction(fn () => $this->pemeriksa->periksa($pengguna));
+        DB::transaction(fn () => $this->pemeriksa->periksa($pengguna));
+        $baru = $this->pemeriksa->rayakanYangBelumDibaca($pengguna);
 
         return view('gamifikasi.manajemen-lencana-015.galeri', [
             'daftar' => $this->pemeriksa->galeri($pengguna),

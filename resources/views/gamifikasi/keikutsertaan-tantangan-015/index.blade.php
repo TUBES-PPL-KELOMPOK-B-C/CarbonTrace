@@ -39,6 +39,10 @@
                     $tantangan = $ikut->tantangan;
                     $persen = (float) $ikut->progress;
                     $target = (float) $tantangan->reduction_target;
+                    $statusTantangan = $tantangan->status();
+                    // Mundur boleh selama periodenya belum lewat, termasuk sebelum hari H —
+                    // orang yang salah klik tidak harus menunggu tantangannya mulai.
+                    $bolehMundur = in_array($statusTantangan, ['berjalan', 'akan-datang'], true);
                     $sisaHari = (int) \App\Models\Challenge015::hariIni()->diffInDays(
                         \Carbon\CarbonImmutable::parse($tantangan->end_date->toDateString()), false);
                 @endphp
@@ -50,13 +54,17 @@
                                 <h3 class="ct-kartu__judul mb-1">{{ $tantangan->title }}</h3>
                                 <p class="ct-tantangan__kategori m-0">{{ $tantangan->kategori->name ?? 'Kategori kosong' }}</p>
                             </div>
-                            <x-pelat :varian="match ($ikut->status) {
-                                'selesai' => 'aman',
-                                'gagal' => 'terlampaui',
-                                default => 'hampir',
-                            }">
-                                {{ \Illuminate\Support\Str::ucfirst($ikut->status === 'berjalan' ? 'Berjalan' : $ikut->status) }}
-                            </x-pelat>
+                            @if ($statusTantangan === 'akan-datang' || $tantangan->ditutup())
+                                <x-pelat :varian="$tantangan->varianPelat()">{{ $tantangan->statusTerbaca() }}</x-pelat>
+                            @else
+                                <x-pelat :varian="match ($ikut->status) {
+                                    'selesai' => 'aman',
+                                    'gagal' => 'terlampaui',
+                                    default => 'hampir',
+                                }">
+                                    {{ \Illuminate\Support\Str::ucfirst($ikut->status === 'berjalan' ? 'Berjalan' : $ikut->status) }}
+                                </x-pelat>
+                            @endif
                         </div>
 
                         {{-- Keadaan memuat: kerangka berdenyut, bukan batang nol. Batang nol akan
@@ -84,6 +92,27 @@
                         </div>
 
                         <dl class="ct-tantangan-rincian">
+                            {{-- Angka tersimpan hasil penjadwal. Null berarti belum dihitung, bukan
+                                 nol emisi, jadi barisnya tidak ditampilkan sama sekali. --}}
+                            @if ($ikut->baseline_emission !== null)
+                                <div>
+                                    <dt>Sebelum ikut</dt>
+                                    <dd>
+                                        {{ \App\Models\ChallengeUser015::emisiTerbaca($ikut->baseline_emission) }}/hari
+                                        @if ($ikut->baseline_is_fallback)
+                                            <span class="ct-catatan block">Perkiraan dari rata-rata pengguna lain, karena kamu belum punya catatan sebelum ikut.</span>
+                                        @endif
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt>Sekarang</dt>
+                                    <dd>
+                                        {{ $ikut->current_avg === null
+                                            ? 'Belum ada catatan'
+                                            : \App\Models\ChallengeUser015::emisiTerbaca($ikut->current_avg).'/hari' }}
+                                    </dd>
+                                </div>
+                            @endif
                             <div>
                                 <dt>Periode</dt>
                                 <dd>{{ $tantangan->periodeTerbaca() }}</dd>
@@ -94,9 +123,18 @@
                             </div>
                         </dl>
 
-                        @if ($tantangan->status() === 'berjalan')
+                        @if ($statusTantangan === 'berjalan')
                             <p class="ct-sisa-waktu @if ($sisaHari < 3) ct-sisa-waktu--mendesak @endif">
                                 {{ $sisaHari === 0 ? 'Hari terakhir' : 'Sisa '.$sisaHari.' hari' }}
+                            </p>
+                        @elseif ($statusTantangan === 'akan-datang')
+                            <p class="ct-sisa-waktu">
+                                {{ $tantangan->sisaHariMulai() === 1 ? 'Mulai besok' : 'Mulai dalam '.$tantangan->sisaHariMulai().' hari' }}
+                            </p>
+                        @elseif ($tantangan->ditutup())
+                            <p class="ct-sisa-waktu">
+                                Dibatalkan admin. Kemajuan berhenti di {{ $ikut->kemajuanTerbaca() }} dan tidak dinilai;
+                                poin yang sudah kamu peroleh tetap milikmu.
                             </p>
                         @elseif ($ikut->status === 'selesai')
                             <p class="ct-sisa-waktu">Selesai, target tercapai. Poin hadiah sudah masuk.</p>
@@ -104,14 +142,14 @@
                             <p class="ct-sisa-waktu">Periode berakhir, kemajuan berhenti di {{ $ikut->kemajuanTerbaca() }}.</p>
                         @endif
 
-                        @if ($persen < $target && $tantangan->status() === 'berjalan')
+                        @if ($persen < $target && $statusTantangan === 'berjalan')
                             <p class="ct-catatan">
                                 Belum sampai target. Kemajuan ikut terbaca nol kalau tidak ada aktivitas
                                 yang dicatat — tanpa catatan, penurunanmu tidak bisa dibuktikan.
                             </p>
                         @endif
 
-                        @if ($tantangan->status() === 'berjalan')
+                        @if ($bolehMundur)
                             <div class="ct-tantangan-kartu__aksi">
                                 <x-tombol varian="hantu" data-buka-modal="modal-mundur-{{ $tantangan->id }}">
                                     Mundur
@@ -123,9 +161,9 @@
             @endforeach
         </ul>
 
-        {{-- Modal konfirmasi mundur, satu per tantangan berjalan --}}
+        {{-- Modal konfirmasi mundur, satu per tantangan yang belum berakhir --}}
         @foreach ($daftar as $ikut)
-            @if ($ikut->tantangan->status() === 'berjalan')
+            @if (in_array($ikut->tantangan->status(), ['berjalan', 'akan-datang'], true))
                 <x-modal id="modal-mundur-{{ $ikut->tantangan->id }}" judul="Mundur dari tantangan?" :bahaya="true">
                     <p class="text-sm m-0" style="color: var(--ct-text-muted);">
                         Kamu akan keluar dari <strong>{{ $ikut->tantangan->title }}</strong>.

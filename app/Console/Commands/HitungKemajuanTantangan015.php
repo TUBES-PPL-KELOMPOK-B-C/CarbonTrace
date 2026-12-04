@@ -25,38 +25,56 @@ class HitungKemajuanTantangan015 extends Command
 
     public function handle(PenghitungKemajuanTantangan015 $penghitung): int
     {
-        $kueri = ChallengeUser015::query()
-            ->with(['tantangan', 'pengguna'])
-            ->masihIkut()
-            // Peserta yang akunnya dinonaktifkan tidak ikut dihitung maupun dibayar.
-            ->whereHas('pengguna', fn ($q) => $q->where('is_active', true));
-
-        if ($id = $this->option('tantangan')) {
-            $kueri->where('challenge_id', (int) $id);
-        }
-
         $diperiksa = 0;
         $berubah = 0;
         $dilewati = 0;
 
-        // Dicicil per 200 baris: sekali jalan bisa menyentuh seluruh peserta seluruh tantangan,
-        // dan memuat semuanya sekaligus membuat pemakaian memorinya tumbuh seiring jumlah peserta.
-        $kueri->chunkById(200, function ($daftar) use ($penghitung, &$diperiksa, &$berubah, &$dilewati) {
-            foreach ($daftar as $keikutsertaan) {
-                // Baris yatim bisa ada kalau tantangannya dihapus admin sebelum poin dibayar.
-                if (! $keikutsertaan->tantangan instanceof Challenge015 || ! $keikutsertaan->pengguna) {
-                    $dilewati++;
+        // Iterasi per tantangan dulu, baru peserta dicicil per 200 baris di dalamnya.
+        //
+        // Kenapa tidak langsung chunkById(..., 'challenge_id') atas seluruh challenge_user:
+        // kunci utamanya gabungan (user_id + challenge_id), jadi challenge_id tidak unik.
+        // chunkById meneruskan halaman dengan "challenge_id > id terakhir", sehingga peserta
+        // yang tersisa di tantangan yang sama saat batas 200 baris jatuh di tengahnya
+        // terlewat selamanya dan tidak pernah dibayar. Di dalam satu tantangan, user_id unik,
+        // jadi kolom itulah yang aman dipakai sebagai penanda halaman.
+        $tantanganIds = Challenge015::query()
+            // Tantangan yang ditutup admin tidak dinilai: kemajuannya dibekukan di angka terakhir.
+            ->whereNull('closed_at')
+            ->when($this->option('tantangan'), fn ($q, $id) => $q->whereKey((int) $id))
+            ->orderBy('id')
+            ->pluck('id');
 
-                    continue;
-                }
+        foreach ($tantanganIds as $tantanganId) {
+            ChallengeUser015::query()
+                ->with(['tantangan', 'pengguna'])
+                ->where('challenge_id', $tantanganId)
+                ->masihIkut()
+                // Peserta yang akunnya dinonaktifkan tidak ikut dihitung maupun dibayar.
+                ->whereHas('pengguna', fn ($q) => $q->where('is_active', true))
+                // Dicicil per 200 baris: tantangan populer bisa punya ribuan peserta, dan
+                // memuat semuanya sekaligus membuat pemakaian memori tumbuh seiring jumlahnya.
+                ->chunkById(200, function ($daftar) use ($penghitung, &$diperiksa, &$berubah, &$dilewati) {
+                    foreach ($daftar as $keikutsertaan) {
+                        if (! $keikutsertaan->tantangan instanceof Challenge015 || ! $keikutsertaan->pengguna) {
+                            $dilewati++;
 
-                $diperiksa++;
+                            continue;
+                        }
 
-                if ($penghitung->perbarui($keikutsertaan)) {
-                    $berubah++;
-                }
-            }
-        }, 'challenge_id');
+                        $diperiksa++;
+
+                        if ($penghitung->perbarui($keikutsertaan)) {
+                            $berubah++;
+                        }
+                    }
+                }, 'user_id');
+        }
+
+        // Urutan "penurunan" di papan peringkat PBI-20 merata-ratakan kolom progress, jadi
+        // cache-nya ikut dibersihkan bila ada kemajuan yang berubah malam ini.
+        if ($berubah > 0) {
+            $penghitung->lupakanPapanPeringkat();
+        }
 
         $this->info("Kemajuan diperiksa: {$diperiksa} peserta, berubah: {$berubah}, dilewati: {$dilewati}.");
 

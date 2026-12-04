@@ -19,7 +19,7 @@
 
 <div class="space-y-4">
     <x-isian label="Nama lencana" nama="name" :id="$awalan.'name'" wajib
-             :nilai="$lencana?->name" placeholder="Tujuh Hari Lurus" maxlength="120" />
+             :nilai="$lencana?->name" placeholder="Tujuh Hari Lurus" maxlength="80" />
 
     <x-isian label="Keterangan" nama="description" tipe="textarea" :id="$awalan.'description'"
              :nilai="$lencana?->description" rows="2"

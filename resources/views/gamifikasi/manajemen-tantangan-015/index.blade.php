@@ -110,25 +110,30 @@
                                     </td>
 
                                     <td data-kolom="Aksi">
+                                        {{-- Tantangan berakhir (termasuk yang ditutup) tidak bisa diubah maupun ditutup lagi. --}}
+                                        @if ($tantangan->status() === 'berakhir')
+                                            <span style="color: var(--ct-text-muted);">—</span>
+                                        @else
                                         <div class="ct-tantangan__aksi">
                                             <x-tombol varian="sekunder" data-buka-panel="panel-tantangan-ubah-{{ $tantangan->id }}">
                                                 Ubah
                                             </x-tombol>
 
                                             <form method="POST" action="{{ route('tantangan.destroy', $tantangan) }}"
-                                                  data-konfirmasi="{{ $tantangan->jumlah_peserta > 0
+                                                  data-konfirmasi="{{ $tantangan->jumlah_baris > 0
                                                       ? 'Tutup tantangan '.$tantangan->title.'? Peserta tetap menyimpan poin yang sudah diperoleh.'
                                                       : 'Batalkan dan hapus tantangan '.$tantangan->title.'?' }}">
                                                 @csrf
                                                 @method('DELETE')
                                                 <x-tombol varian="bahaya" tipe="submit"
-                                                          title="{{ $tantangan->jumlah_peserta > 0
-                                                              ? 'Sudah diikuti '.$tantangan->jumlah_peserta.' orang — hanya ditutup, tidak dihapus'
+                                                          title="{{ $tantangan->jumlah_baris > 0
+                                                              ? 'Sudah pernah diikuti — hanya ditutup, tidak dihapus'
                                                               : 'Batalkan tantangan ini' }}">
-                                                    {{ $tantangan->jumlah_peserta > 0 ? 'Tutup' : 'Batalkan' }}
+                                                    {{ $tantangan->jumlah_baris > 0 ? 'Tutup' : 'Batalkan' }}
                                                 </x-tombol>
                                             </form>
                                         </div>
+                                        @endif
                                     </td>
                                 </tr>
                             @endforeach
@@ -157,7 +162,8 @@
     </x-panel-geser>
 
     {{-- Panel geser ubah, satu per tantangan --}}
-    @foreach ($semua as $tantangan)
+    {{-- Panel ubah hanya untuk tantangan yang belum berakhir; yang berakhir tidak punya tombol Ubah. --}}
+    @foreach ($semua->reject(fn ($t) => $t->status() === 'berakhir') as $tantangan)
         <x-panel-geser id="panel-tantangan-ubah-{{ $tantangan->id }}" judul="Ubah tantangan">
             <form method="POST" action="{{ route('tantangan.update', $tantangan) }}"
                   id="form-tantangan-ubah-{{ $tantangan->id }}">

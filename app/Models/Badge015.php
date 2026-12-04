@@ -21,6 +21,8 @@ class Badge015 extends Model
         'runtutan' => 'hari berturut-turut',
         'aktivitas' => 'aktivitas tercatat',
         'emisi' => 'kg CO2e tercatat',
+        // Terhubung ke PBI-15: tantangan yang periodenya selesai dengan target tercapai.
+        'tantangan' => 'tantangan selesai',
     ];
 
     protected $fillable = [

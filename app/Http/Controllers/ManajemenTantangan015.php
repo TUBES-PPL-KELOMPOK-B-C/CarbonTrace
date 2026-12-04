@@ -21,7 +21,12 @@ class ManajemenTantangan015 extends Controller
 
         $semua = Challenge015::query()
             ->with('kategori')
-            ->withCount('peserta as jumlah_peserta')
+            // Dua hitungan: jumlah_peserta untuk tampilan (tanpa yang mundur), jumlah_baris untuk
+            // menentukan Tutup atau Hapus — baris peserta yang mundur pun tetap jejak yang dijaga.
+            ->withCount([
+                'peserta as jumlah_peserta' => fn ($q) => $q->where('challenge_user.status', '!=', 'mundur'),
+                'peserta as jumlah_baris',
+            ])
             ->orderBy('start_date')
             ->get();
 
@@ -58,6 +63,13 @@ class ManajemenTantangan015 extends Controller
     {
         Gate::authorize('update', $tantangan);
 
+        // Tantangan berakhir (termasuk yang ditutup) sudah dinilai atau dibekukan; mengubah target
+        // atau hadiahnya sekarang membuat hasil yang sudah tercatat tidak lagi sesuai aturannya.
+        if ($tantangan->status() === 'berakhir') {
+            return redirect()->route('tantangan.index', ['tab' => 'berakhir'])
+                ->with('info', 'Tantangan yang sudah berakhir tidak bisa diubah.');
+        }
+
         // Larangan menggeser periode tantangan berpeserta ditegakkan di SimpanManajemenTantangan015,
         // supaya pesannya muncul di formulir bersama isian yang salah, bukan sebagai notifikasi lepas.
         $tantangan->update($request->validated());
@@ -67,9 +79,9 @@ class ManajemenTantangan015 extends Controller
     }
 
     // DELETE /admin/tantangan/{tantangan}: tantangan tanpa peserta dihapus permanen; yang sudah
-    // berpeserta hanya ditutup dengan memangkas tanggal berakhir ke hari ini. Tabel challenges
-    // tidak punya kolom status (ERD disepakati tim), dan poin yang sudah diperoleh peserta tidak
-    // boleh hilang hanya karena tantangannya dibatalkan.
+    // berpeserta (termasuk yang pernah ikut lalu mundur) hanya ditutup lewat closed_at. end_date
+    // tidak diubah supaya riwayat periodenya tetap utuh, dan poin yang sudah diperoleh peserta
+    // tidak hilang hanya karena tantangannya dibatalkan.
     public function destroy(Challenge015 $tantangan): RedirectResponse
     {
         Gate::authorize('delete', $tantangan);
@@ -87,20 +99,11 @@ class ManajemenTantangan015 extends Controller
                 ->with('info', 'Tantangan ini sudah berakhir.');
         }
 
-        // Ditutup berarti langsung pindah ke tab Berakhir, jadi tanggal berakhirnya kemarin,
-        // bukan hari ini — tantangan yang berakhir hari ini masih terhitung berjalan.
-        $kemarin = Challenge015::hariIni()->subDay();
+        // closed_at langsung membuat status() "berakhir", kapan pun tanggal mulainya — termasuk
+        // tantangan yang mulai hari ini atau belum mulai, yang dulu lolos dari penutupan.
+        $tantangan->forceFill(['closed_at' => now()])->save();
 
-        $tantangan->update([
-            // Tantangan yang belum mulai ditutup pada tanggal mulainya sendiri, karena tanggal
-            // berakhir tidak boleh mendahului tanggal mulai. Begitu juga tantangan yang baru
-            // mulai hari ini: periode terpendek yang mungkin adalah satu hari.
-            'end_date' => $tantangan->start_date->startOfDay()->greaterThan($kemarin)
-                ? $tantangan->start_date->toDateString()
-                : $kemarin->toDateString(),
-        ]);
-
-        return redirect()->route('tantangan.index', ['tab' => $tantangan->status()])
+        return redirect()->route('tantangan.index', ['tab' => 'berakhir'])
             ->with('sukses', "Tantangan ditutup. {$jumlahPeserta} peserta tetap menyimpan poin yang sudah diperoleh.");
     }
 
