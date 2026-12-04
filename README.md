@@ -84,27 +84,27 @@ flowchart LR
 
 ## Fitur
 
-Keterangan: ✅ tersedia · 🟡 sebagian · ⬜ direncanakan
+Keterangan: 🟩 done · 🟨 masih setengah pekerjaan · ⬜ belum dikerjakan · 🟥 ada error/bug
 
 | Kelompok | Fitur | Status |
 |---|---|:---:|
-| **Publik** | Beranda dan kalkulator jejak karbon tanpa akun | ✅ |
-| **Akun** | Daftar, masuk, keluar, dan lupa kata sandi | ✅ |
-| | Profil pengguna dan pengaturan rumah tangga | ✅ |
-| | Manajemen pengguna dan peran | ✅ |
-| **Pencatatan** | Catat aktivitas harian dan riwayatnya | ✅ |
-| | Template aktivitas rutin | ✅ |
-| | Bank pertanyaan kuis | ✅ |
-| | Pengisian kuis awal dan garis dasar emisi | ✅ |
-| **Data emisi** | Kategori, faktor emisi, dan konversi satuan | ✅ |
-| **Target dan laporan** | Target emisi bulanan | ✅ |
-| | Pengingat pencatatan harian lewat email dan lonceng notifikasi | ✅ |
-| | Laporan jejak karbon dengan pratinjau, grafik SVG, dan unduhan PDF | ✅ |
-| **Dashboard** | Ringkasan angka, garis dasar kuis awal, aktivitas terbaru, dan lonceng notifikasi | ✅ |
+| **Publik** | Beranda dan kalkulator jejak karbon tanpa akun | 🟩 |
+| **Akun** | Daftar, masuk, keluar, dan lupa kata sandi | 🟩 |
+| | Profil pengguna dan pengaturan rumah tangga | 🟩 |
+| | Manajemen pengguna dan peran | 🟩 |
+| **Pencatatan** | Catat aktivitas harian dan riwayatnya | 🟩 |
+| | Template aktivitas rutin | 🟩 |
+| | Bank pertanyaan kuis | 🟩 |
+| | Pengisian kuis awal dan garis dasar emisi | 🟩 |
+| **Data emisi** | Kategori, faktor emisi, dan konversi satuan | 🟥 |
+| **Target dan laporan** | Target emisi bulanan | 🟩 |
+| | Pengingat pencatatan harian lewat email dan lonceng notifikasi | 🟩 |
+| | Laporan jejak karbon dengan pratinjau, grafik SVG, dan unduhan PDF | 🟩 |
+| **Dashboard** | Ringkasan angka, garis dasar kuis awal, aktivitas terbaru, dan lonceng notifikasi | 🟩 |
 | | Grafik tren dan rincian per kategori | ⬜ |
-| **Gamifikasi** | Papan peringkat komunitas | ✅ |
-| | Lencana, tantangan berjangka, dan keikutsertaan tantangan | ✅ |
-| **Edukasi** | Artikel edukasi | 🟡 |
+| **Gamifikasi** | Papan peringkat komunitas | 🟩 |
+| | Lencana, tantangan berjangka, dan keikutsertaan tantangan | 🟩 |
+| **Edukasi** | Artikel edukasi | 🟨 |
 | | Rekomendasi aksi, pengumuman, dan balasan artikel | ⬜ |
 | | Statistik dampak komunitas | ⬜ |
 
@@ -232,7 +232,7 @@ Sebagian besar berkas berakhiran tiga angka yang menandai pembuatnya, misalnya `
 
 ## Tim
 
-Keterangan status: ✅ selesai · 🟡 sebagian · ⬜ belum
+Keterangan status: 🟩 done · 🟨 masih setengah pekerjaan · ⬜ belum dikerjakan · 🟥 ada error/bug
 
 ### Alvin Hibatullah
 
@@ -240,22 +240,22 @@ Ketua, Project Manager, Scrum Master, Fullstack Developer, Quality Assurance, Fr
 
 | Kode | Pekerjaan | Status | Catatan |
 |---|---|:---:|---|
-| PBI-10 | Manajemen Target Emisi Bulanan | ✅ | |
-| PBI-11 | Pengingat Pencatatan Harian | ✅ | Terhubung ke email dan lonceng notifikasi |
-| PBI-12 | Laporan Jejak Karbon | ✅ | Termasuk unduhan PDF grafik SVG sisi server; rentang > 92 hari lewat antrean |
-| PBI-04 | Pencatatan Aktivitas Emisi Harian | ✅ | Dilanjutkan dari Hadi Dwi Pranoto |
-| PBI-05 | Template Aktivitas Rutin | ✅ | Dilanjutkan dari Hadi Dwi Pranoto |
-| PBI-06 | Manajemen Bank Pertanyaan Kuis | ✅ | Dilanjutkan dari Hadi Dwi Pranoto |
-| KF-01 | Registrasi, login, logout, dan lupa kata sandi | ✅ | Termasuk pilihan masuk Pengguna/Administrator |
-| KF-04 | Manajemen Pengguna dan Peran | ✅ | Kode awal oleh Rosi Rahmawati; aturan 1 admin dengan serah terima |
-| KF-20 | Perhitungan Emisi Otomatis | ✅ | |
-| KF-21 | Dashboard Jejak Karbon | ✅ | |
+| PBI-10 | Manajemen Target Emisi Bulanan | 🟩 | |
+| PBI-11 | Pengingat Pencatatan Harian | 🟩 | Terhubung ke email dan lonceng notifikasi |
+| PBI-12 | Laporan Jejak Karbon | 🟩 | Termasuk unduhan PDF grafik SVG sisi server; rentang > 92 hari lewat antrean |
+| PBI-04 | Pencatatan Aktivitas Emisi Harian | 🟩 | Dilanjutkan dari Hadi Dwi Pranoto |
+| PBI-05 | Template Aktivitas Rutin | 🟩 | Dilanjutkan dari Hadi Dwi Pranoto |
+| PBI-06 | Manajemen Bank Pertanyaan Kuis | 🟩 | Dilanjutkan dari Hadi Dwi Pranoto |
+| KF-01 | Registrasi, login, logout, dan lupa kata sandi | 🟩 | Termasuk pilihan masuk Pengguna/Administrator |
+| KF-04 | Manajemen Pengguna dan Peran | 🟩 | Kode awal oleh Rosi Rahmawati; aturan 1 admin dengan serah terima |
+| KF-20 | Perhitungan Emisi Otomatis | 🟩 | |
+| KF-21 | Dashboard Jejak Karbon | 🟩 | |
 | KF-22 | Grafik Tren Emisi | ⬜ | Target Sprint 2 berikutnya |
 | KF-23 | Rincian Emisi per Kategori | ⬜ | Target Sprint 2 berikutnya |
-| KF-24 | Kalkulator Jejak Karbon Publik | ✅ | |
-| KF-25 | Kuis Awal dan Garis Dasar | ✅ | Ditambah halaman Hasil Kuis Awal untuk admin |
+| KF-24 | Kalkulator Jejak Karbon Publik | 🟩 | |
+| KF-25 | Kuis Awal dan Garis Dasar | 🟩 | Ditambah halaman Hasil Kuis Awal untuk admin |
 | KF-27 | Statistik Dampak Komunitas | ⬜ | Target Sprint 2 berikutnya |
-| Pendukung | Lonceng Notifikasi & Tes Browser Laravel Dusk | ✅ | Pengingat otomatis 24 jam + 26 tes browser Dusk |
+| Pendukung | Lonceng Notifikasi & Tes Browser Laravel Dusk | 🟩 | Pengingat otomatis 24 jam + 26 tes browser Dusk |
 
 ### Hadi Dwi Pranoto
 
@@ -265,7 +265,7 @@ Fullstack Developer.
 
 | Kode | Pekerjaan | Status | Catatan |
 |---|---|:---:|---|
-| PBI-04, PBI-05, PBI-06 | Modul Pencatatan Aktivitas | ✅ | Kode awal oleh Hadi, kini dipegang Alvin |
+| PBI-04, PBI-05, PBI-06 | Modul Pencatatan Aktivitas | 🟩 | Kode awal oleh Hadi, kini dipegang Alvin |
 
 ### Renaya Marvela Adoe
 
@@ -273,9 +273,9 @@ Fullstack Developer. Modul Data Master Emisi.
 
 | Kode | Pekerjaan | Status | Catatan |
 |---|---|:---:|---|
-| PBI-07 | Manajemen Kategori Emisi | ✅ | Penambahan feature test & penyempurnaan otorisasi di Sprint 2 |
-| PBI-08 | Manajemen Faktor Emisi | ✅ | Penambahan feature test & penyempurnaan otorisasi di Sprint 2 |
-| PBI-09 | Manajemen Acuan Konversi Satuan | ✅ | Penambahan feature test & penyempurnaan otorisasi di Sprint 2 |
+| PBI-07 | Manajemen Kategori Emisi | 🟥 | Belum ada proteksi admin (user biasa bisa akses/ubah/hapus), rute `/admin/kategori-emisi` `404`, belum ada feature test |
+| PBI-08 | Manajemen Faktor Emisi | 🟥 | Belum ada proteksi admin, hapus faktor terpakai error `500` (FK), `/api/faktor-emisi` & arsip `404`, belum ada feature test |
+| PBI-09 | Manajemen Acuan Konversi Satuan | 🟥 | Belum ada proteksi admin, validasi kategori porsi/perangkat belum dibatasi, belum ada feature test |
 
 ### Rosi Rahmawati
 
@@ -283,9 +283,9 @@ Fullstack Developer. Modul Akun dan Administrasi.
 
 | Kode | Pekerjaan | Status |
 |---|---|:---:|
-| PBI-01 | Manajemen Profil Pengguna | ✅ |
-| PBI-02 | Pengaturan Konsumsi Rumah Tangga | ✅ |
-| PBI-20 | Papan Peringkat Komunitas | ✅ |
+| PBI-01 | Manajemen Profil Pengguna | 🟩 |
+| PBI-02 | Pengaturan Konsumsi Rumah Tangga | 🟩 |
+| PBI-20 | Papan Peringkat Komunitas | 🟩 |
 
 ### Man Rezki Setiawan
 
@@ -293,9 +293,9 @@ Fullstack Developer. Modul Gamifikasi.
 
 | Kode | Pekerjaan | Status | Catatan |
 |---|---|:---:|---|
-| PBI-13 | Manajemen Lencana | ✅ | Galeri lencana & pengelolaan admin (PR #11); perbaikan tinjauan di branch `Mann` |
-| PBI-14 | Manajemen Tantangan | ✅ | CRUD tantangan berjangka, 3 tab status, daftar peserta (PR #25); perbaikan tinjauan di branch `Mann` |
-| PBI-15 | Keikutsertaan Tantangan | ✅ | Ikut serta, kemajuan terjadwal harian, poin hadiah (PR #25); perbaikan tinjauan di branch `Mann` |
+| PBI-13 | Manajemen Lencana | 🟩 | Galeri lencana & pengelolaan admin (PR #11); perbaikan tinjauan di branch `Mann` |
+| PBI-14 | Manajemen Tantangan | 🟩 | CRUD tantangan berjangka, 3 tab status, daftar peserta (PR #25); perbaikan tinjauan di branch `Mann` |
+| PBI-15 | Keikutsertaan Tantangan | 🟩 | Ikut serta, kemajuan terjadwal harian, poin hadiah (PR #25); perbaikan tinjauan di branch `Mann` |
 
 ### Tio Maria Anggita Sinaga
 
@@ -303,7 +303,7 @@ Fullstack Developer. Modul Edukasi dan Komunitas.
 
 | Kode | Pekerjaan | Status | Catatan |
 |---|---|:---:|---|
-| PBI-16 | Manajemen Artikel Edukasi | 🟡 | Tampilannya belum ada |
+| PBI-16 | Manajemen Artikel Edukasi | 🟨 | Baru backend/rute, tampilan Blade belum ada (`GET` masih `500`) dan belum ada proteksi admin |
 | PBI-17 | Manajemen Rekomendasi Aksi | ⬜ | |
 | PBI-18 | Manajemen Pengumuman | ⬜ | |
 | PBI-19 | Manajemen Balasan Artikel | ⬜ | |
