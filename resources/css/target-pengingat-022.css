@@ -216,6 +216,16 @@
 .lj-kerangka .ct-kerangka { display: block; height: 32px; }
 .lj-kerangka .lj-kerangka__grafik { height: 160px; }
 .lj-kerangka[hidden] { display: none; }
+.lj-unduh__tombol { display: inline-flex; align-items: center; gap: var(--ct-s2); }
+.lj-unduh__tombol svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lj-unduh__tombol[aria-disabled="true"] { opacity: .75; pointer-events: none; }
+.lj-unduh { display: grid; gap: var(--ct-s2); margin-bottom: var(--ct-s4); }
+.lj-unduh__info { margin: 0; font-size: 13px; color: var(--ct-text-muted); }
+.lj-unduh__kemajuan { display: flex; align-items: center; gap: var(--ct-s3); }
+.lj-unduh__kemajuan[hidden] { display: none; }
+.lj-kemajuan { flex: 1; height: 8px; border-radius: 999px; background: var(--ct-surface); overflow: hidden; }
+.lj-kemajuan span { display: block; height: 100%; background: linear-gradient(90deg, var(--ct-primary), var(--ct-accent)); transition: width .3s ease; }
+.lj-unduh__persen { min-width: 40px; font-size: 13px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* 768px: pratinjau pindah ke bawah formulir */
 @media (max-width: 1024px) {

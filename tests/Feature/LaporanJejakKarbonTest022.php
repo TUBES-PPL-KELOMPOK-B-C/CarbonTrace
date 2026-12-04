@@ -2,11 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SusunPdfLaporan022;
 use App\Models\SavedReport022;
+use App\Notifications\LaporanTersusun022;
+use App\Services\PdfLaporan022;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class LaporanJejakKarbonTest022 extends TestCase
@@ -188,5 +195,143 @@ class LaporanJejakKarbonTest022 extends TestCase
         $this->put(route('laporan.update', $laporan), $this->isian())->assertForbidden();
         $this->delete(route('laporan.destroy', $laporan))->assertForbidden();
         $this->get(route('laporan.index'))->assertDontSee('Laporan November');
+    }
+
+    // ---- Unduh PDF ----
+
+    public function test_pdf_terunduh_berisi_tabel_ringkasan_dan_grafik(): void
+    {
+        $this->catat('Transportasi', '2026-11-03', 12.5);
+        $this->catat('Listrik', '2026-11-10', 7.5);
+        $laporan = $this->laporan(['title' => 'Rekap November']);
+
+        $jawaban = $this->actingAs($this->pengguna)->get(route('laporan.unduh', $laporan))->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Content-Disposition', 'attachment; filename="rekap-november.pdf"');
+        $this->assertStringStartsWith('%PDF', $jawaban->getContent());
+
+        // Isi PDF: tabel ringkasan dan grafik SVG yang digambar di server (bukan JavaScript)
+        $html = app(PdfLaporan022::class)->html($laporan);
+        $this->assertStringContainsString('20,00', $html);
+        $this->assertStringContainsString('<th class="angka">Porsi</th>', $html);
+        preg_match_all('#data:image/svg\+xml;base64,([A-Za-z0-9+/=]+)#', $html, $gambar);
+        $this->assertCount(2, $gambar[1]);
+        $this->assertStringContainsString('<polyline', base64_decode($gambar[1][0]));
+        $this->assertStringNotContainsString('<script', $html);
+    }
+
+    public function test_pdf_rentang_tanpa_catatan_tetap_terbentuk_dengan_penjelas(): void
+    {
+        $laporan = $this->laporan();
+
+        $this->actingAs($this->pengguna)->get(route('laporan.unduh', $laporan))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringContainsString('Tidak ada catatan pada rentang ini.', app(PdfLaporan022::class)->html($laporan));
+    }
+
+    public function test_mengoreksi_aktivitas_ikut_mengubah_isi_pdf(): void
+    {
+        $id = $this->catat('Listrik', '2026-11-25', 10);
+        $laporan = $this->laporan();
+        $this->assertStringContainsString('10,00', app(PdfLaporan022::class)->html($laporan));
+
+        DB::table('activities')->where('id', $id)->update(['emission' => 33.25]);
+        $html = app(PdfLaporan022::class)->html($laporan);
+        $this->assertStringContainsString('33,25', $html);
+        $this->assertStringNotContainsString('10,00', $html);
+    }
+
+    public function test_rentang_pendek_langsung_siap_tanpa_antrean(): void
+    {
+        Queue::fake();
+        $laporan = $this->laporan();
+
+        $this->actingAs($this->pengguna)->postJson(route('laporan.pdf.mulai', $laporan))->assertOk()
+            ->assertJson(['status' => 'selesai', 'url' => route('laporan.unduh', $laporan)]);
+        Queue::assertNothingPushed();
+    }
+
+    public function test_rentang_satu_tahun_disusun_di_antrean_tanpa_kehabisan_waktu(): void
+    {
+        Storage::fake('local');
+        Queue::fake();
+        for ($i = 0; $i < 366; $i++) {
+            $this->catat('Listrik', Carbon::parse('2025-11-25')->addDays($i)->toDateString(), 1);
+        }
+        $laporan = $this->laporan(['title' => 'Setahun', 'period_start' => '2025-11-25']);
+
+        $mulai = $this->actingAs($this->pengguna)->postJson(route('laporan.pdf.mulai', $laporan))
+            ->assertStatus(202)->assertJsonPath('status', 'menunggu');
+        $this->getJson($mulai->json('status_url'))->assertJsonPath('status', 'menunggu')->assertJsonMissingPath('url');
+
+        $token = Str::afterLast($mulai->json('status_url'), '/');
+        Queue::assertPushed(SusunPdfLaporan022::class, fn ($job) => $job->token === $token && $job->laporanId === $laporan->id);
+
+        // Pekerja antrean menyusun PDF setahun penuh
+        $waktu = microtime(true);
+        (new SusunPdfLaporan022($laporan->id, $token))->handle(app(PdfLaporan022::class));
+        $this->assertLessThan(30, microtime(true) - $waktu);
+
+        $status = $this->getJson($mulai->json('status_url'))->assertJson(['status' => 'selesai', 'persen' => 100]);
+        $this->get($status->json('url'))->assertOk()->assertDownload('setahun.pdf');
+
+        // Pemilik dikabari lewat lonceng, tautannya menuju berkas yang sama
+        $kabar = $this->pengguna->notifications()->sole();
+        $this->assertSame(LaporanTersusun022::class, $kabar->type);
+        $this->assertStringContainsString("token={$token}", $kabar->data['tautan']);
+    }
+
+    public function test_tanpa_javascript_rentang_panjang_masuk_antrean_dengan_pesan(): void
+    {
+        Queue::fake();
+        $laporan = $this->laporan(['period_start' => '2026-01-01']);
+
+        $this->actingAs($this->pengguna)->get(route('laporan.unduh', $laporan))
+            ->assertRedirect(route('laporan.show', $laporan))
+            ->assertSessionHas('info', 'Laporan sedang disusun. Kami kabari lewat notifikasi setelah PDF siap diunduh.');
+        Queue::assertPushed(SusunPdfLaporan022::class);
+    }
+
+    public function test_penyusunan_gagal_memberi_pesan_dan_berkas_kedaluwarsa_ditolak(): void
+    {
+        Queue::fake();
+        $laporan = $this->laporan(['period_start' => '2026-01-01']);
+        $mulai = $this->actingAs($this->pengguna)->postJson(route('laporan.pdf.mulai', $laporan));
+        $token = Str::afterLast($mulai->json('status_url'), '/');
+
+        (new SusunPdfLaporan022($laporan->id, $token))->failed(new \RuntimeException('dompdf gagal'));
+        $this->getJson($mulai->json('status_url'))
+            ->assertJson(['status' => 'gagal', 'pesan' => 'Laporan gagal disusun. Coba lagi atau persempit rentangnya.']);
+
+        $this->get(route('laporan.unduh', ['laporan' => $laporan, 'token' => $token]))
+            ->assertRedirect(route('laporan.show', $laporan))
+            ->assertSessionHas('galat', 'Berkas PDF sudah kedaluwarsa. Silakan unduh ulang.');
+    }
+
+    public function test_laporan_pengguna_lain_tidak_dapat_diunduh_lewat_url_langsung(): void
+    {
+        Queue::fake();
+        $laporan = $this->laporan(['period_start' => '2026-01-01']);
+        $token = Str::afterLast($this->actingAs($this->pengguna)->postJson(route('laporan.pdf.mulai', $laporan))->json('status_url'), '/');
+
+        $lain = User::factory()->create();
+        $this->actingAs($lain)->get(route('laporan.unduh', $laporan))->assertForbidden();
+        $this->get(route('laporan.unduh', ['laporan' => $laporan, 'token' => $token]))->assertForbidden();
+        $this->postJson(route('laporan.pdf.mulai', $laporan))->assertForbidden();
+        $this->getJson(route('laporan.pdf.status', ['laporan' => $laporan, 'token' => $token]))->assertForbidden();
+
+        // Token milik laporan lain tidak bisa dipakai di laporan sendiri
+        $milikLain = SavedReport022::create($this->isian() + ['user_id' => $lain->id, 'category_scope' => '']);
+        $this->getJson(route('laporan.pdf.status', ['laporan' => $milikLain, 'token' => $token]))->assertNotFound();
+    }
+
+    public function test_halaman_laporan_menampilkan_tombol_unduh_dan_perkiraan_halaman(): void
+    {
+        $laporan = $this->laporan();
+
+        $this->actingAs($this->pengguna)->get(route('laporan.show', $laporan))
+            ->assertSee('Unduh PDF')
+            ->assertSee('PDF sekitar 1 halaman')
+            ->assertSee('aria-valuenow="0"', false)
+            ->assertDontSee('disusun di latar belakang');
     }
 }

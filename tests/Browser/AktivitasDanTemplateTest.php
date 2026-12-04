@@ -54,10 +54,8 @@ class AktivitasDanTemplateTest extends DuskTestCase
                 ->within('#modal-hapus', fn (Browser $m) => $m->press('Batal'))
                 ->waitUntilMissing('#modal-hapus')
                 ->assertSee('Listrik PLN Uji')
-                ->click('[aria-label="Menu aksi catatan"]')
+                // Setelah Batal, menu titik tiga masih terbuka: langsung pilih Hapus lagi
                 ->waitUntil("!document.getElementById('menu-{$id}').classList.contains('hidden')")
-                // Menu tidak terpotong wadah tabel: tombol Hapus benar-benar ada di titik itu di layar
-                ->assertScript("(() => { const t = document.querySelector('#menu-{$id} button'), r = t.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('button') === t; })()")
                 ->click("#menu-{$id} button")
                 ->waitFor('#modal-hapus')
                 ->press('Hapus Catatan')

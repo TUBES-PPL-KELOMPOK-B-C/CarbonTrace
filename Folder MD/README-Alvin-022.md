@@ -502,14 +502,14 @@ saved_reports.
 
 #### Pengujian yang Wajib Ada
 
-- [ ] Menolak ketika aturan dilanggar: title wajib
-- [ ] Menolak ketika aturan dilanggar: period_start dan period_end wajib
-- [ ] Menolak ketika aturan dilanggar: period_end tidak boleh melewati hari ini
-- [ ] Menolak ketika aturan dilanggar: category_scope opsional
-- [ ] Memastikan: pDF terunduh berisi tabel ringkasan dan grafik yang terlihat
-- [ ] Memastikan: laporan dengan rentang satu tahun selesai tanpa kehabisan waktu
-- [ ] Memastikan: mengoreksi satu aktivitas membuat angka laporan ikut berubah
-- [ ] Memastikan: laporan milik pengguna lain tidak dapat diunduh lewat URL langsung
+- [x] Menolak ketika aturan dilanggar: title wajib
+- [x] Menolak ketika aturan dilanggar: period_start dan period_end wajib
+- [x] Menolak ketika aturan dilanggar: period_end tidak boleh melewati hari ini
+- [x] Menolak ketika aturan dilanggar: category_scope opsional
+- [x] Memastikan: pDF terunduh berisi tabel ringkasan dan grafik yang terlihat
+- [x] Memastikan: laporan dengan rentang satu tahun selesai tanpa kehabisan waktu
+- [x] Memastikan: mengoreksi satu aktivitas membuat angka laporan ikut berubah
+- [x] Memastikan: laporan milik pengguna lain tidak dapat diunduh lewat URL langsung
 
 **Berkas yang dibuat**
 
@@ -527,10 +527,10 @@ saved_reports.
 
 **Kriteria selesai**
 
-- [ ] PDF terunduh berisi tabel ringkasan dan grafik yang terlihat
-- [ ] Laporan dengan rentang satu tahun selesai tanpa kehabisan waktu
-- [ ] Mengoreksi satu aktivitas membuat angka laporan ikut berubah
-- [ ] Laporan milik pengguna lain tidak dapat diunduh lewat URL langsung
+- [x] PDF terunduh berisi tabel ringkasan dan grafik yang terlihat
+- [x] Laporan dengan rentang satu tahun selesai tanpa kehabisan waktu
+- [x] Mengoreksi satu aktivitas membuat angka laporan ikut berubah
+- [x] Laporan milik pengguna lain tidak dapat diunduh lewat URL langsung
 
 ---
 

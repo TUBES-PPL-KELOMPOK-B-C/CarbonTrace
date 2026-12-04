@@ -94,11 +94,11 @@ Keterangan: ✅ tersedia · 🟡 sebagian · ⬜ direncanakan
 | **Pencatatan** | Catat aktivitas harian dan riwayatnya | ✅ |
 | | Template aktivitas rutin | ✅ |
 | | Bank pertanyaan kuis | ✅ |
-| | Pengisian kuis awal dan garis dasar emisi | ⬜ |
+| | Pengisian kuis awal dan garis dasar emisi | ✅ |
 | **Data emisi** | Kategori, faktor emisi, dan konversi satuan | ✅ |
 | **Target dan laporan** | Target emisi bulanan | ✅ |
 | | Pengingat pencatatan harian lewat email | ✅ |
-| | Laporan jejak karbon (unduhan PDF menyusul) | 🟡 |
+| | Laporan jejak karbon dengan unduhan PDF | ✅ |
 | **Dashboard** | Ringkasan angka, aktivitas terbaru, dan pengumuman | ✅ |
 | | Grafik tren dan rincian per kategori | ⬜ |
 | **Gamifikasi** | Papan peringkat komunitas | ✅ |
@@ -168,11 +168,14 @@ Buka `http://127.0.0.1:8000`. Data contoh menyediakan dua akun berikut, **hanya 
 | Pengguna | `pengguna@carbontrace.id` | `Password123!` |
 | Administrator | `admin@carbontrace.id` | `Admin123!` |
 
-Pengingat harian dikirim oleh penjadwal, yang dijalankan terpisah:
+Pengingat harian dikirim oleh penjadwal, dan PDF laporan berentang panjang (lebih dari 92 hari) disusun oleh antrean. Keduanya dijalankan di terminal terpisah:
 
 ```bash
 php artisan schedule:work
+php artisan queue:work
 ```
+
+Tanpa `queue:work`, unduhan PDF untuk rentang pendek tetap jalan; hanya rentang panjang yang menunggu di antrean.
 
 Selama `MAIL_MAILER=log`, isi email dicatat di `storage/logs/laravel.log` dan tidak benar-benar dikirim.
 
@@ -231,7 +234,7 @@ Ketua, Scrum Master, Developer, QA. Penanggung jawab modul Target, Pengingat, da
 |---|---|:---:|---|
 | PBI-10 | Manajemen Target Emisi Bulanan | ✅ | |
 | PBI-11 | Pengingat Pencatatan Harian | ✅ | |
-| PBI-12 | Laporan Jejak Karbon | 🟡 | Unduhan PDF menyusul |
+| PBI-12 | Laporan Jejak Karbon | ✅ | Termasuk unduhan PDF; rentang lebih dari 92 hari disusun lewat antrean |
 | PBI-04 | Pencatatan Aktivitas Emisi Harian | ✅ | Dilanjutkan dari Hadi Dwi Pranoto |
 | PBI-05 | Template Aktivitas Rutin | ✅ | Dilanjutkan dari Hadi Dwi Pranoto |
 | PBI-06 | Manajemen Bank Pertanyaan Kuis | ✅ | Dilanjutkan dari Hadi Dwi Pranoto |
@@ -242,7 +245,7 @@ Ketua, Scrum Master, Developer, QA. Penanggung jawab modul Target, Pengingat, da
 | KF-22 | Grafik Tren Emisi | ⬜ | |
 | KF-23 | Rincian Emisi per Kategori | ⬜ | |
 | KF-24 | Kalkulator Jejak Karbon Publik | ✅ | |
-| KF-25 | Kuis Awal dan Garis Dasar | ⬜ | |
+| KF-25 | Kuis Awal dan Garis Dasar | ✅ | Ditambah halaman Hasil Kuis Awal untuk admin |
 | KF-27 | Statistik Dampak Komunitas | ⬜ | |
 
 ### Hadi Dwi Pranoto

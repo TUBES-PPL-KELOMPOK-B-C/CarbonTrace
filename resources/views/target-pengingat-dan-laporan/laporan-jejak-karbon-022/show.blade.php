@@ -29,9 +29,31 @@
                 {{ $tgl($laporan->period_start) }} – {{ $tgl($laporan->period_end) }}. Angka dihitung ulang setiap laporan dibuka, jadi ikut berubah kalau kamu mengoreksi catatan.
             </p>
             <div class="tg-rincian__aksi">
+                {{-- Tanpa JavaScript tetap bekerja sebagai tautan biasa; dengan JavaScript, kemajuan penyusunan ditampilkan --}}
+                <a href="{{ route('laporan.unduh', $laporan) }}" class="ct-tombol ct-tombol--utama lj-unduh__tombol"
+                   data-unduh-pdf data-api="{{ route('laporan.pdf.mulai', $laporan) }}" data-nama="{{ $laporan->title }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
+                    <span data-unduh-teks>Unduh PDF</span>
+                </a>
                 <button type="button" class="ct-tombol ct-tombol--sekunder" data-buka-panel="panel-laporan">Ubah</button>
                 <button type="button" class="ct-tombol ct-tombol--hantu tg-bahaya" data-buka-modal="modal-hapus-laporan">Hapus</button>
             </div>
+        </div>
+
+        <div class="lj-unduh" data-unduh-wadah>
+            <p class="lj-unduh__info">
+                PDF sekitar {{ $angka['perkiraan_halaman'] }} halaman, berisi tabel ringkasan dan grafik.
+                @if ($lewatAntrean)
+                    Rentangnya panjang, jadi PDF disusun di latar belakang; halaman ini tetap bisa dipakai.
+                @endif
+            </p>
+            <div class="lj-unduh__kemajuan" data-unduh-kemajuan hidden>
+                <div class="lj-kemajuan" role="progressbar" aria-label="Kemajuan penyusunan PDF" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <span data-unduh-batang style="width: 0%"></span>
+                </div>
+                <span class="lj-unduh__persen" data-unduh-persen aria-hidden="true">0%</span>
+            </div>
+            <p class="tg-gagal" data-unduh-galat role="alert" hidden></p>
         </div>
 
         <section class="lj-angka" aria-label="Ringkasan angka">

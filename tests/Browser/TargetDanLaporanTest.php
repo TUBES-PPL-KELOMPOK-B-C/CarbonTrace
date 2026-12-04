@@ -73,4 +73,26 @@ class TargetDanLaporanTest extends DuskTestCase
 
         $this->assertSame(1, SavedReport022::where('user_id', $pengguna->id)->count());
     }
+
+    public function test_tombol_unduh_pdf_memberi_kabar_terunduh(): void
+    {
+        $faktor = $this->siapkanMasterEmisi();
+        $pengguna = $this->buatPengguna();
+        $hariIni = now('Asia/Jakarta');
+        $this->catatAktivitas($pengguna, $faktor['listrik'], 12, $hariIni->toDateString());
+        $laporan = SavedReport022::create([
+            'user_id' => $pengguna->id, 'title' => 'Laporan Unduh', 'category_scope' => '',
+            'period_start' => $hariIni->copy()->subDays(6)->toDateString(), 'period_end' => $hariIni->toDateString(),
+        ]);
+
+        $this->browse(function (Browser $browser) use ($pengguna, $laporan) {
+            $browser->loginAs($pengguna)->visit('/laporan/'.$laporan->id)
+                ->assertSee('PDF sekitar 2 halaman')
+                ->click('[data-unduh-pdf]')
+                ->waitForText('Laporan Laporan Unduh terunduh.')
+                // Halaman tidak berpindah: PDF datang sebagai lampiran unduhan
+                ->assertPathIs('/laporan/'.$laporan->id)
+                ->assertSeeIn('[data-unduh-teks]', 'Unduh PDF');
+        });
+    }
 }

@@ -320,3 +320,95 @@ if (pratinjau && formLaporan) {
     pratinjau.querySelector('[data-coba-lagi]').addEventListener('click', muat);
     muat();
 }
+
+// PBI-12 Unduh PDF. Rentang pendek langsung diunduh; rentang panjang disusun di antrean dan kemajuannya
+// dipantau setiap detik. Halaman tidak terkunci selama menunggu.
+const tombolUnduh = document.querySelector('[data-unduh-pdf]');
+if (tombolUnduh) {
+    const wadah = document.querySelector('[data-unduh-wadah]');
+    const kemajuan = wadah.querySelector('[data-unduh-kemajuan]');
+    const batang = wadah.querySelector('[data-unduh-batang]');
+    const galat = wadah.querySelector('[data-unduh-galat]');
+    const teks = tombolUnduh.querySelector('[data-unduh-teks]');
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+
+    const toast = (pesan) => {
+        document.getElementById('ct-toast')?.remove();
+        const el = document.createElement('div');
+        el.id = 'ct-toast';
+        el.className = 'ct-notifikasi';
+        el.setAttribute('role', 'status');
+        el.setAttribute('aria-live', 'polite');
+        const isi = document.createElement('span');
+        isi.className = 'text-sm font-medium';
+        isi.textContent = pesan;
+        el.append(isi);
+        document.body.append(el);
+        setTimeout(() => el.remove(), 4000);
+    };
+
+    const atur = (persen) => {
+        kemajuan.hidden = false;
+        batang.style.width = `${persen}%`;
+        batang.parentElement.setAttribute('aria-valuenow', String(persen));
+        wadah.querySelector('[data-unduh-persen]').textContent = `${persen}%`;
+    };
+
+    const selesai = (url) => {
+        atur(100);
+        window.location.href = url; // respons berupa lampiran, jadi halaman tetap di sini
+        toast(`Laporan ${tombolUnduh.dataset.nama} terunduh.`);
+        setTimeout(() => { kemajuan.hidden = true; }, 1500);
+        siaga();
+    };
+
+    const gagal = (pesan) => {
+        kemajuan.hidden = true;
+        galat.textContent = pesan || 'Laporan gagal disusun. Coba lagi atau persempit rentangnya.';
+        galat.hidden = false;
+        siaga();
+    };
+
+    const siaga = () => {
+        tombolUnduh.removeAttribute('aria-disabled');
+        teks.textContent = 'Unduh PDF';
+    };
+
+    const pantau = async (urlStatus) => {
+        try {
+            const jawaban = await fetch(urlStatus, { headers: { Accept: 'application/json' } });
+            if (!jawaban.ok) throw new Error(String(jawaban.status));
+            const d = await jawaban.json();
+            if (d.status === 'selesai') return selesai(d.url);
+            if (d.status === 'gagal') return gagal(d.pesan);
+            atur(d.persen);
+            setTimeout(() => pantau(urlStatus), 1000);
+        } catch {
+            gagal();
+        }
+    };
+
+    tombolUnduh.addEventListener('click', async (e) => {
+        e.preventDefault();
+        if (tombolUnduh.getAttribute('aria-disabled') === 'true') return;
+        tombolUnduh.setAttribute('aria-disabled', 'true');
+        teks.textContent = 'Menyusun PDF...';
+        galat.hidden = true;
+        atur(5);
+
+        try {
+            const jawaban = await fetch(tombolUnduh.dataset.api, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
+            });
+            if (jawaban.status === 429) return gagal('Terlalu sering mengunduh. Tunggu sebentar lalu coba lagi.');
+            if (!jawaban.ok) throw new Error(String(jawaban.status));
+            const d = await jawaban.json();
+            if (d.status === 'selesai') return selesai(d.url);
+            atur(d.persen);
+            pantau(d.status_url);
+        } catch {
+            gagal();
+        }
+    });
+}

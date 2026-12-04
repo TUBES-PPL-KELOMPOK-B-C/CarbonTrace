@@ -37,4 +37,8 @@ Route::middleware('auth')->group(function () {
     Route::put('/laporan/{laporan}', [LaporanJejakKarbon022::class, 'update'])->whereNumber('laporan')->name('laporan.update');
     Route::delete('/laporan/{laporan}', [LaporanJejakKarbon022::class, 'destroy'])->whereNumber('laporan')->name('laporan.destroy');
     Route::post('/api/laporan/pratinjau', [LaporanJejakKarbon022::class, 'pratinjau'])->name('laporan.pratinjau');
+    Route::get('/laporan/{laporan}/unduh', [LaporanJejakKarbon022::class, 'unduh'])->whereNumber('laporan')->name('laporan.unduh');
+    Route::post('/api/laporan/{laporan}/pdf', [LaporanJejakKarbon022::class, 'mulaiPdf'])->whereNumber('laporan')
+        ->middleware('throttle:10,1,laporan-pdf')->name('laporan.pdf.mulai');
+    Route::get('/api/laporan/{laporan}/pdf/{token}', [LaporanJejakKarbon022::class, 'statusPdf'])->whereNumber('laporan')->name('laporan.pdf.status');
 });
