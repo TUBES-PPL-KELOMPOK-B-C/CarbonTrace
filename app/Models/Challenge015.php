@@ -50,6 +50,7 @@ class Challenge015 extends Model
             'end_date' => 'date',
             'reduction_target' => 'decimal:4',
             'reward_points' => 'integer',
+            'closed_at' => 'datetime',
         ];
     }
 
@@ -87,21 +88,42 @@ class Challenge015 extends Model
     {
         $hariIni = self::hariIni()->toDateString();
 
-        return $kueri->whereDate('start_date', '<=', $hariIni)->whereDate('end_date', '>=', $hariIni);
+        return $kueri->whereNull('closed_at')
+            ->whereDate('start_date', '<=', $hariIni)->whereDate('end_date', '>=', $hariIni);
     }
 
     public function scopeAkanDatang(Builder $kueri): Builder
     {
-        return $kueri->whereDate('start_date', '>', self::hariIni()->toDateString());
+        return $kueri->whereNull('closed_at')->whereDate('start_date', '>', self::hariIni()->toDateString());
     }
 
+    // Berakhir = periodenya lewat ATAU ditutup admin, kapan pun tanggal mulainya.
     public function scopeBerakhir(Builder $kueri): Builder
     {
-        return $kueri->whereDate('end_date', '<', self::hariIni()->toDateString());
+        return $kueri->where(fn (Builder $q) => $q
+            ->whereNotNull('closed_at')
+            ->orWhereDate('end_date', '<', self::hariIni()->toDateString()));
+    }
+
+    // Masih bisa diikuti: belum ditutup dan periodenya belum lewat.
+    public function scopeTerbuka(Builder $kueri): Builder
+    {
+        return $kueri->whereNull('closed_at')->whereDate('end_date', '>=', self::hariIni()->toDateString());
+    }
+
+    // Ditutup admin lewat tombol Tutup. Bagi alur lain tantangan ini sudah "berakhir", tetapi
+    // pesertanya tidak dinilai: kemajuan dibekukan, tidak ada lulus-gagal, tidak ada hadiah.
+    public function ditutup(): bool
+    {
+        return $this->closed_at !== null;
     }
 
     public function status(): string
     {
+        if ($this->ditutup()) {
+            return 'berakhir';
+        }
+
         $hariIni = self::hariIni();
 
         if ($this->tanggal('start_date')->greaterThan($hariIni)) {
@@ -113,7 +135,7 @@ class Challenge015 extends Model
 
     public function statusTerbaca(): string
     {
-        return self::STATUS[$this->status()];
+        return $this->ditutup() ? 'Dibatalkan' : self::STATUS[$this->status()];
     }
 
     // Pelat status memakai warna yang sama artinya dengan modul lain: hijau = sedang jalan,
@@ -145,6 +167,10 @@ class Challenge015 extends Model
     // Teks pendamping garis waktu, wajib ada demi pembaca layar (README bagian Aksesibilitas).
     public function garisWaktuTerbaca(): string
     {
+        if ($this->ditutup()) {
+            return 'Dibatalkan admin';
+        }
+
         return match ($this->status()) {
             'akan-datang' => 'Mulai dalam '.$this->sisaHariMulai().' hari',
             'berakhir' => 'Selesai, '.$this->totalHari().' hari',

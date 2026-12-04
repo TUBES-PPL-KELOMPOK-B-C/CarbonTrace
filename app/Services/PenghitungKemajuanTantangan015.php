@@ -107,7 +107,8 @@ class PenghitungKemajuanTantangan015
     // Menyimpan kemajuan dan status satu peserta. Mengembalikan true kalau barisnya berubah.
     public function perbarui(ChallengeUser015 $keikutsertaan): bool
     {
-        if ($keikutsertaan->mundur()) {
+        // Yang mundur tidak dihitung; tantangan yang ditutup admin dibekukan tanpa penilaian.
+        if ($keikutsertaan->mundur() || $keikutsertaan->tantangan?->ditutup()) {
             return false;
         }
 

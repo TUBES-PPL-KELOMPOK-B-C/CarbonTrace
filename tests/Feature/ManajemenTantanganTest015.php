@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Challenge015;
+use App\Models\ChallengeUser015;
 use App\Models\User314;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -355,9 +356,10 @@ class ManajemenTantanganTest015 extends TestCase
             ->delete(route('tantangan.destroy', $tantangan))
             ->assertRedirect(route('tantangan.index', ['tab' => 'berakhir']));
 
-        // Barisnya tetap ada, pesertanya tetap tercatat, hanya periodenya dipangkas ke kemarin
-        // supaya statusnya langsung berakhir.
-        $this->assertSame('2026-11-22', $tantangan->fresh()->end_date->toDateString());
+        // Barisnya tetap ada, pesertanya tetap tercatat, dan end_date tidak diubah: penutupan
+        // dicatat di closed_at supaya riwayat periodenya tetap utuh.
+        $this->assertSame('2026-12-04', $tantangan->fresh()->end_date->toDateString());
+        $this->assertNotNull($tantangan->fresh()->closed_at);
         $this->assertSame(2, $tantangan->fresh()->peserta()->count());
         $this->assertSame('berakhir', $tantangan->fresh()->status());
     }
@@ -375,5 +377,125 @@ class ManajemenTantanganTest015 extends TestCase
         $this->actingAs($this->pengguna)
             ->get(route('tantangan.peserta', $tantangan))
             ->assertForbidden();
+    }
+
+    // --- Perbaikan tinjauan PM ---------------------------------------------------------------
+
+    public function test_menghapus_kategori_tidak_menghapus_tantangannya(): void
+    {
+        $tantangan = $this->tantangan();
+
+        DB::table('categories')->where('id', $this->kategori->id)->delete();
+
+        $this->assertNotNull($tantangan->fresh());
+        $this->assertNull($tantangan->fresh()->category_id);
+
+        $this->actingAs($this->admin)->get(route('tantangan.index'))
+            ->assertOk()
+            ->assertSee('Kategori kosong');
+    }
+
+    public function test_menutup_tantangan_yang_mulai_hari_ini_langsung_berakhir_dan_tidak_bisa_diikuti(): void
+    {
+        // Hari ini 23 Nov: dulu end_date dipangkas ke start_date (23 Nov) dan statusnya tetap berjalan.
+        $tantangan = $this->denganPeserta($this->tantangan(['start_date' => '2026-11-23', 'end_date' => '2026-12-06']));
+
+        $this->actingAs($this->admin)->delete(route('tantangan.destroy', $tantangan));
+
+        $tantangan->refresh();
+        $this->assertSame('berakhir', $tantangan->status());
+        $this->assertSame('Dibatalkan', $tantangan->statusTerbaca());
+        $this->assertSame('2026-12-06', $tantangan->end_date->toDateString());
+        $this->assertSame(0, Challenge015::berjalan()->count());
+        $this->assertSame(1, Challenge015::berakhir()->count());
+
+        $this->actingAs($this->pengguna)->get(route('ikut.daftar'))->assertDontSee($tantangan->title);
+        $this->actingAs($this->pengguna)->post(route('ikut.store', $tantangan))->assertSessionHasErrors();
+    }
+
+    public function test_menutup_tantangan_akan_datang_langsung_berakhir(): void
+    {
+        $tantangan = $this->denganPeserta($this->tantangan(['start_date' => '2026-12-01', 'end_date' => '2026-12-14']));
+
+        $this->actingAs($this->admin)->delete(route('tantangan.destroy', $tantangan));
+
+        $this->assertSame('berakhir', $tantangan->fresh()->status());
+        $this->assertSame(0, Challenge015::akanDatang()->count());
+    }
+
+    public function test_peserta_tantangan_yang_ditutup_tidak_dinilai_dan_tidak_dibayar(): void
+    {
+        $tantangan = $this->denganPeserta($this->tantangan());
+        $sebelum = ChallengeUser015::query()->where('challenge_id', $tantangan->id)->first();
+
+        $this->actingAs($this->admin)->delete(route('tantangan.destroy', $tantangan));
+
+        // Lewati tanggal berakhir aslinya: tantangan biasa akan dinilai di titik ini.
+        Carbon::setTestNow(Carbon::parse('2026-12-10 09:00', 'Asia/Jakarta'));
+        $this->artisan('tantangan:hitung-kemajuan')->assertSuccessful();
+
+        $sesudah = ChallengeUser015::query()->where('challenge_id', $tantangan->id)->first();
+        $this->assertSame($sebelum->status, $sesudah->status);
+        $this->assertSame((float) $sebelum->progress, (float) $sesudah->progress);
+        $this->assertSame(0, DB::table('point_logs')->count());
+    }
+
+    public function test_tantangan_berakhir_tidak_bisa_diubah_dan_tombolnya_disembunyikan(): void
+    {
+        $tantangan = $this->tantangan(['start_date' => '2026-11-01', 'end_date' => '2026-11-14']);
+
+        $this->actingAs($this->admin)
+            ->put(route('tantangan.update', $tantangan), $this->isian([
+                'start_date' => '2026-11-01', 'end_date' => '2026-11-14', 'reward_points' => '900',
+            ]))
+            ->assertRedirect(route('tantangan.index', ['tab' => 'berakhir']));
+
+        $this->assertSame(500, $tantangan->fresh()->reward_points);
+
+        $this->actingAs($this->admin)->get(route('tantangan.index', ['tab' => 'berakhir']))
+            ->assertOk()
+            ->assertDontSee('panel-tantangan-ubah-'.$tantangan->id.'"', false)
+            ->assertDontSee(route('tantangan.destroy', $tantangan), false);
+    }
+
+    public function test_jumlah_peserta_tidak_menghitung_yang_mundur(): void
+    {
+        $tantangan = $this->denganPeserta($this->tantangan(), 3);
+        DB::table('challenge_user')->where('challenge_id', $tantangan->id)->limit(1)
+            ->update(['status' => 'mundur']);
+        $mundur = DB::table('challenge_user')->where('challenge_id', $tantangan->id)->where('status', 'mundur')->count();
+        $this->assertSame(1, $mundur);
+
+        $this->actingAs($this->admin)->get(route('tantangan.index'))
+            ->assertSee('2 orang')
+            ->assertDontSee('3 orang');
+
+        $this->actingAs($this->pengguna)->get(route('ikut.daftar'))
+            ->assertSee('2 orang');
+    }
+
+    public function test_tantangan_yang_pesertanya_semua_mundur_tetap_ditutup_bukan_dihapus(): void
+    {
+        $tantangan = $this->denganPeserta($this->tantangan());
+        DB::table('challenge_user')->where('challenge_id', $tantangan->id)->update(['status' => 'mundur']);
+
+        $this->actingAs($this->admin)->delete(route('tantangan.destroy', $tantangan));
+
+        $this->assertNotNull($tantangan->fresh());
+        $this->assertNotNull($tantangan->fresh()->closed_at);
+    }
+
+    public function test_warna_pelat_status_peserta_mengikuti_status_pbi_15(): void
+    {
+        $tantangan = $this->tantangan();
+        foreach (['selesai' => 'ct-pelat--aman', 'gagal' => 'ct-pelat--terlampaui', 'mundur' => 'ct-pelat--netral'] as $status => $kelas) {
+            $tantangan->peserta()->attach(User314::factory()->create()->id, ['status' => $status, 'progress' => 0]);
+        }
+
+        $html = $this->actingAs($this->admin)->get(route('tantangan.peserta', $tantangan))->assertOk()->getContent();
+
+        foreach (['ct-pelat--aman', 'ct-pelat--terlampaui', 'ct-pelat--netral'] as $kelas) {
+            $this->assertStringContainsString($kelas, $html);
+        }
     }
 }

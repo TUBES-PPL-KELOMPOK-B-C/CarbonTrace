@@ -86,7 +86,9 @@ class SimpanManajemenTantangan015 extends FormRequest
                 return;
             }
 
-            $jumlahPeserta = $tantangan->peserta()->count();
+            // Sama dengan angka di formulir: peserta yang mundur tidak dihitung, karena kemajuan
+            // mereka tidak lagi dihitung dan pendaftaran ulang menghitung garis dasar baru.
+            $jumlahPeserta = $tantangan->peserta()->where('challenge_user.status', '!=', 'mundur')->count();
 
             if ($jumlahPeserta === 0) {
                 return;

@@ -54,7 +54,7 @@
                                 <h3 class="ct-kartu__judul mb-1">{{ $tantangan->title }}</h3>
                                 <p class="ct-tantangan__kategori m-0">{{ $tantangan->kategori->name ?? 'Kategori kosong' }}</p>
                             </div>
-                            @if ($statusTantangan === 'akan-datang')
+                            @if ($statusTantangan === 'akan-datang' || $tantangan->ditutup())
                                 <x-pelat :varian="$tantangan->varianPelat()">{{ $tantangan->statusTerbaca() }}</x-pelat>
                             @else
                                 <x-pelat :varian="match ($ikut->status) {
@@ -109,6 +109,11 @@
                         @elseif ($statusTantangan === 'akan-datang')
                             <p class="ct-sisa-waktu">
                                 {{ $tantangan->sisaHariMulai() === 1 ? 'Mulai besok' : 'Mulai dalam '.$tantangan->sisaHariMulai().' hari' }}
+                            </p>
+                        @elseif ($tantangan->ditutup())
+                            <p class="ct-sisa-waktu">
+                                Dibatalkan admin. Kemajuan berhenti di {{ $ikut->kemajuanTerbaca() }} dan tidak dinilai;
+                                poin yang sudah kamu peroleh tetap milikmu.
                             </p>
                         @elseif ($ikut->status === 'selesai')
                             <p class="ct-sisa-waktu">Selesai, target tercapai. Poin hadiah sudah masuk.</p>

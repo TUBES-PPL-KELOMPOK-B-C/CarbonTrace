@@ -28,8 +28,8 @@ class KeikutsertaanTantangan015 extends Controller
 
         $tantangan = Challenge015::query()
             ->with('kategori')
-            ->withCount('peserta as jumlah_peserta')
-            ->whereDate('end_date', '>=', Challenge015::hariIni()->toDateString())
+            ->withCount(['peserta as jumlah_peserta' => fn ($q) => $q->where('challenge_user.status', '!=', 'mundur')])
+            ->terbuka()
             ->orderBy('start_date')
             ->get();
 

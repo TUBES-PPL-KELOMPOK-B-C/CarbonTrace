@@ -38,6 +38,8 @@ class HitungKemajuanTantangan015 extends Command
         // terlewat selamanya dan tidak pernah dibayar. Di dalam satu tantangan, user_id unik,
         // jadi kolom itulah yang aman dipakai sebagai penanda halaman.
         $tantanganIds = Challenge015::query()
+            // Tantangan yang ditutup admin tidak dinilai: kemajuannya dibekukan di angka terakhir.
+            ->whereNull('closed_at')
             ->when($this->option('tantangan'), fn ($q, $id) => $q->whereKey((int) $id))
             ->orderBy('id')
             ->pluck('id');
