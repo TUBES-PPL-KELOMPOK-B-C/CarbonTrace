@@ -28,6 +28,10 @@ class ManajemenLencanaSeeder015 extends Seeder
             ['Sadar Jejak', 'Catat 100 kg CO2e emisi.', 'jejak', 'emisi', 100, true],
             ['Peta Jejak Lengkap', 'Catat 1.000 kg CO2e emisi.', 'bumi', 'emisi', 1000, true],
 
+            // Jalur tantangan (PBI-15): tantangan yang selesai dengan target tercapai.
+            ['Penantang Pertama', 'Selesaikan satu tantangan dengan target tercapai.', 'piala', 'tantangan', 1, true],
+            ['Penakluk Tantangan', 'Selesaikan lima tantangan dengan target tercapai.', 'mahkota', 'tantangan', 5, true],
+
             // Contoh lencana nonaktif, supaya admin melihat bentuk keadaan itu di kisi kartu.
             ['Perintis Beta', 'Lencana penguji awal CarbonTrace.', 'roket', 'poin', 10, false],
         ];

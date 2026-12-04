@@ -22,6 +22,8 @@ use Illuminate\Support\Facades\DB;
 // pemuatan halaman, sebab satu pemuatan halaman bisa menyentuh seluruh peserta seluruh tantangan.
 class PenghitungKemajuanTantangan015
 {
+    public function __construct(private readonly PemeriksaSyaratLencana015 $pemeriksaLencana) {}
+
     public const ZONA = Challenge015::ZONA;
 
     // Nilai yang diterima papan peringkat PBI-20 (SimpanPapanPeringkatKomunitas314). Kunci
@@ -129,7 +131,13 @@ class PenghitungKemajuanTantangan015
         }
 
         if ($status === 'selesai') {
-            $this->bayarHadiah($keikutsertaan->pengguna, $tantangan);
+            $dibayar = $this->bayarHadiah($keikutsertaan->pengguna, $tantangan);
+
+            // Lencana jenis "tantangan" dan "poin" bisa terbuka di sini. Diperiksa juga saat
+            // hadiahnya 0 poin, karena tantangan selesai tetap terhitung untuk lencana tantangan.
+            if ($berubah || $dibayar) {
+                $this->pemeriksaLencana->periksa($keikutsertaan->pengguna);
+            }
         }
 
         return $berubah;

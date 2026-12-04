@@ -27,7 +27,7 @@ class SimpanManajemenLencana015 extends FormRequest
     {
         return [
             'name' => [
-                'required', 'string', 'max:120',
+                'required', 'string', 'max:80',
                 // Nama lencana dipakai pengguna untuk mengenalinya, jadi tidak boleh kembar.
                 Rule::unique('badges', 'name')->ignore($this->route('lencana')?->id),
             ],
@@ -43,13 +43,13 @@ class SimpanManajemenLencana015 extends FormRequest
     {
         return [
             'name.required' => 'Nama lencana wajib diisi.',
-            'name.max' => 'Nama lencana maksimal 120 karakter.',
+            'name.max' => 'Nama lencana maksimal 80 karakter.',
             'name.unique' => 'Sudah ada lencana dengan nama ini.',
             'description.max' => 'Keterangan maksimal 500 karakter.',
             'icon.required' => 'Ikon lencana wajib dipilih.',
             'icon.max' => 'Ikon lencana maksimal 40 karakter.',
             'type.required' => 'Jenis syarat wajib dipilih.',
-            'type.in' => 'Jenis syarat belum benar. Pilih poin, runtutan, aktivitas, atau emisi.',
+            'type.in' => 'Jenis syarat belum benar. Pilih poin, runtutan, aktivitas, emisi, atau tantangan.',
             'required_value.required' => 'Angka syarat wajib diisi.',
             'required_value.numeric' => 'Angka syarat harus berupa angka.',
             'required_value.gt' => 'Angka syarat harus lebih besar dari 0.',
