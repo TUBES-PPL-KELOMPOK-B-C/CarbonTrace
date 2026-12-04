@@ -56,11 +56,13 @@ class KeikutsertaanTantangan015 extends Controller
             ->where('user_id', $request->user()->id)
             ->masihIkut()
             ->get()
-            // Yang masih berjalan di atas, lalu yang paling baru berakhir.
-            ->sortBy(fn (ChallengeUser015 $baris) => [
-                $baris->tantangan->status() === 'berjalan' ? 0 : 1,
-                -$baris->tantangan->end_date->getTimestamp(),
-            ])
+            // Yang masih berjalan di atas, lalu yang akan datang (paling dekat mulainya), lalu
+            // yang paling baru berakhir.
+            ->sortBy(fn (ChallengeUser015 $baris) => match ($baris->tantangan->status()) {
+                'berjalan' => [0, $baris->tantangan->end_date->getTimestamp()],
+                'akan-datang' => [1, $baris->tantangan->start_date->getTimestamp()],
+                default => [2, -$baris->tantangan->end_date->getTimestamp()],
+            })
             ->values();
 
         return view('gamifikasi.keikutsertaan-tantangan-015.index', [

@@ -473,4 +473,93 @@ class KeikutsertaanTantanganTest015 extends TestCase
 
         $this->assertSame('mundur', $this->keikutsertaan($tantangan)->status);
     }
+
+    // --- Perbaikan tinjauan PM ---------------------------------------------------------------
+
+    public function test_penjadwal_tidak_melewatkan_peserta_saat_satu_tantangan_lebih_dari_dua_ratus(): void
+    {
+        // Dua tantangan: yang pertama 250 peserta, jadi batas cicilan 200 baris jatuh di
+        // tengahnya. Dengan chunkById(..., 'challenge_id') 50 peserta sisanya terlewat.
+        $ramai = $this->tantangan();
+        $sepi = $this->tantangan(['title' => 'Tantangan Sepi']);
+
+        $pengguna = User314::factory()->count(250)->create(['is_active' => true]);
+
+        $baris = $pengguna->map(fn (User314 $u) => [
+            'challenge_id' => $ramai->id,
+            'user_id' => $u->id,
+            // Status warisan "aktif" ditulis ulang jadi "berjalan" begitu barisnya diperiksa,
+            // jadi sisa "aktif" setelah penjadwal jalan berarti ada peserta yang terlewat.
+            'status' => 'aktif',
+            'progress' => 0,
+            'joined_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ])->all();
+        $baris[] = ['challenge_id' => $sepi->id, 'user_id' => $this->pengguna->id, 'status' => 'aktif',
+            'progress' => 0, 'joined_at' => now(), 'created_at' => now(), 'updated_at' => now()];
+
+        foreach (array_chunk($baris, 100) as $potongan) {
+            DB::table('challenge_user')->insert($potongan);
+        }
+
+        $this->artisan('tantangan:hitung-kemajuan')
+            ->expectsOutputToContain('Kemajuan diperiksa: 251 peserta')
+            ->assertSuccessful();
+
+        $this->assertSame(0, DB::table('challenge_user')->where('status', 'aktif')->count());
+    }
+
+    public function test_kemajuan_hanya_membaca_aktivitas_sekategori_dengan_tantangan(): void
+    {
+        $tantangan = $this->tantangan(); // kategori Transportasi
+
+        $listrik = Category::create(['name' => 'Listrik', 'code' => 'listrik', 'is_active' => true]);
+        $faktorListrik = (int) DB::table('emission_factors')->insertGetId([
+            'category_id' => $listrik->id, 'name' => 'PLN', 'unit' => 'kWh', 'factor_value' => 0.8,
+            'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        // Transportasi: 5 kg/hari sebelum, 4 kg/hari selama = turun 20%.
+        for ($i = 1; $i <= 15; $i++) {
+            $this->catat(Carbon::parse('2026-11-16')->subDays($i)->toDateString(), 5);
+        }
+        for ($i = 0; $i <= 7; $i++) {
+            $this->catat(Carbon::parse('2026-11-16')->addDays($i)->toDateString(), 4);
+            // Listrik melonjak selama tantangan; tidak boleh menyeret kemajuan Transportasi.
+            DB::table('activities')->insert([
+                'user_id' => $this->pengguna->id, 'emission_factor_id' => $faktorListrik, 'amount' => 1,
+                'emission' => 50, 'activity_date' => Carbon::parse('2026-11-16')->addDays($i)->toDateString(),
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+
+        Carbon::setTestNow(Carbon::parse('2026-11-16 08:00', 'Asia/Jakarta'));
+        $this->actingAs($this->pengguna)->post(route('ikut.store', $tantangan));
+        Carbon::setTestNow(Carbon::parse('2026-11-23 09:00', 'Asia/Jakarta'));
+
+        $rincian = app(PenghitungKemajuanTantangan015::class)->hitung($this->keikutsertaan($tantangan));
+
+        $this->assertSame(5.0, (float) $rincian['garis_dasar']);
+        $this->assertSame(4.0, (float) $rincian['rata_sekarang']);
+        $this->assertSame(20.0, (float) $rincian['progress']);
+    }
+
+    public function test_kartu_tantangan_akan_datang_menampilkan_hitung_mundur_dan_tombol_mundur(): void
+    {
+        // Hari ini 23 Nov; tantangan mulai 1 Des = 8 hari lagi.
+        $tantangan = $this->tantangan(['start_date' => '2026-12-01', 'end_date' => '2026-12-14']);
+
+        $this->actingAs($this->pengguna)->post(route('ikut.store', $tantangan));
+
+        $this->actingAs($this->pengguna)->get(route('ikut.index'))
+            ->assertOk()
+            ->assertSee('Mulai dalam 8 hari')
+            ->assertSee('Akan Datang')
+            ->assertSee('modal-mundur-'.$tantangan->id)
+            ->assertDontSee('Periode berakhir');
+
+        $this->actingAs($this->pengguna)->delete(route('ikut.destroy', $tantangan))->assertRedirect();
+        $this->assertSame('mundur', $this->keikutsertaan($tantangan)->status);
+    }
 }

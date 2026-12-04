@@ -7,6 +7,7 @@ use App\Models\ChallengeUser015;
 use App\Models\PointLog015;
 use App\Models\User314;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 // PBI-15: inti perhitungan kemajuan tantangan.
@@ -31,14 +32,18 @@ class PenghitungKemajuanTantangan015
         $mulaiIkut = $this->tanggalMasuk($keikutsertaan, $tantangan);
         $hariBerjalan = $this->rentangBerjalan($tantangan, $mulaiIkut);
 
-        $garisDasar = $this->garisDasar($penggunaId, $mulaiIkut, $tantangan->totalHari());
-        $jumlahCatatan = $this->jumlahCatatan($penggunaId, $hariBerjalan['mulai'], $hariBerjalan['akhir']);
+        // Hanya aktivitas sekategori dengan tantangan yang dihitung: tantangan Transportasi
+        // tidak boleh naik-turun karena catatan Makanan atau Listrik.
+        $kategoriId = $tantangan->category_id ? (int) $tantangan->category_id : null;
+
+        $garisDasar = $this->garisDasar($penggunaId, $mulaiIkut, $tantangan->totalHari(), $kategoriId);
+        $jumlahCatatan = $this->jumlahCatatan($penggunaId, $hariBerjalan['mulai'], $hariBerjalan['akhir'], $kategoriId);
 
         // Nol catatan bukan berarti nol emisi. Tanpa cabang ini, peserta yang tidak mencatat
         // apa pun akan terbaca turun 100% — justru kebalikan dari yang sebenarnya diketahui.
         $rataSekarang = $jumlahCatatan === 0
             ? null
-            : $this->totalEmisi($penggunaId, $hariBerjalan['mulai'], $hariBerjalan['akhir']) / $hariBerjalan['hari'];
+            : $this->totalEmisi($penggunaId, $hariBerjalan['mulai'], $hariBerjalan['akhir'], $kategoriId) / $hariBerjalan['hari'];
 
         return [
             'garis_dasar' => round($garisDasar['nilai'], 4),
@@ -53,17 +58,17 @@ class PenghitungKemajuanTantangan015
     // Garis dasar: rata-rata emisi harian pada periode sepanjang tantangan, tepat sebelum
     // pengguna mendaftar. Panjangnya disamakan supaya pembandingnya setara — membandingkan
     // 14 hari tantangan dengan seluruh riwayat setahun akan selalu terlihat seperti penurunan.
-    public function garisDasar(int $penggunaId, CarbonImmutable $mulaiIkut, int $panjangHari): array
+    public function garisDasar(int $penggunaId, CarbonImmutable $mulaiIkut, int $panjangHari, ?int $kategoriId = null): array
     {
         $panjangHari = max(1, $panjangHari);
         $akhir = $mulaiIkut->subDay();
         $mulai = $akhir->subDays($panjangHari - 1);
 
-        $jumlahCatatan = $this->jumlahCatatan($penggunaId, $mulai, $akhir);
+        $jumlahCatatan = $this->jumlahCatatan($penggunaId, $mulai, $akhir, $kategoriId);
 
         if ($jumlahCatatan > 0) {
             return [
-                'nilai' => $this->totalEmisi($penggunaId, $mulai, $akhir) / $panjangHari,
+                'nilai' => $this->totalEmisi($penggunaId, $mulai, $akhir, $kategoriId) / $panjangHari,
                 'pengganti' => false,
             ];
         }
@@ -72,7 +77,7 @@ class PenghitungKemajuanTantangan015
         // seluruh pengguna sebagai pengganti, dan ditandai supaya layar bisa memberi catatan
         // bahwa angkanya perkiraan, bukan kebiasaan orang itu sendiri.
         return [
-            'nilai' => $this->rataHarianSeluruhPengguna($panjangHari),
+            'nilai' => $this->rataHarianSeluruhPengguna($panjangHari, $kategoriId),
             'pengganti' => true,
         ];
     }
@@ -193,42 +198,48 @@ class PenghitungKemajuanTantangan015
         ];
     }
 
-    private function totalEmisi(int $penggunaId, CarbonImmutable $mulai, CarbonImmutable $akhir): float
+    // Kueri dasar catatan aktivitas dalam rentang tanggal, disaring ke satu kategori kalau ada.
+    // Kategori tidak tersimpan di `activities`, melainkan di faktor emisinya, jadi perlu join.
+    private function aktivitas(?int $penggunaId, CarbonImmutable $mulai, CarbonImmutable $akhir, ?int $kategoriId): Builder
     {
-        return (float) DB::table('activities')
-            ->where('user_id', $penggunaId)
-            ->whereDate('activity_date', '>=', $mulai->toDateString())
-            ->whereDate('activity_date', '<=', $akhir->toDateString())
-            ->sum('emission');
+        return DB::table('activities')
+            ->when($penggunaId !== null, fn ($q) => $q->where('activities.user_id', $penggunaId))
+            ->when($kategoriId, fn ($q, $kategori) => $q
+                ->join('emission_factors', 'emission_factors.id', '=', 'activities.emission_factor_id')
+                ->where('emission_factors.category_id', $kategori))
+            ->whereDate('activities.activity_date', '>=', $mulai->toDateString())
+            ->whereDate('activities.activity_date', '<=', $akhir->toDateString());
     }
 
-    private function jumlahCatatan(int $penggunaId, CarbonImmutable $mulai, CarbonImmutable $akhir): int
+    private function totalEmisi(int $penggunaId, CarbonImmutable $mulai, CarbonImmutable $akhir, ?int $kategoriId = null): float
     {
-        return (int) DB::table('activities')
-            ->where('user_id', $penggunaId)
-            ->whereDate('activity_date', '>=', $mulai->toDateString())
-            ->whereDate('activity_date', '<=', $akhir->toDateString())
-            ->count();
+        return (float) $this->aktivitas($penggunaId, $mulai, $akhir, $kategoriId)->sum('activities.emission');
     }
 
-    // Pengganti garis dasar: seluruh emisi tercatat dibagi jumlah pengguna yang pernah mencatat,
-    // lalu dibagi panjang periode. Kalau belum ada catatan sama sekali, hasilnya 0 dan kemajuan
-    // ikut 0 — lebih jujur daripada mengarang angka pembanding.
-    private function rataHarianSeluruhPengguna(int $panjangHari): float
+    private function jumlahCatatan(int $penggunaId, CarbonImmutable $mulai, CarbonImmutable $akhir, ?int $kategoriId = null): int
     {
-        $pencatat = (int) DB::table('activities')->distinct()->count('user_id');
+        return (int) $this->aktivitas($penggunaId, $mulai, $akhir, $kategoriId)->count();
+    }
+
+    // Pengganti garis dasar: emisi tercatat pada periode yang sama dibagi jumlah pengguna yang
+    // pernah mencatat di kategori itu, lalu dibagi panjang periode. Kalau belum ada catatan sama
+    // sekali, hasilnya 0 dan kemajuan ikut 0 — lebih jujur daripada mengarang angka pembanding.
+    private function rataHarianSeluruhPengguna(int $panjangHari, ?int $kategoriId = null): float
+    {
+        $hariIni = Challenge015::hariIni();
+        $semuaWaktu = CarbonImmutable::parse('1970-01-01');
+
+        $pencatat = (int) $this->aktivitas(null, $semuaWaktu, $hariIni, $kategoriId)
+            ->distinct()
+            ->count('activities.user_id');
 
         if ($pencatat === 0) {
             return 0.0;
         }
 
-        $hariIni = Challenge015::hariIni();
         $mulai = $hariIni->subDays(max(1, $panjangHari) - 1);
 
-        $total = (float) DB::table('activities')
-            ->whereDate('activity_date', '>=', $mulai->toDateString())
-            ->whereDate('activity_date', '<=', $hariIni->toDateString())
-            ->sum('emission');
+        $total = (float) $this->aktivitas(null, $mulai, $hariIni, $kategoriId)->sum('activities.emission');
 
         return $total / $pencatat / max(1, $panjangHari);
     }
