@@ -49,6 +49,7 @@
     filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
 }
 
+.ct-medali--mikro { --g015-ukuran: 28px; }
 .ct-medali--kecil { --g015-ukuran: 40px; }
 .ct-medali--besar { --g015-ukuran: 88px; }
 

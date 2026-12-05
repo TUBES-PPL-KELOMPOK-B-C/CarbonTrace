@@ -859,12 +859,121 @@
 
 .ct-pratinjau-medali__teks { margin: 0; font-size: 13px; color: var(--ct-text-muted); }
 
-/* Contoh warna di pil logam. */
-.ct-pil--logam span { gap: 6px; }
+/* Modal tambah dan ubah lencana: persegi panjang horizontal, dua kolom isian. Hanya modal milik
+   modul ini yang dilebarkan; komponen x-modal dan .ct-modal tim tidak diubah. */
+#modal-lencana-tambah .ct-modal,
+[id^="modal-lencana-ubah-"] .ct-modal { max-width: 960px; }
 
-.ct-pil__contoh {
-    width: 12px;
-    height: 12px;
+.ct-lencana-formulir {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--ct-s6);
+    align-items: start;
+}
+
+.ct-lencana-formulir__kolom > * { min-width: 0; }
+
+@media (max-width: 860px) {
+    .ct-lencana-formulir { grid-template-columns: minmax(0, 1fr); gap: var(--ct-s4); }
+}
+
+/* Kartu pilihan: persegi panjang membulat, berjajar horizontal dengan lebar sama. Gambar kecil
+   di atas (satuan, medali mini, atau contoh logam), label di bawah. Radio aslinya tetap ada dan
+   tersembunyi secara visual, jadi tombol panah dan pembaca layar bekerja seperti biasa. Di layar
+   sempit barisnya bisa digeser, tidak turun ke baris baru. */
+.ct-opsi-baris {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(68px, 1fr);
+    gap: var(--ct-s2);
+    margin-top: var(--ct-s2);
+    padding: 2px;
+    margin-inline: -2px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ct-border) transparent;
+}
+
+.ct-opsi {
+    position: relative;
+    display: block;
+    cursor: pointer;
+}
+
+.ct-opsi input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+}
+
+.ct-opsi__kartu {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 72px;
+    padding: var(--ct-s2) 6px;
+    border: 1px solid var(--ct-border);
+    border-radius: var(--ct-r-ctrl);
+    background: var(--ct-surface);
+    color: var(--ct-text-muted);
+    text-align: center;
+    transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.ct-opsi:hover .ct-opsi__kartu { border-color: var(--ct-text-muted); color: var(--ct-text); }
+
+.ct-opsi input:checked + .ct-opsi__kartu {
+    border-color: var(--ct-primary);
+    background: color-mix(in srgb, var(--ct-primary) 14%, var(--ct-surface));
+    color: var(--ct-text);
+    box-shadow: inset 0 0 0 1px var(--ct-primary);
+}
+
+.ct-opsi input:focus-visible + .ct-opsi__kartu { outline: 2px solid var(--ct-primary); outline-offset: 2px; }
+
+.ct-opsi__label {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+/* Jenis syarat: satuannya ditulis besar sebagai "gambar" kartu. */
+.ct-opsi__satuan {
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 28px;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: var(--ct-r-pill);
+    background: color-mix(in srgb, var(--ct-text-muted) 14%, transparent);
+    white-space: nowrap;
+}
+
+.ct-opsi input:checked + .ct-opsi__kartu .ct-opsi__satuan {
+    background: color-mix(in srgb, var(--ct-primary) 24%, transparent);
+    color: var(--ct-primary);
+}
+
+/* Contoh logam: bulatan bergradien dengan tiga nada logamnya. */
+.ct-opsi__logam {
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
-    background: linear-gradient(145deg, var(--g015-1), var(--g015-2) 50%, var(--g015-3));
+    background:
+        radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--g015-1) 90%, transparent) 0%, transparent 45%),
+        linear-gradient(145deg, var(--g015-1), var(--g015-2) 50%, var(--g015-3));
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--g015-3) 60%, transparent);
+}
+
+.ct-opsi__kartu .ct-medali { filter: none; }
+
+.ct-pilihan[aria-invalid="true"] .ct-opsi__kartu { border-color: var(--ct-danger); }
+
+@media (prefers-reduced-motion: reduce) {
+    .ct-opsi__kartu { transition: none; }
 }
