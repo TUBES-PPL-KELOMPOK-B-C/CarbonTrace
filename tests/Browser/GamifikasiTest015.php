@@ -4,6 +4,7 @@ namespace Tests\Browser;
 
 use App\Models\Badge015;
 use App\Models\Challenge015;
+use Facebook\WebDriver\WebDriverKeys;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use Laravel\Dusk\Browser;
@@ -211,5 +212,59 @@ class GamifikasiTest015 extends DuskTestCase
         });
 
         $this->assertSame('mundur', DB::table('challenge_user')->where('challenge_id', $tantangan->id)->value('status'));
+    }
+
+    // --- Checklist "Sebelum Mengajukan Permintaan Gabung" --------------------------------------
+
+    // Seluruh alur dapat diselesaikan hanya dengan papan ketik: modal mundur terbuka dengan Enter,
+    // fokus pindah ke dalamnya, dan Esc menutupnya.
+    public function test_modal_mundur_bisa_dipakai_dengan_papan_ketik(): void
+    {
+        $faktor = $this->siapkanMasterEmisi();
+        $pengguna = $this->buatPengguna();
+        $tantangan = $this->tantangan($faktor['kategoriListrik']);
+        $this->ikutkan($pengguna->id, $tantangan->id);
+
+        $this->browse(function (Browser $browser) use ($pengguna, $tantangan) {
+            $tombol = '[data-buka-modal="modal-mundur-'.$tantangan->id.'"]';
+            $modal = 'modal-mundur-'.$tantangan->id;
+
+            $browser->loginAs($pengguna)->visit('/tantangan-saya')
+                ->waitFor($tombol)
+                ->keys($tombol, '{enter}')
+                ->waitFor('#'.$modal);
+
+            $this->assertTrue(
+                $browser->script("return document.getElementById('{$modal}').contains(document.activeElement);")[0],
+                'Fokus harus pindah ke dalam modal saat modal terbuka'
+            );
+
+            $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::ESCAPE);
+            $browser->waitUntilMissing('#'.$modal);
+
+            $this->assertTrue(
+                $browser->script("return document.activeElement === document.querySelector('{$tombol}');")[0],
+                'Fokus harus kembali ke tombol Mundur setelah modal ditutup'
+            );
+        });
+    }
+
+    // Tab Berjalan / Akan Datang / Berakhir berpindah dengan tombol panah (README bagian Aksesibilitas).
+    public function test_tab_admin_tantangan_berpindah_dengan_tombol_panah(): void
+    {
+        $faktor = $this->siapkanMasterEmisi();
+        $admin = $this->buatAdmin();
+        $this->tantangan($faktor['kategoriListrik']);
+
+        $this->browse(function (Browser $browser) use ($admin) {
+            $browser->loginAs($admin)->visit('/admin/tantangan')
+                ->waitFor('[data-tablist] [role="tab"][aria-selected="true"]')
+                ->keys('[data-tablist] [role="tab"][aria-selected="true"]', '{arrow_right}')
+                ->waitFor('[data-panel-tab="akan-datang"]:not([hidden])');
+
+            $terpilih = $browser->script("return [...document.querySelectorAll('[data-tablist] [role=tab]')].findIndex(t => t.getAttribute('aria-selected') === 'true');")[0];
+            $this->assertSame(1, $terpilih, 'Panah kanan memilih tab kedua (Akan Datang)');
+            $this->assertTrue($browser->script("return document.activeElement.getAttribute('role') === 'tab';")[0]);
+        });
     }
 }
