@@ -216,6 +216,75 @@ class GamifikasiTest015 extends DuskTestCase
 
     // --- Checklist "Sebelum Mengajukan Permintaan Gabung" --------------------------------------
 
+    // Dicoba pada lebar 1440px, 768px, dan 375px: tidak ada halaman yang menggulung ke samping,
+    // dan jumlah kolom kisi mengikuti README (lencana 6/4/3, kartu tantangan 3/2/1).
+    public function test_tampilan_responsif_di_tiga_lebar(): void
+    {
+        $this->seed(\Database\Seeders\ManajemenLencanaSeeder015::class);
+        $faktor = $this->siapkanMasterEmisi();
+        $admin = $this->buatAdmin();
+        $pengguna = $this->buatPengguna();
+
+        foreach (['Pekan Hemat Listrik', 'Bulan Tanpa Motor', 'Dapur Rendah Emisi'] as $judul) {
+            $tantangan = $this->tantangan($faktor['kategoriListrik'], ['title' => $judul]);
+            $this->ikutkan($pengguna->id, $tantangan->id, ['progress' => 10, 'baseline_emission' => 5, 'baseline_is_fallback' => false, 'current_avg' => 4.5]);
+        }
+
+        // lebar => [kolom galeri lencana, kolom kartu tantangan]
+        $harapan = [1440 => [6, 3], 768 => [4, 2], 375 => [3, 1]];
+
+        $this->browse(function (Browser $browser) use ($admin, $pengguna, $harapan) {
+            foreach ($harapan as $lebar => [$kolomLencana, $kolomTantangan]) {
+                $this->aturLebarArea($browser, $lebar);
+
+                $browser->loginAs($pengguna);
+                foreach (['/lencana', '/tantangan', '/tantangan-saya'] as $alamat) {
+                    $this->tanpaGulirSamping($browser, $alamat, $lebar);
+                }
+
+                $browser->visit('/lencana')->waitFor('.ct-lencana-kisi');
+                $this->assertSame($kolomLencana, $this->jumlahKolom($browser, '.ct-lencana-kisi'), "kolom galeri lencana pada {$lebar}px (lebar area halaman sebenarnya: {$this->lebarArea($browser)}px)");
+
+                $browser->visit('/tantangan-saya')->waitFor('.ct-tantangan-kisi');
+                $this->assertSame($kolomTantangan, $this->jumlahKolom($browser, '.ct-tantangan-kisi'), "kolom kartu tantangan pada {$lebar}px (lebar area halaman sebenarnya: {$this->lebarArea($browser)}px)");
+
+                $browser->loginAs($admin);
+                foreach (['/admin/lencana', '/admin/tantangan'] as $alamat) {
+                    $this->tanpaGulirSamping($browser, $alamat, $lebar);
+                }
+            }
+        });
+    }
+
+    private function tanpaGulirSamping(Browser $browser, string $alamat, int $lebar): void
+    {
+        $browser->visit($alamat)->waitFor('main');
+        $lebih = $browser->script('return document.documentElement.scrollWidth - document.documentElement.clientWidth;')[0];
+        $this->assertLessThanOrEqual(1, $lebih, "Halaman {$alamat} menggulung ke samping pada lebar {$lebar}px");
+    }
+
+    // resize() mengatur lebar jendela, sedangkan media query CSS membaca lebar area halaman. Di
+    // Chrome tes keduanya berselisih beberapa piksel (jendela 768px, area 750px), cukup untuk
+    // meleset dari titik henti min-width: 768px. Selisihnya ditambahkan ke lebar jendela.
+    private function aturLebarArea(Browser $browser, int $lebar): void
+    {
+        $browser->resize($lebar, 900);
+        $selisih = $lebar - $this->lebarArea($browser);
+        if ($selisih > 0) {
+            $browser->resize($lebar + $selisih, 900);
+        }
+    }
+
+    private function lebarArea(Browser $browser): int
+    {
+        return $browser->script('return window.innerWidth;')[0];
+    }
+
+    private function jumlahKolom(Browser $browser, string $pemilih): int
+    {
+        return $browser->script("return getComputedStyle(document.querySelector('{$pemilih}')).gridTemplateColumns.split(' ').length;")[0];
+    }
+
     // Seluruh alur dapat diselesaikan hanya dengan papan ketik: modal mundur terbuka dengan Enter,
     // fokus pindah ke dalamnya, dan Esc menutupnya.
     public function test_modal_mundur_bisa_dipakai_dengan_papan_ketik(): void
