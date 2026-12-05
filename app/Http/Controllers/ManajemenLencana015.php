@@ -119,8 +119,8 @@ class ManajemenLencana015 extends Controller
         return redirect()->route('lencana.index')->with('sukses', 'Musim lencana diperpanjang.');
     }
 
-    // PATCH /admin/lencana/{lencana}/status: menonaktifkan tanpa menghapus. Lencana nonaktif
-    // hilang dari galeri publik tetapi tetap terlihat pada pengguna yang sudah meraihnya.
+    // PATCH /admin/lencana/{lencana}/status: Tayang <-> Draf, tanpa menghapus. Lencana draf hilang
+    // dari galeri publik tetapi tetap terlihat pada pengguna yang sudah meraihnya.
     public function status(Badge015 $lencana): RedirectResponse
     {
         Gate::authorize('update', $lencana);
@@ -128,7 +128,7 @@ class ManajemenLencana015 extends Controller
         $lencana->update(['is_active' => ! $lencana->is_active]);
 
         return redirect()->route('lencana.index')
-            ->with('sukses', $lencana->is_active ? 'Lencana diaktifkan.' : 'Lencana dinonaktifkan.');
+            ->with('sukses', $lencana->is_active ? 'Lencana ditayangkan.' : 'Lencana dijadikan draf.');
     }
 
     public function destroy(Badge015 $lencana): RedirectResponse
@@ -141,7 +141,7 @@ class ManajemenLencana015 extends Controller
 
         if ($peraih > 0) {
             return redirect()->route('lencana.index')
-                ->with('galat', "Lencana ini sudah diraih {$peraih} pengguna. Nonaktifkan saja.");
+                ->with('galat', "Lencana ini sudah diraih {$peraih} pengguna. Jadikan draf saja.");
         }
 
         $lencana->delete();

@@ -55,6 +55,16 @@ class GamifikasiTest015 extends DuskTestCase
 
     // --- PBI-13 -------------------------------------------------------------------------------
 
+    // Mengisi baris tahap formulir tambah dari atas: ['10', '20', '30'].
+    private function isiTahap(Browser $browser, array $angka): Browser
+    {
+        foreach ($angka as $i => $nilai) {
+            $browser->type('#tambah-tiers-'.$i.'-ambang', $nilai);
+        }
+
+        return $browser;
+    }
+
     public function test_admin_menambah_lencana_lewat_modal(): void
     {
         $admin = $this->buatAdmin();
@@ -65,14 +75,14 @@ class GamifikasiTest015 extends DuskTestCase
                 ->waitFor('#tambah-name')
                 ->type('#tambah-name', 'Pencatat Tekun')
                 ->click('label[for="tambah-type-aktivitas"]')
-                ->type('#tambah-required_value', '30')
-                ->click('label[for="tambah-icon-bintang"]')
+                ->click('label[for="tambah-icon-bintang"]');
+            $this->isiTahap($browser, ['10', '20', '30'])
                 ->within('#modal-lencana-tambah', fn (Browser $modal) => $modal->press('Simpan'))
                 ->waitForText('Lencana ditambahkan.')
                 ->assertSee('Pencatat Tekun');
         });
 
-        $this->assertSame(1, Badge015::where('name', 'Pencatat Tekun')->count());
+        $this->assertSame([10.0, 20.0, 30.0], Badge015::where('name', 'Pencatat Tekun')->first()->ambangTahap());
     }
 
     public function test_lencana_baru_dirayakan_sekali_di_galeri(): void
@@ -120,7 +130,7 @@ class GamifikasiTest015 extends DuskTestCase
         $this->browse(function (Browser $browser) use ($pengguna) {
             $browser->loginAs($pengguna)->visit('/lencana')
                 ->waitFor('[data-tahap-baru]')
-                ->assertSeeIn('[data-tahap-ringkas]', 'Pencatat Rajin sampai tahap 2.')
+                ->assertSeeIn('[data-tahap-ringkas]', 'Pencatat Rajin naik ke Perak (tahap 2).')
                 ->assertSeeIn('[data-tahap-ringkas]', '+10 poin')
                 ->assertPresent('.ct-jalur__titik--baru .ct-jalur__chip');
 
@@ -135,25 +145,50 @@ class GamifikasiTest015 extends DuskTestCase
 
             // Pemuatan kedua: tahapnya tetap terlihat, perayaannya tidak diulang.
             $browser->visit('/lencana')
-                ->waitForText('Terkunci di tahap 2 dari 4')
+                ->waitForText('Perak, tahap 2 dari 4')
                 ->assertMissing('[data-tahap-baru]')
                 ->assertMissing('[data-tahap-ringkas]');
         });
     }
 
-    public function test_pratinjau_tahap_admin_ikut_berubah_saat_syarat_diketik(): void
+    public function test_admin_menyusun_tahap_lalu_membagi_otomatis(): void
     {
         $admin = $this->buatAdmin();
 
         $this->browse(function (Browser $browser) use ($admin) {
+            $ringkas = '#modal-lencana-tambah [data-ringkas-tahap]';
+            $baris = '#modal-lencana-tambah [data-tahap-baris]';
+
             $browser->loginAs($admin)->visit('/admin/lencana')
                 ->click('[data-buka-modal="modal-lencana-tambah"]')
-                ->waitFor('#tambah-required_value')
-                ->click('label[for="tambah-type-aktivitas"]')
-                ->type('#tambah-required_value', '25')
-                ->waitForTextIn('#modal-lencana-tambah [data-pratinjau-tahap]', 'Dibagi menjadi tahap 7, 13, 19, lalu 25 aktivitas.')
+                ->waitFor('#tambah-tiers-0-ambang')
+                ->click('label[for="tambah-type-aktivitas"]');
+
+            // Mulai dari satu baris: hapus dua dari tiga baris bawaan.
+            $browser->click($baris.':nth-child(3) [data-hapus-tahap]')
+                ->click($baris.':nth-child(2) [data-hapus-tahap]');
+            $this->assertCount(1, $browser->elements($baris));
+            $this->assertNotNull($browser->attribute($baris.' [data-hapus-tahap]', 'disabled'));
+
+            // Satu baris + Bagi otomatis = empat tahap rata, rumus yang sama dengan server.
+            $browser->type('#tambah-tiers-0-ambang', '25')
+                ->waitForTextIn($ringkas, 'Syarat penuh 25 aktivitas tercatat.')
+                ->click('[data-bagi-otomatis]');
+            $this->assertSame(['7', '13', '19', '25'], array_map(
+                fn ($i) => $browser->value('#tambah-tiers-'.$i.'-ambang'), range(0, 3)
+            ));
+            $browser->assertSeeIn($ringkas, 'Tiap tahap sebelum lencana penuh memberi 5 poin.')
                 ->click('label[for="tambah-type-poin"]')
-                ->waitForTextIn('#modal-lencana-tambah [data-pratinjau-tahap]', 'tidak memberi poin tambahan');
+                ->waitForTextIn($ringkas, 'tidak memberi poin tambahan');
+
+            // Angka yang tidak naik langsung disebut, sebelum disimpan.
+            $browser->clear('#tambah-tiers-1-ambang')->type('#tambah-tiers-1-ambang', '5')
+                ->waitForTextIn($ringkas, 'Angka tahap 2 harus lebih besar dari tahap 1.');
+
+            // Paling banyak lima tahap: tombol tambah mati di baris kelima.
+            $browser->click('[data-tambah-tahap]')
+                ->waitFor('#tambah-tiers-4-ambang')
+                ->assertAttribute('[data-tambah-tahap]', 'disabled', 'true');
         });
     }
 
@@ -178,8 +213,11 @@ class GamifikasiTest015 extends DuskTestCase
                 ->waitFor('#tambah-name')
                 ->type('#tambah-name', 'Desember Hijau')
                 ->click('label[for="tambah-type-aktivitas"]')
-                ->type('#tambah-required_value', '20')
-                ->click('label[for="tambah-icon-bumi"]');
+                ->click('label[for="tambah-icon-bumi"]')
+                ->assertMissing('#tambah-starts_at')
+                ->click('label[for="tambah-masa-bermusim"]')
+                ->waitFor('#tambah-starts_at');
+            $this->isiTahap($browser, ['5', '10', '20']);
             $this->isiTanggal($browser, '#tambah-starts_at', $mulai->toDateString());
             $this->isiTanggal($browser, '#tambah-ends_at', $selesai->toDateString());
 
@@ -232,31 +270,35 @@ class GamifikasiTest015 extends DuskTestCase
             $browser->loginAs($admin)->visit('/admin/lencana')
                 ->click('[data-buka-modal="modal-lencana-tambah"]')
                 ->waitFor('#tambah-name')
-                ->assertAttributeContains($pratinjau, 'class', 'ct-medali--zamrud')
+                // Tiga tahap bawaan: perunggu, perak, emas. Medali penuh memakai logam tahap terakhir.
+                ->assertAttributeContains($pratinjau, 'class', 'ct-medali--emas')
                 ->click('label[for="tambah-shape-perisai"]')
-                ->click('label[for="tambah-metal-emas"]')
+                ->click('label[for="tambah-tiers-2-logam-obsidian"]')
                 ->click('label[for="tambah-icon-mahkota"]')
                 ->assertAttributeContains($pratinjau, 'class', 'ct-medali--perisai')
-                ->assertAttributeContains($pratinjau, 'class', 'ct-medali--emas')
-                ->check('#tambah-gives_frame')
+                ->assertAttributeContains($pratinjau, 'class', 'ct-medali--obsidian')
+                // Contoh bingkai ikut berganti ke logam tahap terakhir.
+                ->assertAttributeContains('label[for="tambah-frame_style-gerigi"] .ct-bingkai', 'class', 'ct-bingkai--obsidian')
+                ->click('label[for="tambah-frame_style-gerigi"]')
                 ->assertAttributeContains($pratinjau, 'class', 'ct-medali--berkilau')
                 ->type('#tambah-name', 'Juara Desember')
-                ->click('label[for="tambah-type-aktivitas"]')
-                ->type('#tambah-required_value', '30')
+                ->click('label[for="tambah-type-aktivitas"]');
+            $this->isiTahap($browser, ['10', '20', '30'])
                 ->within('#modal-lencana-tambah', fn (Browser $modal) => $modal->press('Simpan'))
                 ->waitForText('Lencana ditambahkan.')
-                ->assertSeeIn('.ct-tabel-lencana', 'Bingkai');
+                ->assertSeeIn('.ct-tabel-lencana', 'Bingkai Gerigi');
         });
 
         $lencana = Badge015::where('name', 'Juara Desember')->first();
-        $this->assertSame(['perisai', 'emas', 'mahkota', true], [$lencana->shape, $lencana->metal, $lencana->icon, $lencana->gives_frame]);
+        $this->assertSame(['perisai', 'obsidian', 'mahkota', 'gerigi'], [$lencana->shape, $lencana->metal, $lencana->icon, $lencana->frame_style]);
+        $this->assertSame(['perunggu', 'perak', 'obsidian'], array_column($lencana->tahapan(), 'logam'));
     }
 
     public function test_pengguna_memakai_lalu_melepas_bingkai_dari_galeri(): void
     {
         $pengguna = $this->buatPengguna();
         $lencana = Badge015::create(['name' => 'Juara Desember', 'icon' => 'mahkota', 'shape' => 'perisai', 'metal' => 'emas',
-            'gives_frame' => true, 'type' => 'aktivitas', 'required_value' => 50, 'is_active' => true]);
+            'frame_style' => 'aurora', 'type' => 'aktivitas', 'required_value' => 50, 'is_active' => true]);
         DB::table('badge_user')->insert(['user_id' => $pengguna->id, 'badge_id' => $lencana->id, 'earned_at' => now()]);
 
         $this->browse(function (Browser $browser) use ($pengguna) {
@@ -265,7 +307,7 @@ class GamifikasiTest015 extends DuskTestCase
                 ->assertSee('Belum memakai bingkai')
                 ->press('Pakai sebagai bingkai')
                 ->waitForText('Bingkai Juara Desember terpasang di fotomu.')
-                ->assertPresent('.ct-bingkaimu .ct-bingkai.ct-bingkai--emas')
+                ->assertPresent('.ct-bingkaimu .ct-bingkai.ct-bingkai--emas.ct-bingkai--aurora')
                 ->assertSee('Sedang dipakai')
                 ->press('Lepas bingkai')
                 ->waitForText('Bingkai dilepas.')

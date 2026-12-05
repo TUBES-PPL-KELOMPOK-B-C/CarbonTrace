@@ -174,11 +174,11 @@ class ManajemenLencanaTest015 extends TestCase
         $lencana = $this->lencana();
 
         $this->actingAs($this->admin)->patch(route('lencana.status', $lencana))
-            ->assertSessionHas('sukses', 'Lencana dinonaktifkan.');
+            ->assertSessionHas('sukses', 'Lencana dijadikan draf.');
         $this->assertDatabaseHas('badges', ['id' => $lencana->id, 'is_active' => false]);
 
         $this->actingAs($this->admin)->patch(route('lencana.status', $lencana))
-            ->assertSessionHas('sukses', 'Lencana diaktifkan.');
+            ->assertSessionHas('sukses', 'Lencana ditayangkan.');
         $this->assertDatabaseHas('badges', ['id' => $lencana->id, 'is_active' => true]);
     }
 
@@ -203,7 +203,7 @@ class ManajemenLencanaTest015 extends TestCase
         $this->assertDatabaseCount('badge_user', 1);
 
         $this->actingAs($this->admin)->delete(route('lencana.destroy', $lencana))
-            ->assertSessionHas('galat', 'Lencana ini sudah diraih 1 pengguna. Nonaktifkan saja.');
+            ->assertSessionHas('galat', 'Lencana ini sudah diraih 1 pengguna. Jadikan draf saja.');
 
         $this->assertDatabaseHas('badges', ['id' => $lencana->id]);
     }
@@ -337,15 +337,15 @@ class ManajemenLencanaTest015 extends TestCase
         $this->catatAktivitas(4);
 
         $pertama = $this->actingAs($this->pengguna)->get(route('lencana.galeri'))->assertOk();
-        $pertama->assertSee('Terkunci di tahap 2 dari 4')
+        $pertama->assertSee('Perak, tahap 2 dari 4')
             ->assertSee('data-tahap-baru', false)
             ->assertSee('ct-jalur__titik--baru', false)
-            ->assertSee('Pencatat Rajin sampai tahap 2.')
+            ->assertSee('Pencatat Rajin naik ke Perak (tahap 2).')
             ->assertSee('<strong>+10 poin</strong> masuk ke akunmu.', false);
 
         // Muat ulang: tahapnya tetap terlihat, perayaannya tidak diulang.
         $this->actingAs($this->pengguna)->get(route('lencana.galeri'))->assertOk()
-            ->assertSee('Terkunci di tahap 2 dari 4')
+            ->assertSee('Perak, tahap 2 dari 4')
             ->assertDontSee('data-tahap-baru', false)
             ->assertDontSee('ct-jalur__titik--baru', false);
     }
@@ -355,9 +355,11 @@ class ManajemenLencanaTest015 extends TestCase
         $this->lencana(['name' => 'Pencatat Rajin', 'type' => 'aktivitas', 'required_value' => 25, 'icon' => 'buku']);
 
         $this->actingAs($this->admin)->get(route('lencana.index'))->assertOk()
-            ->assertSee('Tahap 7, 13, 19, lalu 25 aktivitas')
-            ->assertSee('data-pratinjau-tahap', false)
-            ->assertSee('Dibagi menjadi tahap 7, 13, 19, lalu 25 aktivitas.');
+            // Tabel: deretan tahap beserta warnanya, dibacakan lewat aria-label.
+            ->assertSee('Tahap: Perunggu 7 aktivitas, Perak 13 aktivitas, Emas 19 aktivitas, Zamrud 25 aktivitas')
+            // Formulir ubah: empat baris tahap terisi, ringkasannya menyebut syarat penuh.
+            ->assertSee('name="tiers[3][ambang]"', false)
+            ->assertSee('Syarat penuh 25 aktivitas tercatat.');
     }
 
     public function test_kemajuan_dihitung_dari_aktivitas_dan_emisi_yang_tercatat(): void
@@ -737,7 +739,7 @@ class ManajemenLencanaTest015 extends TestCase
         DB::table('badge_user')->insert(['user_id' => $this->pengguna->id, 'badge_id' => $lencana->id, 'earned_at' => now()]);
 
         $this->actingAs($this->admin)->get(route('lencana.index'))->assertOk()
-            ->assertSeeInOrder(['Lencana', 'Syarat', 'Musim', 'Pengguna', 'Aktif', 'Aksi'])
+            ->assertSeeInOrder(['Lencana', 'Syarat dan tahap', 'Musim', 'Pengguna', 'Status', 'Aksi'])
             ->assertSee('Berjalan (2)')
             ->assertSee('Selesai (0)')
             ->assertSee('20 Nov–30 Nov 2026')
@@ -746,7 +748,7 @@ class ManajemenLencanaTest015 extends TestCase
             ->assertSee('<strong>1</strong> meraih', false)
             ->assertSee('role="switch"', false)
             ->assertSee('aria-checked="false"', false)
-            ->assertSee('Nonaktifkan Sedang Jalan');
+            ->assertSee('Jadikan draf Sedang Jalan');
     }
 
     public function test_tab_selesai_hanya_menawarkan_perpanjang_musim(): void

@@ -110,18 +110,29 @@
 }
 
 /* --- Bingkai profil -------------------------------------------------------- */
-/* Cincin logam di sekitar avatar, ditambah medali mini di pojok kanan bawah. Avatar aslinya
-   tidak diubah; cincin adalah latar wadah yang diberi padding. */
+/* Cincin logam di sekitar avatar, medali mini di pojok kanan bawah, dan hiasan sesuai template
+   (cincin, daun, gerigi, orbit, aurora). Avatar aslinya tidak diubah: cincin adalah latar wadah
+   yang diberi padding, hiasan digambar pseudo-elemen di belakang avatar. Warna dari palet logam
+   tahap terakhir lencana (--g015-*). Semua gerak hanya bila pengguna tidak memilih kurangi gerak;
+   tanpa gerak, bingkainya tetap tampil utuh dalam keadaan diam. */
+@property --g015-putar {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 200deg;
+}
+
 .ct-bingkai {
     --g015-tebal: 3px;
     --g015-mini: 16px;
+    --g015-hias: calc(var(--g015-tebal) * 2.2);
     position: relative;
+    isolation: isolate;
     display: inline-grid;
     place-items: center;
     flex: none;
     padding: var(--g015-tebal);
     border-radius: 50%;
-    background: conic-gradient(from 200deg, var(--g015-1), var(--g015-2), var(--g015-3), var(--g015-2), var(--g015-1));
+    background: conic-gradient(from var(--g015-putar), var(--g015-1), var(--g015-2), var(--g015-3), var(--g015-2), var(--g015-1));
     box-shadow: 0 0 12px color-mix(in srgb, var(--g015-2) 45%, transparent);
     line-height: 0;
 }
@@ -130,6 +141,60 @@
 .ct-bingkai--besar  { --g015-tebal: 5px; --g015-mini: 30px; }
 
 .ct-bingkai > :first-child { border-color: transparent; }
+
+/* Lapisan hiasan: di luar cincin, di belakang avatar dan medali mini. */
+.ct-bingkai::before,
+.ct-bingkai::after {
+    content: "";
+    position: absolute;
+    inset: calc(var(--g015-hias) * -1);
+    z-index: -1;
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.ct-bingkai--cincin::before,
+.ct-bingkai--cincin::after,
+.ct-bingkai--daun::after,
+.ct-bingkai--gerigi::after,
+.ct-bingkai--aurora::after { content: none; }
+
+/* Daun: delapan helai mengelilingi cincin, bergoyang pelan. Bentuk helainya dari topeng SVG,
+   warnanya dari gradien logam, jadi satu gambar dipakai kelima logam. */
+.ct-bingkai--daun::before {
+    background: linear-gradient(145deg, var(--g015-1), var(--g015-2) 55%, var(--g015-3));
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg%3E%3Cellipse cx='50' cy='9' rx='5' ry='10' transform='rotate(0 50 50) rotate(28 50 9)'/%3E%3Cellipse cx='50' cy='9' rx='5' ry='10' transform='rotate(45 50 50) rotate(28 50 9)'/%3E%3Cellipse cx='50' cy='9' rx='5' ry='10' transform='rotate(90 50 50) rotate(28 50 9)'/%3E%3Cellipse cx='50' cy='9' rx='5' ry='10' transform='rotate(135 50 50) rotate(28 50 9)'/%3E%3Cellipse cx='50' cy='9' rx='5' ry='10' transform='rotate(180 50 50) rotate(28 50 9)'/%3E%3Cellipse cx='50' cy='9' rx='5' ry='10' transform='rotate(225 50 50) rotate(28 50 9)'/%3E%3Cellipse cx='50' cy='9' rx='5' ry='10' transform='rotate(270 50 50) rotate(28 50 9)'/%3E%3Cellipse cx='50' cy='9' rx='5' ry='10' transform='rotate(315 50 50) rotate(28 50 9)'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg%3E%3Cellipse cx='50' cy='9' rx='5' ry='10' transform='rotate(0 50 50) rotate(28 50 9)'/%3E%3Cellipse cx='50' cy='9' rx='5' ry='10' transform='rotate(45 50 50) rotate(28 50 9)'/%3E%3Cellipse cx='50' cy='9' rx='5' ry='10' transform='rotate(90 50 50) rotate(28 50 9)'/%3E%3Cellipse cx='50' cy='9' rx='5' ry='10' transform='rotate(135 50 50) rotate(28 50 9)'/%3E%3Cellipse cx='50' cy='9' rx='5' ry='10' transform='rotate(180 50 50) rotate(28 50 9)'/%3E%3Cellipse cx='50' cy='9' rx='5' ry='10' transform='rotate(225 50 50) rotate(28 50 9)'/%3E%3Cellipse cx='50' cy='9' rx='5' ry='10' transform='rotate(270 50 50) rotate(28 50 9)'/%3E%3Cellipse cx='50' cy='9' rx='5' ry='10' transform='rotate(315 50 50) rotate(28 50 9)'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
+/* Gerigi: gigi roda di tepi luar cincin, berputar lambat seperti roda gigi. */
+.ct-bingkai--gerigi::before {
+    background: repeating-conic-gradient(from 0deg, var(--g015-2) 0deg 16deg, transparent 16deg 30deg);
+    -webkit-mask: radial-gradient(circle, transparent 55%, #000 56%);
+            mask: radial-gradient(circle, transparent 55%, #000 56%);
+}
+
+/* Orbit: dua bintang kecil beredar di lintasan tipis, arah berlawanan. */
+.ct-bingkai--orbit::before,
+.ct-bingkai--orbit::after {
+    background: radial-gradient(circle at 50% calc(var(--g015-tebal) * 0.9), var(--g015-1) 0 calc(var(--g015-tebal) * 0.7), transparent calc(var(--g015-tebal) * 0.7 + 1px));
+    border: 1px dashed color-mix(in srgb, var(--g015-2) 55%, transparent);
+}
+
+.ct-bingkai--orbit::after {
+    inset: calc(var(--g015-hias) * -0.5);
+    border: 0;
+    transform: rotate(180deg);
+    background: radial-gradient(circle at 50% calc(var(--g015-tebal) * 0.6), var(--g015-2) 0 calc(var(--g015-tebal) * 0.55), transparent calc(var(--g015-tebal) * 0.55 + 1px));
+}
+
+/* Aurora: cahaya lembut tiga nada logam yang berputar dan berdenyut di belakang cincin. */
+.ct-bingkai--aurora::before {
+    inset: calc(var(--g015-hias) * -0.6);
+    background: conic-gradient(var(--g015-1), var(--g015-2), transparent, var(--g015-1), var(--g015-3), var(--g015-1));
+    filter: blur(calc(var(--g015-tebal) * 1.4));
+    opacity: 0.85;
+}
 
 .ct-bingkai__lencana.ct-medali {
     --g015-ukuran: var(--g015-mini);
@@ -140,3 +205,19 @@
 }
 
 .ct-bingkai__lencana .ct-medali__ikon svg { stroke-width: 2.6; }
+
+@media (prefers-reduced-motion: no-preference) {
+    /* Cincin: kilau logam berputar mengelilingi avatar. Berlaku untuk semua template. */
+    .ct-bingkai { animation: g015-putar-kilau 6s linear infinite; }
+    .ct-bingkai--daun::before { animation: g015-goyang 4.5s ease-in-out infinite alternate; }
+    .ct-bingkai--gerigi::before { animation: g015-putar 24s linear infinite; }
+    .ct-bingkai--orbit::before { animation: g015-putar 5s linear infinite; }
+    .ct-bingkai--orbit::after { animation: g015-putar-balik 7s linear infinite; }
+    .ct-bingkai--aurora::before { animation: g015-putar 8s linear infinite, g015-denyut 3s ease-in-out infinite alternate; }
+}
+
+@keyframes g015-putar-kilau { to { --g015-putar: 560deg; } }
+@keyframes g015-putar { to { transform: rotate(360deg); } }
+@keyframes g015-putar-balik { from { transform: rotate(180deg); } to { transform: rotate(-180deg); } }
+@keyframes g015-goyang { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+@keyframes g015-denyut { from { opacity: 0.55; } to { opacity: 0.95; } }

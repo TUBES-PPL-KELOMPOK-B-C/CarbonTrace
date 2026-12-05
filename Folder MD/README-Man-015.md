@@ -68,7 +68,7 @@ pengguna berubah.
 
 **Tabel yang dimiliki PBI ini**
 
-- `badges` — id, name, description, icon, shape, metal, gives_frame, type, required_value, is_active, starts_at, ends_at
+- `badges` — id, name, description, icon, shape, metal, frame_style, type, required_value, tiers (JSON), is_active, starts_at, ends_at
 - `badge_user` — user_id, badge_id, earned_at, frame_active
 - `badge_milestones` — user_id, badge_id, tahap, points, reached_at, celebrated_at
 
@@ -170,16 +170,17 @@ Schema::create('badge_user', function (Blueprint $table) {
 
 | Kolom | Isi |
 |---|---|
-| Lencana | medali kecil, nama, keterangan |
-| Syarat | syarat dan pembagian tahapnya |
+| Lencana | medali kecil, nama, keterangan, pelat "Bingkai <template>" |
+| Syarat dan tahap | syarat penuh, lalu deretan cip tahap: warna logam + angka |
 | Musim | pelat status dan rentang tanggal |
 | Pengguna | "N meraih" dan "M menuju", menaut ke halaman pengguna |
-| Aktif | saklar (`role="switch"`) |
+| Status | saklar Tayang/Draf (`role="switch"`) |
 | Aksi | Ubah dan Hapus; di tab Selesai hanya "Perpanjang musim" |
 
 **Komponen antarmuka**
 
-- Lencana terkunci ditampilkan abu-abu dengan gembok dan teks syaratnya
+- Lencana tanpa tahap ditampilkan abu-abu dengan gembok dan teks syaratnya
+- Lencana yang sudah melewati tahap memakai logam tahap tertingginya: "Perak, tahap 2 dari 3"
 - Lencana terbuka ditampilkan berwarna dengan tanggal perolehan
 - Batang kemajuan kecil di bawah lencana terkunci: "840 dari 1000 poin"
 - Perayaan singkat saat lencana baru diraih: konfeti sederhana dan modal
@@ -190,7 +191,7 @@ Schema::create('badge_user', function (Blueprint $table) {
 |---|---|
 | **Kosong** | Galeri pengguna baru menampilkan seluruh lencana dalam keadaan terkunci beserta syaratnya, bukan halaman kosong. |
 | **Memuat** | Galeri: kartu kerangka. Admin: baris kerangka tabel. |
-| **Galat** | Menghapus lencana yang sudah diraih: "Lencana ini sudah diraih 24 pengguna. Nonaktifkan saja." |
+| **Galat** | Menghapus lencana yang sudah diraih: "Lencana ini sudah diraih 24 pengguna. Jadikan draf saja." |
 | **Berhasil** | Modal perayaan muncul sekali, dapat ditutup, dan tidak muncul lagi untuk lencana yang sama. |
 
 **Perilaku responsif**
@@ -208,16 +209,25 @@ Schema::create('badge_user', function (Blueprint $table) {
 
 `.ct-lencana`, `.ct-lencana--terkunci`, `.ct-lencana--tahap-baru`, `.ct-jalur` (jalur tahap),
 `.ct-tahap-ringkas`, `.ct-pratinjau-tahap`, `.ct-tabel-lencana`, `.ct-saklar`, `.ct-sel-pengguna`,
+`.ct-tahap` (baris tahap formulir), `.ct-segmen` (Permanen/Bermusim, Tayang/Draf), `.ct-deret-tahap`,
 `<x-tab>`, `<x-tabel>`, `<x-modal>`, `<x-kerangka jenis="kartu">`, `<x-kerangka jenis="tabel">`
 
 #### Tahapan Lencana
 
-Satu lencana dipecah menjadi paling banyak 4 tahap supaya pengguna mendapat apresiasi sebelum
-target penuhnya tercapai.
+Admin memecah syarat lencana menjadi 1 sampai 5 tahap, masing-masing dengan angka dan warna logam
+sendiri (misalnya 300 perunggu, 500 perak, 1000 emas). Pengguna mendapat apresiasi sebelum target
+penuhnya tercapai, dan medalinya berganti warna setiap naik tahap.
 
-- **Ambang:** `ceil(syarat × n / 4)` untuk n = 1..3, lalu syarat itu sendiri; angka kembar
-  dibuang. Contoh: 25 aktivitas → 7, 13, 19, 25. Syarat 2 → 1, 2. Syarat 1 → satu tahap saja.
-  Rumusnya ada di `Badge015::ambangTahap()` dan disalin ke JS pratinjau admin.
+- **Disimpan** di `badges.tiers` (JSON `[{"ambang": 300, "logam": "perunggu"}, ...]`). Angka
+  wajib naik; tahap terakhir menjadi `required_value`, logamnya disalin ke `metal`.
+  Dibaca lewat `Badge015::tahapan()`, `ambangTahap()`, dan `logamTahap($n)`.
+- **Bagi otomatis** (tombol di formulir) dan lencana tanpa `tiers` (jalur lama yang hanya
+  mengirim `required_value`) memakai `Badge015::tahapOtomatis()`: `ceil(syarat × n / jumlah)`
+  untuk n = 1..jumlah-1, lalu syarat itu sendiri, angka kembar dibuang. Contoh: 25 aktivitas → 7,
+  13, 19, 25. Logam bawaannya perunggu → perak → emas → zamrud → obsidian.
+- **Dikunci setelah ada kemajuan.** Begitu satu pengguna mencapai tahap atau meraih lencananya,
+  angka dan jumlah tahap tidak bisa diubah (nomor tahap di `badge_milestones` akan menunjuk
+  ambang lain). Warna logamnya masih boleh diganti.
 - **Tahap terakhir = lencana penuh**, tetap dicatat di `badge_user` dan dirayakan dengan modal
   serta lonceng. Tahap sebelumnya dicatat di `badge_milestones`.
 - **Poin:** 5 poin per tahap (`BadgeMilestone015::POIN_TAHAP`), ditulis ke `point_logs` dengan
@@ -257,7 +267,7 @@ Lencana boleh diberi rentang tanggal untuk event, misalnya "Desember Hijau". Kos
   Permanen, Akan datang, Berjalan, Selesai (`Badge015::statusMusim()`).
 - **Hanya bisa diraih selama berjalan.** `Badge015::scopeAktif()` mensyaratkan `is_active` dan
   musim berjalan (atau permanen), sehingga `periksa()`, `catatTahap()`, dan `lencana:periksa`
-  ikut tanpa kode terpisah. Saklar Aktif tetap keputusan admin yang terpisah dari musim.
+  ikut tanpa kode terpisah. Status Tayang/Draf tetap keputusan admin yang terpisah dari musim.
 - **Capaian dihitung di dalam musim** (`capaianDalamRentang()`), supaya pengguna lama tidak
   langsung meraih lencana event begitu musimnya dibuka:
   - aktivitas dan emisi: `activities.activity_date` di dalam rentang;
@@ -273,21 +283,24 @@ Lencana boleh diberi rentang tanggal untuk event, misalnya "Desember Hijau". Kos
 
 #### Medali Rakitan dan Bingkai Profil
 
-Lencana tidak lagi seragam. Admin merakit medali tiap lencana, lalu boleh menandai lencana
-tertentu sebagai pemberi **bingkai profil**: apresiasi yang ikut terlihat orang lain, bukan
-hanya ikon di galeri.
+Lencana tidak lagi seragam. Admin merakit medali tiap lencana, lalu boleh memilih template
+**bingkai profil** untuk peraihnya: apresiasi yang ikut terlihat orang lain, bukan hanya ikon di
+galeri.
 
-- **Medali** = bentuk (`bulat`, `perisai`, `heksagon`, `bintang`) + logam (`perunggu`, `perak`,
-  `emas`, `zamrud`, `obsidian`) + ikon. Digambar dengan CSS (`clip-path` dan gradien berlapis),
-  tanpa unggahan gambar, jadi rupanya selalu seragam mutunya. Bawaan `bulat` + `zamrud` sama
-  dengan rupa lama. Logam adalah gaya per lencana, bukan tingkat kemajuan.
+- **Medali** = bentuk (`bulat`, `perisai`, `heksagon`, `bintang`) + logam per tahap (`perunggu`,
+  `perak`, `emas`, `zamrud`, `obsidian`) + ikon. Digambar dengan CSS (`clip-path` dan gradien
+  berlapis), tanpa unggahan gambar, jadi rupanya selalu seragam mutunya. Galeri memakai logam
+  tahap tertinggi yang sudah dicapai; abu-abu hanya kalau belum ada tahap.
 - **Palet logam** adalah variabel lokal modul `--g015-1/2/3/ikon` di
   `resources/css/bingkai-avatar-015.css`, bukan token tim `--ct-*`.
-- **Bingkai:** lencana bertanda `gives_frame` memberi cincin logam di sekitar foto peraihnya,
-  dengan medali mini di pojok. Pengguna memilih satu bingkai di galeri ("Pakai sebagai bingkai"),
+- **Template bingkai** (`badges.frame_style`): `cincin`, `daun`, `gerigi`, `orbit`, `aurora`, atau
+  kosong (tanpa bingkai). Semuanya beranimasi dengan CSS saja (kilau berputar, daun bergoyang,
+  gerigi berputar, dua bintang mengorbit, cahaya aurora) dan diam utuh kalau pengguna memilih
+  kurangi gerak. Warnanya logam tahap terakhir. Bingkai didapat saat lencana diraih penuh.
+- **Memakai bingkai:** pengguna memilih satu bingkai di galeri ("Pakai sebagai bingkai"),
   disimpan di `badge_user.frame_active`. Satu bingkai aktif per pengguna, dijaga
-  `BingkaiAvatar015::pakai()` dalam transaksi. Kalau admin mencabut tandanya, bingkai berhenti
-  tampil tanpa barisnya dihapus.
+  `BingkaiAvatar015::pakai()` dalam transaksi. Kalau admin mengganti template ke "Tanpa", bingkai
+  berhenti tampil tanpa barisnya dihapus; kalau admin mengganti templatenya, semua pemakai ikut.
 - **Komponen `<x-bingkai-avatar :pengguna="$p" ukuran="kecil|sedang|besar">`** membungkus
   avatar yang sudah ada. Tanpa bingkai aktif, isinya diteruskan apa adanya. CSS-nya dimuat
   sendiri (`@once`), jadi bisa dipasang di halaman modul lain. Untuk banyak baris (papan
@@ -301,7 +314,9 @@ hanya ikon di galeri.
 - Syarat lencana diturunkan admin: pengguna yang sebelumnya belum memenuhi syarat langsung meraihnya pada pemeriksaan berikutnya, dan itu benar.
 - Syarat dinaikkan: lencana yang sudah diraih tidak dicabut.
 - Dua aktivitas tercatat hampir bersamaan dan keduanya memicu lencana yang sama: kunci unik pada badge_user mencegah baris ganda.
-- Lencana dinonaktifkan: hilang dari galeri publik, tetapi tetap terlihat pada pengguna yang sudah meraihnya.
+- Lencana dijadikan draf: hilang dari galeri publik, tetapi tetap terlihat pada pengguna yang sudah meraihnya.
+- Admin mengubah angka tahap setelah ada yang mencapai tahap: ditolak dengan pesan, logam tetap boleh diganti.
+- Pilihan Permanen membuang tanggal yang masih tertinggal di isian yang disembunyikan.
 
 #### Pengujian yang Wajib Ada
 
@@ -323,8 +338,12 @@ hanya ikon di galeri.
 - [x] Memastikan: bentuk dan logam medali divalidasi, isian lama mendapat rupa bawaan
 - [x] Memastikan: bingkai hanya dari lencana yang diraih dan bertanda bingkai, satu yang aktif
 - [x] Memastikan: komponen bingkai tidak mengubah avatar tanpa bingkai, papan peringkat satu kueri
+- [x] Memastikan: tahap buatan admin tersimpan dengan logamnya, angka wajib naik, paling banyak 5
+- [x] Memastikan: Permanen membuang tanggal, Bermusim mewajibkan kedua tanggal
+- [x] Memastikan: template bingkai divalidasi dan dipakai komponen bingkai
+- [x] Memastikan: angka tahap dikunci setelah ada kemajuan, logam tetap boleh diganti
 
-Seluruhnya ada di `tests/Feature/ManajemenLencanaTest015.php` (64 tes), termasuk kasus batas
+Seluruhnya ada di `tests/Feature/ManajemenLencanaTest015.php` (69 tes), termasuk kasus batas
 syarat diturunkan/dinaikkan, lencana nonaktif, pemberian otomatis saat aktivitas dicatat dan
 saat tantangan selesai, kabar lonceng yang hanya muncul sekali, seluruh aturan tahapan, dan
 musim berlaku.
@@ -341,6 +360,9 @@ musim berlaku.
 | Model | `app/Models/BadgeUser015.php` |
 | Model | `app/Models/BadgeMilestone015.php` |
 | Migration | `database/migrations/2026_12_05_000003_tambah_medali_dan_bingkai_015.php` |
+| Migration | `database/migrations/2026_12_05_000004_tahap_logam_dan_template_bingkai_015.php` |
+| Partial | `resources/views/gamifikasi/manajemen-lencana-015/_baris-tahap-015.blade.php` |
+| Partial | `resources/views/gamifikasi/manajemen-lencana-015/_deret-tahap-015.blade.php` |
 | Service | `app/Services/BingkaiAvatar015.php` |
 | Komponen | `resources/views/components/bingkai-avatar.blade.php` |
 | Partial | `resources/views/gamifikasi/manajemen-lencana-015/_medali-015.blade.php` |

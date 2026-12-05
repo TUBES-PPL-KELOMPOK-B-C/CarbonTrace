@@ -357,7 +357,8 @@ class Badge015 extends Model
             : $jarak.' ke tahap '.$tahapBerikut;
     }
 
-    private function angkaTerbaca(float|string $angka): string
+    // "1.000", "2,5": angka tanpa satuan, desimal bulat tanpa nol di belakang koma.
+    public function angkaTerbaca(float|string $angka): string
     {
         $angka = (float) $angka;
 

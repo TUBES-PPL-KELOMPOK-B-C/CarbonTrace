@@ -41,7 +41,7 @@
             @endphp
 
             {{-- Kartu "Bingkaimu": hanya kalau ada lencana yang memberi bingkai. --}}
-            @if ($daftar->contains(fn ($baris) => $baris['lencana']->gives_frame))
+            @if ($daftar->contains(fn ($baris) => $baris['lencana']->memberiBingkai()))
                 @php $saya = auth()->user(); @endphp
                 <section class="ct-bingkaimu" aria-labelledby="judul-bingkaimu">
                     <x-bingkai-avatar :pengguna="$saya" :bingkai="$bingkaiAktif" ukuran="besar">
@@ -57,7 +57,7 @@
                             @if ($bingkaiAktif)
                                 Memakai bingkai {{ $bingkaiAktif->name }}. Bingkai ini ikut tampil di fotomu.
                             @else
-                                Belum memakai bingkai. Raih lencana bertanda "Hadiah: bingkai profil" untuk memasangnya di fotomu.
+                                Belum memakai bingkai. Raih penuh lencana bertanda "Hadiah: bingkai" untuk memasangnya di fotomu.
                             @endif
                         </p>
                     </div>
@@ -66,8 +66,8 @@
 
             <p class="text-sm mb-4" style="color: var(--ct-text-muted);">
                 Terbuka <strong style="color: var(--ct-text);">{{ $diraih }}</strong> dari {{ $daftar->count() }} lencana.
-                Tiap lencana dibagi beberapa tahap; setiap tahap yang kamu lewati memberi
-                {{ \App\Models\BadgeMilestone015::POIN_TAHAP }} poin.
+                Tiap lencana dibagi beberapa tahap. Setiap tahap yang kamu lewati memberi
+                {{ \App\Models\BadgeMilestone015::POIN_TAHAP }} poin dan mengganti warna medalinya.
             </p>
 
             {{-- Ringkasan tahap baru: teks yang menetap (bukan notifikasi yang hilang), supaya tetap
@@ -76,7 +76,7 @@
                 <p class="ct-tahap-ringkas" role="status" data-tahap-ringkas>
                     @if ($tahapBaru->count() === 1)
                         @php $satu = $tahapBaru->first(); @endphp
-                        {{ $satu['lencana']->name }} sampai tahap {{ $satu['tahap'] }}.
+                        {{ $satu['lencana']->name }} naik ke {{ \App\Models\Badge015::LOGAM[$satu['lencana']->logamTahap($satu['tahap'])] }} (tahap {{ $satu['tahap'] }}).
                     @else
                         {{ $jumlahTahapBaru }} tahap baru tercapai di {{ $tahapBaru->count() }} lencana.
                     @endif
@@ -97,11 +97,17 @@
                         // Untuk animasi: jalur mulai tergambar dari titik tahap sebelum tahap baru.
                         $isiAwal = $baru ? max(0, $baru['tahap'] - $baru['jumlah']) / max(1, $jumlahTahap) * 100 : null;
                         $kemajuanTeks = $lencana->kemajuanTerbaca($baris['capaian']);
+                        // Warna medali mengikuti tahap tertinggi yang dicapai. Abu-abu hanya kalau
+                        // belum ada tahap sama sekali.
+                        $tahapMedali = $baris['diraih'] ? null : max(1, $baris['tahap']);
+                        $logamSekarang = \App\Models\Badge015::LOGAM[$lencana->logamTahap($baris['diraih'] ? null : $baris['tahap'])];
                     @endphp
                     <li class="ct-lencana @unless ($baris['diraih']) ct-lencana--terkunci @endunless @if ($baru) ct-lencana--tahap-baru @endif"
                         @if ($baru) data-tahap-baru="{{ $baru['tahap'] }}" @endif>
                         @include('gamifikasi.manajemen-lencana-015._medali-015', [
-                            'lencana' => $lencana, 'ukuran' => 'sedang', 'terkunci' => ! $baris['diraih'],
+                            'lencana' => $lencana, 'ukuran' => 'sedang',
+                            'terkunci' => ! $baris['diraih'] && $baris['tahap'] === 0,
+                            'tahap' => $tahapMedali,
                         ])
 
                         <h3 class="ct-lencana__nama">{{ $lencana->name }}</h3>
@@ -119,7 +125,7 @@
                         @elseif ($baris['tahap'] === 0)
                             <p class="ct-lencana__status">Terkunci, belum ada tahap</p>
                         @else
-                            <p class="ct-lencana__status">Terkunci di tahap {{ $baris['tahap'] }} dari {{ $jumlahTahap }}</p>
+                            <p class="ct-lencana__status">{{ $logamSekarang }}, tahap {{ $baris['tahap'] }} dari {{ $jumlahTahap }}</p>
                         @endif
 
                         {{-- Jalur tahap: garis dari titik awal menuju medali, satu titik per tahap. --}}
@@ -137,12 +143,13 @@
                                 @endphp
                                 <span @class([
                                         'ct-jalur__titik',
+                                        'ct-medali--'.$lencana->logamTahap($i + 1),
                                         'ct-jalur__titik--lewat' => $lewat,
                                         'ct-jalur__titik--akhir' => $akhir,
                                         'ct-jalur__titik--baru' => $titikBaru,
                                     ])
                                       style="left: {{ $posisiTitik($i) }}%"
-                                      title="{{ $akhir ? 'Lencana' : 'Tahap '.($i + 1) }}: {{ $lencana->angkaDenganSatuan($batas) }}"
+                                      title="{{ $akhir ? 'Lencana penuh' : 'Tahap '.($i + 1) }} ({{ \App\Models\Badge015::LOGAM[$lencana->logamTahap($i + 1)] }}): {{ $lencana->angkaDenganSatuan($batas) }}"
                                       aria-hidden="true">
                                     @if ($titikBaru && $baru['poin'] > 0)
                                         <span class="ct-jalur__chip">+{{ $baru['poin'] }} poin</span>
@@ -161,9 +168,9 @@
                         @endif
 
                         {{-- Bingkai profil: yang terkunci menyebut hadiahnya, yang sudah diraih bisa dipakai. --}}
-                        @if ($lencana->gives_frame)
+                        @if ($lencana->memberiBingkai())
                             @if (! $baris['diraih'])
-                                <p class="ct-lencana__hadiah">Hadiah: bingkai profil</p>
+                                <p class="ct-lencana__hadiah">Hadiah: {{ \Illuminate\Support\Str::lower($lencana->bingkaiTerbaca()) }}</p>
                             @elseif ($bingkaiAktif?->id === $lencana->id)
                                 <form method="POST" action="{{ route('lencana.bingkai.lepas') }}" class="ct-lencana__bingkai">
                                     @csrf
@@ -198,11 +205,11 @@
                         <span class="flex-1">
                             <strong class="block text-sm">{{ $lencana->name }}</strong>
                             <span class="text-xs" style="color: var(--ct-text-muted);">{{ $lencana->syaratTerbaca() }}</span>
-                            @if ($lencana->gives_frame)
-                                <span class="block text-xs mt-1" style="color: var(--ct-accent);">Bingkai profil baru terbuka.</span>
+                            @if ($lencana->memberiBingkai())
+                                <span class="block text-xs mt-1" style="color: var(--ct-accent);">{{ $lencana->bingkaiTerbaca() }} terbuka untuk fotomu.</span>
                             @endif
                         </span>
-                        @if ($lencana->gives_frame)
+                        @if ($lencana->memberiBingkai())
                             <form method="POST" action="{{ route('lencana.bingkai.pakai', $lencana) }}">
                                 @csrf
                                 <x-tombol varian="sekunder" tipe="submit">Pakai sekarang</x-tombol>

@@ -20,8 +20,9 @@
             <div>
                 <h2 class="text-xl font-bold m-0" style="color: var(--ct-text);">{{ $lencana->name }}</h2>
                 <p class="text-sm m-0 mt-1" style="color: var(--ct-text-muted);">
-                    {{ $lencana->syaratTerbaca() }}. Tahap {{ $lencana->tahapTerbaca() }}.
+                    {{ $lencana->syaratTerbaca() }}{{ $lencana->memberiBingkai() ? '. Hadiah '.\Illuminate\Support\Str::lower($lencana->bingkaiTerbaca()) : '' }}.
                 </p>
+                @include('gamifikasi.manajemen-lencana-015._deret-tahap-015', ['lencana' => $lencana])
             </div>
         </div>
 
@@ -70,7 +71,12 @@
                             <span class="ct-tantangan__judul">{{ $baris->name }}</span>
                             <span class="ct-tantangan__kategori">{{ $baris->email }}</span>
                         </td>
-                        <td data-kolom="Tahap">{{ $baris->tahap }} dari {{ $jumlahTahap }}</td>
+                        <td data-kolom="Tahap">
+                            <span class="ct-tahap-pengguna">
+                                <span class="ct-opsi__logam ct-medali--{{ $lencana->logamTahap((int) $baris->tahap) }}" aria-hidden="true"></span>
+                                {{ \App\Models\Badge015::LOGAM[$lencana->logamTahap((int) $baris->tahap)] }}, tahap {{ $baris->tahap }} dari {{ $jumlahTahap }}
+                            </span>
+                        </td>
                         <td data-kolom="Terakhir naik">
                             {{ $baris->terakhir
                                 ? \Illuminate\Support\Carbon::parse($baris->terakhir)->timezone(\App\Models\Badge015::ZONA)->format('d/m/Y')

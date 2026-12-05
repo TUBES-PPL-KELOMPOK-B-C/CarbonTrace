@@ -65,7 +65,7 @@
                     <x-kosong pesan="Semua lencana sudah selesai musimnya"
                               subpesan="Tambah lencana baru, atau perpanjang musim lencana di tab Selesai." />
                 @else
-                    <x-tabel :kepala="['Lencana', 'Syarat', 'Musim', 'Pengguna', 'Aktif', 'Aksi']" class="ct-tabel-lencana">
+                    <x-tabel :kepala="['Lencana', 'Syarat dan tahap', 'Musim', 'Pengguna', 'Status', 'Aksi']" class="ct-tabel-lencana">
                         @foreach ($berjalan as $lencana)
                             @php $ringkas = $pengguna[$lencana->id] ?? ['meraih' => 0, 'menuju' => 0]; @endphp
                             <tr @class(['ct-tabel-lencana__baris--nonaktif' => ! $lencana->is_active])>
@@ -75,8 +75,8 @@
                                         <span>
                                             <span class="ct-tantangan__judul">
                                                 {{ $lencana->name }}
-                                                @if ($lencana->gives_frame)
-                                                    <x-pelat varian="hampir" class="ct-pelat-bingkai">Bingkai</x-pelat>
+                                                @if ($lencana->memberiBingkai())
+                                                    <x-pelat varian="hampir" class="ct-pelat-bingkai">{{ $lencana->bingkaiTerbaca() }}</x-pelat>
                                                 @endif
                                             </span>
                                             @if ($lencana->description)
@@ -85,9 +85,9 @@
                                         </span>
                                     </div>
                                 </td>
-                                <td data-kolom="Syarat">
+                                <td data-kolom="Syarat dan tahap">
                                     <span class="ct-tabel-lencana__syarat">{{ $lencana->syaratTerbaca() }}</span>
-                                    <span class="ct-tantangan__kategori">Tahap {{ $lencana->tahapTerbaca() }}</span>
+                                    @include('gamifikasi.manajemen-lencana-015._deret-tahap-015', ['lencana' => $lencana])
                                 </td>
                                 <td data-kolom="Musim">
                                     <x-pelat :varian="$lencana->varianPelatMusim()">{{ $lencana->statusMusimTerbaca() }}</x-pelat>
@@ -98,16 +98,16 @@
                                 <td data-kolom="Pengguna">
                                     @include('gamifikasi.manajemen-lencana-015._sel-pengguna-015', ['lencana' => $lencana, 'ringkas' => $ringkas])
                                 </td>
-                                <td data-kolom="Aktif">
+                                <td data-kolom="Status">
                                     {{-- Saklar: satu tombol kirim, keadaannya dibacakan lewat aria-checked. --}}
                                     <form method="POST" action="{{ route('lencana.status', $lencana) }}">
                                         @csrf
                                         @method('PATCH')
                                         <button type="submit" role="switch" class="ct-saklar"
                                                 aria-checked="{{ $lencana->is_active ? 'true' : 'false' }}"
-                                                aria-label="{{ $lencana->is_active ? 'Nonaktifkan' : 'Aktifkan' }} {{ $lencana->name }}">
+                                                aria-label="{{ $lencana->is_active ? 'Jadikan draf' : 'Tayangkan' }} {{ $lencana->name }}">
                                             <span class="ct-saklar__jalur" aria-hidden="true"><span class="ct-saklar__kenop"></span></span>
-                                            <span class="ct-saklar__teks">{{ $lencana->is_active ? 'Aktif' : 'Nonaktif' }}</span>
+                                            <span class="ct-saklar__teks">{{ $lencana->is_active ? 'Tayang' : 'Draf' }}</span>
                                         </button>
                                     </form>
                                 </td>
@@ -125,7 +125,7 @@
                                             @method('DELETE')
                                             <x-tombol varian="bahaya" tipe="submit"
                                                       title="{{ $ringkas['meraih'] > 0
-                                                          ? 'Sudah diraih '.$ringkas['meraih'].' pengguna, nonaktifkan saja'
+                                                          ? 'Sudah diraih '.$ringkas['meraih'].' pengguna, jadikan draf saja'
                                                           : 'Hapus lencana ini' }}">
                                                 Hapus
                                             </x-tombol>
@@ -209,6 +209,8 @@
                     'lencana' => $lencana,
                     'jenis' => $jenis,
                     'modalId' => 'modal-lencana-ubah-'.$lencana->id,
+                    // Sudah ada yang mencapai tahap atau meraihnya: angka tahap dikunci.
+                    'tahapTerkunci' => array_sum($pengguna[$lencana->id] ?? []) > 0,
                 ])
             </form>
             <x-slot:tombol>
@@ -322,91 +324,230 @@
                 });
             });
 
-            // Pratinjau tahap di formulir tambah dan ubah. Rumusnya sama dengan
-            // Badge015::ambangTahap(): ceil(syarat x n / 4) untuk n = 1..3, angka kembar dibuang,
-            // ditutup syarat itu sendiri.
+            // --- Formulir tambah dan ubah --------------------------------------------------------
+            // Rumus "Bagi otomatis" sama dengan Badge015::tahapOtomatis(): ceil(syarat x n / jumlah)
+            // untuk n = 1..jumlah-1, angka kembar dibuang, ditutup syarat itu sendiri.
             var satuan = @json(\App\Models\Badge015::SATUAN_SINGKAT);
-            var poinTahap = {{ \App\Models\BadgeMilestone015::POIN_TAHAP }};
+            var satuanPanjang = @json(\App\Models\Badge015::JENIS);
+            var logamBawaan = @json(\App\Models\Badge015::LOGAM_BAWAAN);
+            var jumlahBawaan = {{ \App\Models\BadgeMilestone015::JUMLAH_TAHAP }};
             var angka = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
 
-            function ambangTahap(syarat) {
+            function bacaAngka(nilai) {
+                var n = parseFloat(String(nilai).trim().replace(',', '.'));
+                return n > 0 ? n : null;
+            }
+
+            function tulisAngka(n) {
+                return String(Math.round(n * 100) / 100).replace('.', ',');
+            }
+
+            function tahapOtomatis(syarat, jumlah) {
                 var hasil = [];
-                for (var n = 1; n < 4; n++) {
-                    var nilai = Math.ceil(syarat * n / 4 - 1e-9);
+                for (var n = 1; n < jumlah; n++) {
+                    var nilai = Math.ceil(syarat * n / jumlah - 1e-9);
                     if (nilai > 0 && nilai < syarat && hasil.indexOf(nilai) === -1) { hasil.push(nilai); }
                 }
                 hasil.push(syarat);
                 return hasil;
             }
 
-            // Jenis syarat berupa kelompok radio: nilainya diambil dari pil yang terpilih, dan kalimat
-            // satuan di bawahnya ikut diperbarui.
-            function jenisTerpilih(kelompok) {
-                var pilih = kelompok.querySelector('input[type="radio"]:checked');
-                return pilih ? pilih.value : '';
-            }
-
-            document.querySelectorAll('[data-pilihan-jenis]').forEach(function (kelompok) {
-                var teks = kelompok.querySelector('[data-satuan-jenis]');
-                kelompok.addEventListener('change', function () {
-                    var pilih = kelompok.querySelector('input[type="radio"]:checked');
-                    if (teks && pilih) { teks.textContent = 'Diukur dalam ' + pilih.dataset.satuan + '.'; }
-                });
-            });
-
-            document.querySelectorAll('[data-pratinjau-tahap]').forEach(function (teks) {
-                var kelompok = document.querySelector(teks.dataset.jenis);
-                var syarat = document.querySelector(teks.dataset.syarat);
-                if (!kelompok || !syarat) { return; }
-                var jenis = { get value() { return jenisTerpilih(kelompok); } };
-
-                function perbarui() {
-                    var nilai = parseFloat(String(syarat.value).replace(',', '.'));
-                    if (!(nilai > 0)) {
-                        teks.textContent = 'Isi angka syarat untuk melihat pembagian tahapnya.';
-                        return;
-                    }
-                    var daftar = ambangTahap(nilai).map(function (n) { return angka.format(n); });
-                    var akhir = daftar.pop();
-                    var kalimat = 'Dibagi menjadi tahap ' + (daftar.length ? daftar.join(', ') + ', lalu ' : '')
-                        + akhir + ' ' + (satuan[jenis.value] || jenis.value) + '.';
-                    if (daftar.length) {
-                        kalimat += jenis.value === 'poin'
-                            ? ' Tahap lencana poin tidak memberi poin tambahan.'
-                            : ' Tiap tahap sebelum lencana memberi ' + poinTahap + ' poin.';
-                    }
-                    teks.textContent = kalimat;
-                }
-
-                kelompok.addEventListener('change', perbarui);
-                syarat.addEventListener('input', perbarui);
-                perbarui();
-            });
-
-            // Pratinjau medali: bentuk, logam, dan ikon yang dipilih langsung tergambar.
             document.querySelectorAll('form[id^="form-lencana-"]').forEach(function (form) {
+                var bagianTahap = form.querySelector('[data-tahap]');
+                if (!bagianTahap) { return; }
+
+                var daftar = bagianTahap.querySelector('[data-tahap-daftar]');
+                var templat = bagianTahap.querySelector('[data-tahap-templat]');
+                var tombolTambah = bagianTahap.querySelector('[data-tambah-tahap]');
+                var tombolBagi = bagianTahap.querySelector('[data-bagi-otomatis]');
+                var ringkas = bagianTahap.querySelector('[data-ringkas-tahap]');
+                var awalan = bagianTahap.dataset.awalan;
+                var maks = parseInt(bagianTahap.dataset.maks, 10);
+                var terkunci = bagianTahap.hasAttribute('data-terkunci');
+                var poinTahap = parseInt(ringkas.dataset.poinTahap, 10);
+
                 var pratinjau = form.querySelector('[data-pratinjau-medali] .ct-medali');
-                if (!pratinjau) { return; }
-                var ikonMedali = pratinjau.querySelector('.ct-medali__ikon');
+                var deretTahap = form.querySelector('[data-pratinjau-tahap-medali]');
+                var tanggalMusim = form.querySelector('[data-masa-tanggal]');
 
                 function pilihan(nama) {
                     var pilih = form.querySelector('input[name="' + nama + '"]:checked');
                     return pilih ? pilih.value : '';
                 }
 
-                function gambar() {
-                    pratinjau.className = pratinjau.className
-                        .replace(/ct-medali--(bulat|perisai|heksagon|bintang|perunggu|perak|emas|zamrud|obsidian)/g, '')
-                        .replace(/\s+/g, ' ').trim()
-                        + ' ct-medali--' + (pilihan('shape') || 'bulat') + ' ct-medali--' + (pilihan('metal') || 'zamrud');
-                    pratinjau.classList.toggle('ct-medali--berkilau', !!form.querySelector('input[name="gives_frame"][type="checkbox"]:checked'));
-                    var ikon = form.querySelector('input[name="icon"]:checked');
-                    var sumber = ikon ? form.querySelector('label[for="' + ikon.id + '"] svg') : null;
-                    if (sumber && ikonMedali) { ikonMedali.innerHTML = sumber.outerHTML; }
+                function baris() { return Array.prototype.slice.call(daftar.querySelectorAll('[data-tahap-baris]')); }
+
+                function logamBaris(el) {
+                    var pilih = el.querySelector('[data-tahap-logam] input:checked');
+                    return pilih ? pilih.value : 'emas';
                 }
 
-                form.addEventListener('change', gambar);
-                gambar();
+                // Nama, id, dan label tiap baris disusun ulang setelah baris ditambah atau dihapus,
+                // supaya server menerima tiers[0..n] berurutan dan label tetap cocok dengan isiannya.
+                function nomori() {
+                    var semua = baris();
+                    semua.forEach(function (el, i) {
+                        var id = awalan + 'tiers-' + i;
+                        el.querySelector('[data-tahap-nomor]').textContent = i + 1;
+                        var isian = el.querySelector('[data-tahap-ambang]');
+                        isian.name = 'tiers[' + i + '][ambang]';
+                        isian.id = id + '-ambang';
+                        var label = el.querySelector('[data-tahap-label]');
+                        label.htmlFor = isian.id;
+                        label.textContent = 'Angka tahap ' + (i + 1);
+                        el.querySelector('[data-tahap-logam]').setAttribute('aria-label', 'Warna logam tahap ' + (i + 1));
+                        el.querySelectorAll('[data-tahap-logam] input').forEach(function (r) {
+                            r.name = 'tiers[' + i + '][logam]';
+                            r.id = id + '-logam-' + r.value;
+                            r.closest('label').htmlFor = r.id;
+                        });
+                        var hapus = el.querySelector('[data-hapus-tahap]');
+                        if (hapus) {
+                            hapus.setAttribute('aria-label', 'Hapus tahap ' + (i + 1));
+                            hapus.disabled = semua.length <= 1;
+                        }
+                    });
+                    if (tombolTambah) { tombolTambah.disabled = semua.length >= maks; }
+                }
+
+                function tambahBaris(logam) {
+                    var i = baris().length;
+                    var html = templat.innerHTML.replace(/__N__/g, i).replace(/__M__/g, i + 1);
+                    var wadah = document.createElement('div');
+                    wadah.innerHTML = html.trim();
+                    var el = wadah.firstElementChild;
+                    var pilih = el.querySelector('[data-tahap-logam] input[value="' + (logam || logamBawaan[i] || 'emas') + '"]');
+                    if (pilih) { pilih.checked = true; }
+                    el.querySelector('[data-tahap-satuan]').textContent = satuan[pilihan('type')] || '';
+                    daftar.appendChild(el);
+                    return el;
+                }
+
+                function perbarui() {
+                    var jenis = pilihan('type');
+                    var semua = baris();
+                    var nilai = semua.map(function (el) { return bacaAngka(el.querySelector('[data-tahap-ambang]').value); });
+                    var logam = semua.map(logamBaris);
+                    var akhir = nilai[nilai.length - 1];
+
+                    form.querySelectorAll('[data-tahap-satuan]').forEach(function (s) { s.textContent = satuan[jenis] || jenis; });
+
+                    // Ringkasan dalam kalimat: syarat penuh, poin tahap, atau angka yang belum naik.
+                    var turun = -1;
+                    for (var i = 1; i < nilai.length; i++) {
+                        if (nilai[i] !== null && nilai[i - 1] !== null && nilai[i] <= nilai[i - 1]) { turun = i; break; }
+                    }
+                    if (turun > -1) {
+                        ringkas.textContent = 'Angka tahap ' + (turun + 1) + ' harus lebih besar dari tahap ' + turun + '.';
+                    } else if (akhir === null) {
+                        ringkas.textContent = 'Isi angka tahap terakhir sebagai syarat penuh lencana.';
+                    } else {
+                        var kalimat = 'Syarat penuh ' + angka.format(akhir) + ' ' + (satuanPanjang[jenis] || jenis) + '.';
+                        if (semua.length > 1) {
+                            kalimat += jenis === 'poin'
+                                ? ' Tahap lencana poin tidak memberi poin tambahan.'
+                                : ' Tiap tahap sebelum lencana penuh memberi ' + poinTahap + ' poin.';
+                        }
+                        ringkas.textContent = kalimat;
+                    }
+
+                    // Medali besar = lencana penuh; deretan kecil = rupa medali di tiap tahap.
+                    if (pratinjau) {
+                        var logamAkhir = logam[logam.length - 1] || 'emas';
+                        pratinjau.className = pratinjau.className
+                            .replace(/ct-medali--(bulat|perisai|heksagon|bintang|perunggu|perak|emas|zamrud|obsidian)/g, '')
+                            .replace(/\s+/g, ' ').trim()
+                            + ' ct-medali--' + (pilihan('shape') || 'bulat') + ' ct-medali--' + logamAkhir;
+                        pratinjau.classList.toggle('ct-medali--berkilau', pilihan('frame_style') !== '');
+                        var ikon = form.querySelector('input[name="icon"]:checked');
+                        var sumber = ikon ? form.querySelector('label[for="' + ikon.id + '"] svg') : null;
+                        var ikonMedali = pratinjau.querySelector('.ct-medali__ikon');
+                        if (sumber && ikonMedali) { ikonMedali.innerHTML = sumber.outerHTML; }
+
+                        if (deretTahap) {
+                            deretTahap.innerHTML = '';
+                            logam.forEach(function (l, i) {
+                                var li = document.createElement('li');
+                                var kecil = pratinjau.cloneNode(true);
+                                kecil.className = kecil.className
+                                    .replace(/ct-medali--(besar|berkilau|perunggu|perak|emas|zamrud|obsidian)/g, '')
+                                    .replace(/\s+/g, ' ').trim() + ' ct-medali--mikro ct-medali--' + l;
+                                li.appendChild(kecil);
+                                var teks = document.createElement('span');
+                                teks.textContent = nilai[i] !== null ? angka.format(nilai[i]) : 'Tahap ' + (i + 1);
+                                li.appendChild(teks);
+                                deretTahap.appendChild(li);
+                            });
+                        }
+
+                        // Contoh bingkai ikut warna logam tahap terakhir.
+                        form.querySelectorAll('[data-contoh-bingkai]').forEach(function (b) {
+                            b.className = b.className.replace(/ct-bingkai--(perunggu|perak|emas|zamrud|obsidian)/g, '')
+                                .replace(/\s+/g, ' ').trim() + ' ct-bingkai--' + logamAkhir;
+                        });
+                    }
+
+                    if (tanggalMusim) { tanggalMusim.hidden = pilihan('masa') !== 'bermusim'; }
+                }
+
+                var kalimatJenis = form.querySelector('[data-satuan-jenis]');
+                form.addEventListener('change', function (e) {
+                    if (e.target.name === 'type' && kalimatJenis) {
+                        kalimatJenis.textContent = 'Diukur dalam ' + e.target.dataset.satuan + '.';
+                    }
+                    perbarui();
+                });
+                form.addEventListener('input', function (e) {
+                    if (e.target.matches('[data-tahap-ambang]')) { perbarui(); }
+                });
+
+                if (!terkunci) {
+                    daftar.addEventListener('click', function (e) {
+                        var hapus = e.target.closest('[data-hapus-tahap]');
+                        if (!hapus || baris().length <= 1) { return; }
+                        var el = hapus.closest('[data-tahap-baris]');
+                        var sebelum = el.previousElementSibling || el.nextElementSibling;
+                        el.remove();
+                        nomori();
+                        perbarui();
+                        if (sebelum) { sebelum.querySelector('[data-tahap-ambang]').focus(); }
+                    });
+
+                    if (tombolTambah) {
+                        tombolTambah.addEventListener('click', function () {
+                            if (baris().length >= maks) { return; }
+                            var el = tambahBaris();
+                            nomori();
+                            perbarui();
+                            el.querySelector('[data-tahap-ambang]').focus();
+                        });
+                    }
+
+                    // Bagi otomatis: angka tahap terakhir dibagi rata ke jumlah baris yang ada
+                    // (empat kalau baru satu baris). Logam yang sudah dipilih tidak diubah.
+                    if (tombolBagi) {
+                        tombolBagi.addEventListener('click', function () {
+                            var semua = baris();
+                            var akhir = bacaAngka(semua[semua.length - 1].querySelector('[data-tahap-ambang]').value);
+                            if (akhir === null) {
+                                ringkas.textContent = 'Isi dulu angka tahap terakhir, lalu tekan Bagi otomatis.';
+                                semua[semua.length - 1].querySelector('[data-tahap-ambang]').focus();
+                                return;
+                            }
+                            var hasil = tahapOtomatis(akhir, semua.length > 1 ? semua.length : jumlahBawaan);
+                            while (baris().length > hasil.length) { baris()[baris().length - 2].remove(); }
+                            while (baris().length < hasil.length) { daftar.insertBefore(tambahBaris(), baris()[baris().length - 1]); }
+                            nomori();
+                            baris().forEach(function (el, i) {
+                                el.querySelector('[data-tahap-ambang]').value = tulisAngka(hasil[i]);
+                            });
+                            perbarui();
+                        });
+                    }
+                }
+
+                nomori();
+                perbarui();
             });
 
             var modalGalat = @json($modalGalat);

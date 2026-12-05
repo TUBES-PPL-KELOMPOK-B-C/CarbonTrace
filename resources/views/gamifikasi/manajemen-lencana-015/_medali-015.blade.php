@@ -2,19 +2,21 @@
      dari _ikon-lencana-015. Digambar dengan CSS (clip-path + gradien), tanpa SVG ber-id, jadi
      boleh muncul berkali-kali di satu halaman.
      Dipanggil: @include('gamifikasi.manajemen-lencana-015._medali-015', [
-         'lencana' => $lencana, 'ukuran' => 'sedang', 'terkunci' => false, 'kelas' => ''])
-     ukuran: kecil (40px, tabel), sedang (64px, galeri), besar (88px, pratinjau formulir). --}}
+         'lencana' => $lencana, 'ukuran' => 'sedang', 'terkunci' => false, 'tahap' => null, 'kelas' => ''])
+     ukuran: mikro (28px), kecil (40px, tabel), sedang (64px, galeri), besar (88px, pratinjau formulir).
+     tahap: null = rupa lencana penuh (logam tahap terakhir); angka = logam tahap itu. --}}
 @php
     $ukuran = $ukuran ?? 'sedang';
     $terkunci = $terkunci ?? false;
     $kelas = $kelas ?? '';
-    $berkilau = ! $terkunci && ($lencana?->gives_frame ?? false);
+    $tahap = $tahap ?? null;
+    $berkilau = ! $terkunci && $tahap === null && ($lencana?->memberiBingkai() ?? false);
 @endphp
 
 <span @class([
         'ct-medali',
         'ct-medali--'.$ukuran,
-        $lencana ? $lencana->kelasMedali() : 'ct-medali--bulat ct-medali--zamrud',
+        $lencana ? $lencana->kelasMedali($tahap) : 'ct-medali--bulat ct-medali--zamrud',
         'ct-medali--terkunci' => $terkunci,
         'ct-medali--berkilau' => $berkilau,
         $kelas,
