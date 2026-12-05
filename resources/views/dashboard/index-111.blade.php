@@ -3,7 +3,7 @@
 @section('judul', 'Dashboard')
 
 @push('aset')
-    @vite(['resources/css/dashboard-111.css'])
+    @vite(['resources/css/dashboard-111.css', 'resources/js/grafik-tren-111.js'])
 @endpush
 
 @use('App\Services\PerhitunganEmisi111')
@@ -115,23 +115,23 @@
     @endunless
 
     {{-- Baris 2: grafik tren (KF-22) dan rincian kategori (KF-23) --}}
-    {{-- TODO: ganti isi dua kartu ini dengan grafik KF-22 dan KF-23 setelah keduanya dibuat --}}
     <section class="ds-grafik" aria-label="Grafik">
-        @foreach (['Tren emisi 7 hari' => 'tren harianmu', 'Rincian per kategori' => 'porsi tiap kategori'] as $judul => $isi)
-            <article class="ds-kartu">
-                <h2 class="ds-kartu__judul">{{ $judul }}</h2>
-                <div class="ds-kosong">
-                    <svg class="ds-kosong__gambar" viewBox="0 0 160 64" aria-hidden="true" focusable="false">
-                        <polyline points="4,52 34,40 58,46 86,24 112,32 156,10"/>
-                    </svg>
-                    <p>
-                        {{ $ringkasan['adaCatatan']
-                            ? 'Grafik '.$isi.' sedang disiapkan.'
-                            : 'Grafik '.$isi.' muncul setelah kamu mencatat aktivitas.' }}
-                    </p>
-                </div>
-            </article>
-        @endforeach
+        <x-grafik-tren-111 :ada-target="$adaTarget" />
+
+        {{-- TODO: ganti isi kartu ini dengan grafik donat KF-23 setelah dibuat --}}
+        <article class="ds-kartu">
+            <h2 class="ds-kartu__judul">Rincian per kategori</h2>
+            <div class="ds-kosong">
+                <svg class="ds-kosong__gambar" viewBox="0 0 160 64" aria-hidden="true" focusable="false">
+                    <polyline points="4,52 34,40 58,46 86,24 112,32 156,10"/>
+                </svg>
+                <p>
+                    {{ $ringkasan['adaCatatan']
+                        ? 'Grafik porsi tiap kategori sedang disiapkan.'
+                        : 'Grafik porsi tiap kategori muncul setelah kamu mencatat aktivitas.' }}
+                </p>
+            </div>
+        </article>
     </section>
 
     {{-- Baris 3: lima aktivitas terbaru --}}

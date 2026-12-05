@@ -18,6 +18,7 @@ export default defineConfig({
                 'resources/css/aplikasi-111.css',
                 'resources/js/aplikasi-111.js',
                 'resources/css/dashboard-111.css',
+                'resources/js/grafik-tren-111.js',
                 'resources/css/target-pengingat-022.css',
                 'resources/js/target-pengingat-022.js',
                 'resources/css/profil-314.css',
