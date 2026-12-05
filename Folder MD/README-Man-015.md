@@ -419,7 +419,7 @@ emisi sebelum ikut. Perhitungan pembanding inilah yang membuatnya berat.
 
 **Tabel yang dimiliki PBI ini**
 
-- `challenge_user` — user_id, challenge_id, status, progress, joined_at
+- `challenge_user` — user_id, challenge_id, status, progress, baseline_emission, baseline_is_fallback, current_avg, joined_at
 - `point_logs` — id, user_id, points, reason, created_at
 
 **Tabel yang hanya dibaca (milik anggota lain, jangan diubah strukturnya)**
@@ -449,6 +449,20 @@ emisi sebelum ikut. Perhitungan pembanding inilah yang membuatnya berat.
 - Perhitungan ulang dijalankan lewat penjadwal harian, bukan pada setiap pemuatan halaman.
 - Poin hadiah ditulis ke point_logs dan menjadi sumber angka papan peringkat (PBI-20) milik modul Akun.
 
+**Penerapan (setelah tinjauan kode)**
+
+- Penjadwal `tantangan:hitung-kemajuan` berjalan pukul 00.30 WIB. Pesertanya diproses per
+  tantangan dalam potongan 200 baris berdasarkan `user_id`, karena `challenge_user` memakai kunci
+  gabungan dan `chunkById` butuh kolom tunggal yang unik. Sebelumnya peserta ke-201 dan seterusnya
+  terlewat.
+- Hanya aktivitas sekategori dengan tantangan yang dihitung (join `activities` ke
+  `emission_factors.category_id`).
+- Garis dasar, tanda garis dasar pengganti, dan rata-rata sekarang disimpan di `challenge_user`.
+  API progres dan kartu cukup membaca baris itu, tanpa menghitung ulang dari `activities`.
+  Nilai `null` berarti belum dihitung penjadwal, bukan nol emisi.
+- Poin hadiah yang masuk membersihkan cache papan peringkat PBI-20 (`papan_peringkat_{periode}_{urut}`),
+  supaya poin baru langsung terlihat.
+- Peserta tantangan yang ditutup admin tidak dihitung ulang (lihat PBI-14).
 #### Skema Migrasi
 
 ```php
@@ -459,6 +473,14 @@ Schema::create('challenge_user', function (Blueprint $table) {
     $table->decimal('progress', 12, 4);
     $table->timestamp('joined_at')->nullable();
     $table->timestamps();
+
+    $table->primary(['user_id', 'challenge_id']);   // pendaftaran ganda ditolak basis data
+});
+// 2026_12_04_000002: hasil hitungan penjadwal disimpan, supaya API tidak menghitung ulang.
+Schema::table('challenge_user', function (Blueprint $table) {
+    $table->decimal('baseline_emission', 12, 4)->nullable()->after('progress');
+    $table->boolean('baseline_is_fallback')->nullable()->after('baseline_emission');
+    $table->decimal('current_avg', 12, 4)->nullable()->after('baseline_is_fallback');
 });
 Schema::create('point_logs', function (Blueprint $table) {
     $table->id();
@@ -483,8 +505,9 @@ Schema::create('point_logs', function (Blueprint $table) {
 
 `GET /api/tantangan-saya/progres`
 
-Dipakai batang kemajuan pada kartu tantangan. Angkanya dihitung ulang oleh penjadwal harian,
-bukan pada setiap pemuatan halaman.
+Dipakai batang kemajuan pada kartu tantangan. Seluruh angkanya dibaca dari `challenge_user`, hasil
+hitungan penjadwal harian, bukan dihitung ulang pada setiap pemuatan halaman. `garis_dasar`,
+`garis_dasar_pengganti`, dan `rata_sekarang` bernilai `null` selama penjadwal belum menghitungnya.
 
 ```jsonc
 {
@@ -495,6 +518,7 @@ bukan pada setiap pemuatan halaman.
       "status": "berjalan",
       "progres": 62.5,
       "garis_dasar": 4.80,
+      "garis_dasar_pengganti": false,
       "rata_sekarang": 1.80,
       "sisa_hari": 3,
       "poin_hadiah": 150
@@ -513,7 +537,7 @@ bukan pada setiap pemuatan halaman.
 **Komponen antarmuka**
 
 - Kartu tantangan: judul, kategori, sisa hari, target penurunan, poin hadiah
-- Batang kemajuan dengan persentase dan angka nyata di bawahnya
+- Batang kemajuan dengan persentase dan angka nyata di bawahnya: "Sebelum ikut 4,8 kg CO2e/hari, Sekarang 1,8 kg CO2e/hari", disertai catatan bila garis dasarnya perkiraan
 - Tombol "Ikuti" berubah jadi "Sedang Diikuti" setelah ditekan
 - Penanda sisa waktu yang berubah warna saat tersisa kurang dari tiga hari
 - Modal konfirmasi saat mengundurkan diri, menjelaskan poin tidak ditarik
@@ -553,37 +577,44 @@ bukan pada setiap pemuatan halaman.
 
 #### Pengujian yang Wajib Ada
 
-- [ ] Menolak ketika aturan dilanggar: Satu pengguna hanya boleh mendaftar satu kali per tantangan
-- [ ] Menolak ketika aturan dilanggar: Pendaftaran ditolak jika tantangan sudah berakhir
-- [ ] Menolak ketika aturan dilanggar: status hanya menerima: berjalan
-- [ ] Menolak ketika aturan dilanggar: progress desimal 0 sampai 100
-- [ ] Memastikan: pendaftaran ganda ditolak lewat kunci unik di basis data
-- [ ] Memastikan: kemajuan terhitung benar untuk kasus uji penurunan 20 persen
-- [ ] Memastikan: poin hadiah muncul di point_logs tepat satu kali
-- [ ] Memastikan: papan peringkat membaca angka ini tanpa perubahan apa pun di modul Akun
+- [x] Menolak ketika aturan dilanggar: Satu pengguna hanya boleh mendaftar satu kali per tantangan
+- [x] Menolak ketika aturan dilanggar: Pendaftaran ditolak jika tantangan sudah berakhir
+- [x] Menolak ketika aturan dilanggar: status hanya menerima: berjalan
+- [x] Menolak ketika aturan dilanggar: progress desimal 0 sampai 100
+- [x] Memastikan: pendaftaran ganda ditolak lewat kunci unik di basis data
+- [x] Memastikan: kemajuan terhitung benar untuk kasus uji penurunan 20 persen
+- [x] Memastikan: poin hadiah muncul di point_logs tepat satu kali
+- [x] Memastikan: papan peringkat membaca angka ini tanpa perubahan apa pun di modul Akun
+
+Seluruhnya ada di `tests/Feature/KeikutsertaanTantanganTest015.php` (32 tes), termasuk penjadwal
+dengan lebih dari 200 peserta, filter kategori, garis dasar pengganti, mendaftar ulang setelah
+mundur, dan API yang membaca angka tersimpan tanpa menghitung ulang.
 
 **Berkas yang dibuat**
 
 | Jenis | Berkas |
 |---|---|
-| Migration | `database/migrations/2026_01_01_0000_create_challenge_user_table_015.php` |
-| Migration | `database/migrations/2026_01_01_0000_create_point_logs_table_015.php` |
+| Migration | `database/migrations/2026_11_23_000004_create_challenge_user_table_015.php` |
+| Migration | `database/migrations/2026_11_23_000005_create_point_logs_table_015.php` |
+| Migration | `database/migrations/2026_12_04_000002_tambah_garis_dasar_challenge_user_table_015.php` |
 | Model | `app/Models/ChallengeUser015.php` |
 | Model | `app/Models/PointLog015.php` |
 | Controller | `app/Http/Controllers/KeikutsertaanTantangan015.php` |
 | Form Request | `app/Http/Requests/SimpanKeikutsertaanTantangan015.php` |
 | Policy | `app/Policies/KeikutsertaanTantanganPolicy015.php` |
-| View daftar | `resources/views/gamifikasi/keikutsertaan-tantangan-015/index.blade.php` |
-| View formulir | `resources/views/gamifikasi/keikutsertaan-tantangan-015/form.blade.php` |
+| Service | `app/Services/PenghitungKemajuanTantangan015.php` |
+| Command | `app/Console/Commands/HitungKemajuanTantangan015.php` (`tantangan:hitung-kemajuan`) |
+| View tantangan saya | `resources/views/gamifikasi/keikutsertaan-tantangan-015/index.blade.php` |
+| View cari tantangan | `resources/views/gamifikasi/keikutsertaan-tantangan-015/daftar.blade.php` |
 | Seeder | `database/seeders/KeikutsertaanTantanganSeeder015.php` |
 | Feature Test | `tests/Feature/KeikutsertaanTantanganTest015.php` |
 
 **Kriteria selesai**
 
-- [ ] Pendaftaran ganda ditolak lewat kunci unik di basis data
-- [ ] Kemajuan terhitung benar untuk kasus uji penurunan 20 persen
-- [ ] Poin hadiah muncul di point_logs tepat satu kali
-- [ ] Papan peringkat membaca angka ini tanpa perubahan apa pun di modul Akun
+- [x] Pendaftaran ganda ditolak lewat kunci unik di basis data
+- [x] Kemajuan terhitung benar untuk kasus uji penurunan 20 persen
+- [x] Poin hadiah muncul di point_logs tepat satu kali
+- [x] Papan peringkat membaca angka ini tanpa perubahan apa pun di modul Akun
 
 ---
 
