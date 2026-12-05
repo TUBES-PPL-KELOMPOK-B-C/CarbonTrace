@@ -38,12 +38,15 @@ class Autentikasi111 extends Controller
                 ->with('galat_masuk', $galat[0]);
         }
 
+        // Sapaan setelah masuk, tampil sebagai notifikasi singkat (<x-notifikasi> hilang sendiri setelah 4 detik).
+        $sapaan = 'Halo, selamat datang, '.$request->user()->name.'!';
+
         // KF-25: pengguna yang belum pernah mengisi (dan tidak memilih melewati) diarahkan ke kuis awal.
         if (app(\App\Services\KuisAwal111::class)->perluDiisi($request->user())) {
-            return redirect()->route('kuis-awal.mulai');
+            return redirect()->route('kuis-awal.mulai')->with('sukses', $sapaan);
         }
 
-        return redirect()->intended(route('dashboard.index'));
+        return redirect()->intended(route('dashboard.index'))->with('sukses', $sapaan);
     }
 
     public function tampilDaftar(): View

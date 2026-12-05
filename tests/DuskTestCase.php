@@ -106,6 +106,10 @@ abstract class DuskTestCase extends BaseTestCase
         foreach (static::$browsers as $browser) {
             try {
                 $browser->driver->executeScript('try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}');
+                // Pindah dulu ke berkas statis di domain yang sama: permintaan fetch yang masih berjalan
+                // (misalnya grafik dashboard) ikut terputus, sehingga jawabannya tidak memasang lagi
+                // cookie sesi setelah cookie dihapus. Cookie dihapus per domain halaman yang terbuka.
+                $browser->driver->get($this->baseUrl().'/robots.txt');
                 $browser->driver->manage()->deleteAllCookies();
             } catch (\Throwable) {
                 // jendela sudah tertutup: tidak ada yang perlu dibersihkan
