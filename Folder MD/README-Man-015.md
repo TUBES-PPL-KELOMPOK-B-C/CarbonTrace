@@ -269,13 +269,23 @@ perlu perhatian pada peralihan status.
 - title wajib, maksimal 120 karakter
 - start_date wajib, tidak boleh di masa lalu saat dibuat
 - end_date wajib, minimal tujuh hari setelah start_date
-- reduction_target wajib, desimal lebih besar dari 0
+- reduction_target wajib, desimal lebih besar dari 0, maksimal 100 (persen)
 - reward_points wajib, bilangan bulat 10 sampai 1000
 
 **Logika bisnis yang harus diperhatikan**
 
 - Tantangan yang sudah punya peserta tidak boleh diubah periodenya, karena kemajuan peserta dihitung dari rentang itu.
 - Status berjalan, akan datang, dan berakhir dihitung dari tanggal, bukan disimpan sebagai kolom.
+
+**Penerapan (setelah tinjauan kode)**
+
+- Menutup tantangan berpeserta mengisi kolom `closed_at`, bukan memangkas `end_date`. Riwayat
+  periodenya tetap utuh, dan penutupan juga berlaku untuk tantangan yang mulai hari ini atau
+  belum mulai. Tantangan yang ditutup terbaca "Dibatalkan" dan masuk tab Berakhir.
+- Peserta tantangan yang ditutup tidak dinilai: kemajuannya dibekukan, tanpa lulus/gagal dan
+  tanpa poin hadiah. Poin yang sudah diperoleh sebelumnya tidak ditarik.
+- Tantangan yang sudah berakhir tidak bisa diubah lagi; tombol ubah dan tutupnya disembunyikan.
+- Jumlah peserta dan kunci periode hanya menghitung peserta yang tidak mundur.
 
 #### Skema Migrasi
 
@@ -290,6 +300,17 @@ Schema::create('challenges', function (Blueprint $table) {
     $table->decimal('reduction_target', 12, 4);
     $table->integer('reward_points')->default(0);
     $table->timestamps();
+});
+
+// 2026_12_04_000001: kategori yang dihapus tidak lagi ikut menghapus tantangannya,
+// dan penutupan oleh admin dicatat di kolom tersendiri.
+Schema::table('challenges', function (Blueprint $table) {
+    $table->dropForeign(['category_id']);
+});
+Schema::table('challenges', function (Blueprint $table) {
+    $table->foreignId('category_id')->nullable()->change();
+    $table->foreign('category_id')->references('id')->on('categories')->nullOnDelete();
+    $table->timestamp('closed_at')->nullable()->after('reward_points');
 });
 ```
 
@@ -350,34 +371,40 @@ Schema::create('challenges', function (Blueprint $table) {
 
 #### Pengujian yang Wajib Ada
 
-- [ ] Menolak ketika aturan dilanggar: title wajib
-- [ ] Menolak ketika aturan dilanggar: start_date wajib
-- [ ] Menolak ketika aturan dilanggar: end_date wajib
-- [ ] Menolak ketika aturan dilanggar: reduction_target wajib
-- [ ] Menolak ketika aturan dilanggar: reward_points wajib
-- [ ] Memastikan: tantangan dengan peserta tidak dapat diubah periodenya
-- [ ] Memastikan: status berganti sendiri saat tanggal terlewat
-- [ ] Memastikan: poin hadiah tersalurkan hanya satu kali per peserta
+- [x] Menolak ketika aturan dilanggar: title wajib
+- [x] Menolak ketika aturan dilanggar: start_date wajib
+- [x] Menolak ketika aturan dilanggar: end_date wajib
+- [x] Menolak ketika aturan dilanggar: reduction_target wajib
+- [x] Menolak ketika aturan dilanggar: reward_points wajib
+- [x] Memastikan: tantangan dengan peserta tidak dapat diubah periodenya
+- [x] Memastikan: status berganti sendiri saat tanggal terlewat
+- [x] Memastikan: poin hadiah tersalurkan hanya satu kali per peserta
+
+Seluruhnya ada di `tests/Feature/ManajemenTantanganTest015.php` (30 tes), termasuk peralihan
+status tengah malam Asia/Jakarta, kategori dihapus, penutupan tantangan yang mulai hari ini atau
+akan datang, dan peserta tantangan yang ditutup tidak dinilai.
 
 **Berkas yang dibuat**
 
 | Jenis | Berkas |
 |---|---|
-| Migration | `database/migrations/2026_01_01_0000_create_challenges_table_015.php` |
+| Migration | `database/migrations/2026_11_23_000003_create_challenges_table_015.php` |
+| Migration | `database/migrations/2026_12_04_000001_ubah_kategori_dan_penutupan_challenges_table_015.php` |
 | Model | `app/Models/Challenge015.php` |
 | Controller | `app/Http/Controllers/ManajemenTantangan015.php` |
 | Form Request | `app/Http/Requests/SimpanManajemenTantangan015.php` |
 | Policy | `app/Policies/ManajemenTantanganPolicy015.php` |
 | View daftar | `resources/views/gamifikasi/manajemen-tantangan-015/index.blade.php` |
 | View formulir | `resources/views/gamifikasi/manajemen-tantangan-015/form.blade.php` |
+| View peserta | `resources/views/gamifikasi/manajemen-tantangan-015/peserta.blade.php` |
 | Seeder | `database/seeders/ManajemenTantanganSeeder015.php` |
 | Feature Test | `tests/Feature/ManajemenTantanganTest015.php` |
 
 **Kriteria selesai**
 
-- [ ] Tantangan dengan peserta tidak dapat diubah periodenya
-- [ ] Status berganti sendiri saat tanggal terlewat
-- [ ] Poin hadiah tersalurkan hanya satu kali per peserta
+- [x] Tantangan dengan peserta tidak dapat diubah periodenya
+- [x] Status berganti sendiri saat tanggal terlewat
+- [x] Poin hadiah tersalurkan hanya satu kali per peserta
 
 ---
 
