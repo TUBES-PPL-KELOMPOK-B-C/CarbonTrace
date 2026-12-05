@@ -8,7 +8,6 @@ use App\Models\PointLog015;
 use App\Models\User314;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 // PBI-15: inti perhitungan kemajuan tantangan.
@@ -25,13 +24,6 @@ class PenghitungKemajuanTantangan015
     public function __construct(private readonly PemeriksaSyaratLencana015 $pemeriksaLencana) {}
 
     public const ZONA = Challenge015::ZONA;
-
-    // Nilai yang diterima papan peringkat PBI-20 (SimpanPapanPeringkatKomunitas314). Kunci
-    // cache-nya "papan_peringkat_{periode}_{urut}" ditulis PapanPeringkatKomunitas314; kalau
-    // salah satu di sana berubah, daftar ini ikut disesuaikan.
-    private const PERIODE_PERINGKAT = ['minggu', 'bulan', 'semua'];
-
-    private const URUT_PERINGKAT = ['poin', 'streak', 'penurunan'];
 
     // Hasil perhitungan satu peserta, dipakai controller, API progres, dan penjadwal.
     public function hitung(ChallengeUser015 $keikutsertaan): array
@@ -210,14 +202,11 @@ class PenghitungKemajuanTantangan015
         return $dibayar;
     }
 
-    // Membersihkan seluruh variasi cache papan peringkat PBI-20 (3 periode x 3 urutan).
+    // Membersihkan seluruh variasi cache papan peringkat PBI-20. Logikanya tinggal di PointLog015,
+    // karena poin tahap lencana (PBI-13) juga perlu membersihkannya.
     public function lupakanPapanPeringkat(): void
     {
-        foreach (self::PERIODE_PERINGKAT as $periode) {
-            foreach (self::URUT_PERINGKAT as $urut) {
-                Cache::forget("papan_peringkat_{$periode}_{$urut}");
-            }
-        }
+        PointLog015::lupakanPapanPeringkat();
     }
 
     // Tanggal pengguna masuk tantangan, sebagai tanggal polos. Peserta yang mendaftar sebelum

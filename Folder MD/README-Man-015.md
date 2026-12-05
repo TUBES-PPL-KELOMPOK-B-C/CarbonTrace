@@ -68,8 +68,9 @@ pengguna berubah.
 
 **Tabel yang dimiliki PBI ini**
 
-- `badges` — id, name, description, icon, type, required_value, is_active
-- `badge_user` — user_id, badge_id, earned_at
+- `badges` — id, name, description, icon, shape, metal, frame_style, type, required_value, tiers (JSON), is_active, starts_at, ends_at
+- `badge_user` — user_id, badge_id, earned_at, frame_active
+- `badge_milestones` — user_id, badge_id, tahap, points, reached_at, celebrated_at
 
 **Tabel yang hanya dibaca (milik anggota lain, jangan diubah strukturnya)**
 
@@ -80,22 +81,40 @@ pengguna berubah.
 | Operasi | Yang dilakukan |
 |---|---|
 | **Create** | Menambah lencana beserta jenis syarat dan nilai ambang perolehannya. |
-| **Read** | Galeri lencana beserta jumlah pengguna yang sudah meraihnya; bagi pengguna, galeri miliknya sendiri beserta status terkunci atau terbuka. |
-| **Update** | Mengubah nama, gambar, jenis syarat, atau nilai ambang. |
+| **Read** | Bagi admin, tabel lencana dalam dua tab (Tayang, Draf) beserta musim dan jumlah pengguna yang meraih dan sedang menuju; bagi pengguna, galeri miliknya sendiri beserta status terkunci atau terbuka. |
+| **Update** | Mengubah nama, gambar, jenis syarat, nilai ambang, atau musim. Lencana yang musimnya selesai hanya bisa diperpanjang. |
 | **Delete** | Menonaktifkan lencana. Lencana yang sudah diraih tidak boleh dihapus permanen karena badge_user merujuk padanya. |
 
 **Aturan validasi**
 
 - name wajib, maksimal 80 karakter, unik
-- type wajib, salah satu dari: poin, streak, penurunan_emisi, tantangan
-- required_value wajib, desimal lebih besar dari 0
+- type wajib, salah satu dari: poin, runtutan, aktivitas, emisi, tantangan
+- required_value wajib, desimal lebih besar dari 0, maksimal 1.000.000
 - icon wajib, maksimal 40 karakter
+- starts_at dan ends_at opsional: keduanya diisi atau keduanya kosong (permanen), ends_at tidak boleh sebelum starts_at
+
+> **Status jenis syarat.** Spesifikasi awal menyebut `streak` dan `penurunan_emisi`. `streak`
+> diterapkan dengan nama `runtutan` (hari berturut-turut mencatat). `penurunan_emisi` belum
+> diterapkan: definisinya (dibanding periode apa, dan berapa lama) masih menunggu jawaban PM.
+> Sebagai gantinya ada `aktivitas` (jumlah catatan) dan `emisi` (total kg CO2e tercatat).
 
 **Logika bisnis yang harus diperhatikan**
 
 - Pemeriksaan syarat diletakkan di satu kelas Service, dipanggil lewat event setelah aktivitas dicatat atau poin bertambah.
 - Satu lencana hanya boleh diraih sekali per pengguna. Tegakkan dengan kunci unik gabungan pada badge_user.
 - Mengubah nilai ambang tidak mencabut lencana yang sudah diraih.
+
+**Penerapan**
+
+- Seluruh pemeriksaan ada di `PemeriksaSyaratLencana015::periksa()`. Lencana ditulis dengan
+  `insertOrIgnore`, jadi dua pemeriksaan yang berjalan bersamaan tidak menghasilkan baris ganda.
+- Pemicunya ada empat:
+  1. aktivitas disimpan (listener `eloquent.saved` di `GamifikasiServiceProvider015`, tanpa menyentuh kode modul Pencatatan);
+  2. poin hadiah tantangan dibayar (PBI-15);
+  3. sapuan harian `lencana:periksa` pukul 01.00 WIB, untuk syarat yang berubah dari modul lain seperti runtutan;
+  4. galeri dibuka.
+- Lencana yang baru terbuka dikabarkan sekali lewat lonceng notifikasi (`LencanaTerbuka015`) dan
+  dirayakan sekali di galeri; setelah itu notifikasinya ditandai terbaca.
 
 #### Skema Migrasi
 
@@ -108,13 +127,19 @@ Schema::create('badges', function (Blueprint $table) {
     $table->string('type');
     $table->decimal('required_value', 12, 4);
     $table->boolean('is_active')->default(true);
+    $table->date('starts_at')->nullable();   // 2026_12_05_000002: musim berlaku
+    $table->date('ends_at')->nullable();
     $table->timestamps();
+
+    $table->index(['is_active', 'type']);
 });
 Schema::create('badge_user', function (Blueprint $table) {
     $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
     $table->foreignId('badge_id')->constrained('badges')->cascadeOnDelete();
     $table->timestamp('earned_at')->nullable();
     $table->timestamps();
+
+    $table->unique(['user_id', 'badge_id']);   // satu lencana sekali per pengguna
 });
 ```
 
@@ -123,7 +148,11 @@ Schema::create('badge_user', function (Blueprint $table) {
 | Metode | URI | Nama Rute | Aksi | Akses |
 |---|---|---|---|---|
 | `GET` | `/lencana` | `lencana.galeri` | Galeri lencana pengguna | auth |
-| `GET` | `/admin/lencana` | `lencana.index` | Kisi kartu admin | auth + admin |
+| `GET` | `/admin/lencana` | `lencana.index` | Tabel admin, tab Tayang (`?tab=draf` untuk tab Draf) | auth + admin |
+| `GET` | `/admin/lencana/{lencana}/pengguna` | `lencana.pengguna` | Daftar yang meraih dan yang sedang menuju | auth + admin |
+| `PATCH` | `/admin/lencana/{lencana}/musim` | `lencana.perpanjang` | Perpanjang musim lencana yang selesai | auth + admin |
+| `POST` | `/lencana/{lencana}/bingkai` | `lencana.bingkai.pakai` | Pakai bingkai dari lencana yang diraih | auth |
+| `DELETE` | `/lencana/bingkai` | `lencana.bingkai.lepas` | Lepas bingkai | auth |
 | `POST` | `/admin/lencana` | `lencana.store` | Tambah lencana | auth + admin |
 | `PUT` | `/admin/lencana/{lencana}` | `lencana.update` | Ubah syarat | auth + admin |
 | `PATCH` | `/admin/lencana/{lencana}/status` | `lencana.status` | Aktif / nonaktif | auth + admin |
@@ -133,12 +162,25 @@ Schema::create('badge_user', function (Blueprint $table) {
 
 **Layar yang dibuat**
 
-- `/admin/lencana` — kisi kartu lencana bagi admin
+- `/admin/lencana` — tabel lencana bagi admin, dengan tab Tayang dan Draf
+- `/admin/lencana/{lencana}/pengguna` — siapa yang sudah meraih dan siapa yang sedang menuju
 - `/lencana` — galeri lencana bagi pengguna
+
+**Kolom tabel admin**
+
+| Kolom | Isi |
+|---|---|
+| Lencana | medali kecil, nama, keterangan, pelat "Bingkai <template>" |
+| Syarat dan tahap | syarat penuh, lalu deretan cip tahap: warna logam + angka |
+| Musim | pelat status dan rentang tanggal |
+| Pengguna | "N meraih" dan "M menuju", menaut ke halaman pengguna |
+| Status | saklar Tayang/Draf (`role="switch"`) |
+| Aksi | Ubah dan Hapus; lencana yang musimnya selesai mendapat "Perpanjang musim" sebagai ganti Ubah |
 
 **Komponen antarmuka**
 
-- Lencana terkunci ditampilkan abu-abu dengan gembok dan teks syaratnya
+- Lencana tanpa tahap ditampilkan abu-abu dengan gembok dan teks syaratnya
+- Lencana yang sudah melewati tahap memakai logam tahap tertingginya: "Perak, tahap 2 dari 3"
 - Lencana terbuka ditampilkan berwarna dengan tanggal perolehan
 - Batang kemajuan kecil di bawah lencana terkunci: "840 dari 1000 poin"
 - Perayaan singkat saat lencana baru diraih: konfeti sederhana dan modal
@@ -148,15 +190,16 @@ Schema::create('badge_user', function (Blueprint $table) {
 | Keadaan | Perilaku dan teks yang dilihat pengguna |
 |---|---|
 | **Kosong** | Galeri pengguna baru menampilkan seluruh lencana dalam keadaan terkunci beserta syaratnya, bukan halaman kosong. |
-| **Memuat** | Kisi dua belas kartu kerangka. |
-| **Galat** | Menghapus lencana yang sudah diraih: "Lencana ini sudah diraih 24 pengguna. Nonaktifkan saja." |
+| **Memuat** | Galeri: kartu kerangka. Admin: baris kerangka tabel. |
+| **Galat** | Menghapus lencana yang sudah diraih: "Lencana ini sudah diraih 24 pengguna. Jadikan draf saja." |
 | **Berhasil** | Modal perayaan muncul sekali, dapat ditutup, dan tidak muncul lagi untuk lencana yang sama. |
 
 **Perilaku responsif**
 
-- 1440px: kisi enam kolom
-- 768px: empat kolom
-- 375px: tiga kolom
+- Galeri: 1440px enam kolom, 768px empat kolom, 375px tiga kolom
+- Tabel admin: 1280px menyembunyikan keterangan lencana; 1180px ke bawah tiap baris menjadi satu
+  kartu (lencana di atas, empat kolom dalam kisi 2 x 2 berlabel, tombol di bawah); 480px ke bawah
+  kisinya satu kolom
 
 **Aksesibilitas**
 
@@ -165,46 +208,186 @@ Schema::create('badge_user', function (Blueprint $table) {
 
 **Komponen dan kelas CSS yang dipakai**
 
-`.ct-lencana`, `.ct-lencana--terkunci`, `.ct-kemajuan`, `<x-modal>`, `<x-kerangka jenis="kartu">`
+`.ct-lencana`, `.ct-lencana--terkunci`, `.ct-lencana--tahap-baru`, `.ct-jalur` (jalur tahap),
+`.ct-tahap-ringkas`, `.ct-pratinjau-tahap`, `.ct-tabel-lencana`, `.ct-saklar`, `.ct-sel-pengguna`,
+`.ct-tahap` (baris tahap formulir), `.ct-segmen` (Permanen/Bermusim, Tayang/Draf), `.ct-deret-tahap`,
+`<x-tab>`, `<x-tabel>`, `<x-modal>`, `<x-kerangka jenis="kartu">`, `<x-kerangka jenis="tabel">`
+
+#### Tahapan Lencana
+
+Admin memecah syarat lencana menjadi 1 sampai 5 tahap, masing-masing dengan angka dan warna logam
+sendiri (misalnya 300 perunggu, 500 perak, 1000 emas). Pengguna mendapat apresiasi sebelum target
+penuhnya tercapai, dan medalinya berganti warna setiap naik tahap.
+
+- **Disimpan** di `badges.tiers` (JSON `[{"ambang": 300, "logam": "perunggu"}, ...]`). Angka
+  wajib naik; tahap terakhir menjadi `required_value`, logamnya disalin ke `metal`.
+  Dibaca lewat `Badge015::tahapan()`, `ambangTahap()`, dan `logamTahap($n)`.
+- **Bagi otomatis** (tombol di formulir) dan lencana tanpa `tiers` (jalur lama yang hanya
+  mengirim `required_value`) memakai `Badge015::tahapOtomatis()`: `ceil(syarat × n / jumlah)`
+  untuk n = 1..jumlah-1, lalu syarat itu sendiri, angka kembar dibuang. Contoh: 25 aktivitas → 7,
+  13, 19, 25. Logam bawaannya perunggu → perak → emas → zamrud → obsidian.
+- **Dikunci setelah ada kemajuan.** Begitu satu pengguna mencapai tahap atau meraih lencananya,
+  angka dan jumlah tahap tidak bisa diubah (nomor tahap di `badge_milestones` akan menunjuk
+  ambang lain). Warna logamnya masih boleh diganti.
+- **Tahap terakhir = lencana penuh**, tetap dicatat di `badge_user` dan dirayakan dengan modal
+  serta lonceng. Tahap sebelumnya dicatat di `badge_milestones`.
+- **Poin:** 5 poin per tahap (`BadgeMilestone015::POIN_TAHAP`), ditulis ke `point_logs` dengan
+  alasan `Tahap lencana #<id> ke-<n>`. Papan peringkat PBI-20 ikut menghitungnya.
+- **Lencana jenis `poin`** mencatat tahap tanpa poin, supaya tidak mengisi dirinya sendiri.
+- **Tidak dibayar ulang:** kunci unik `(user_id, badge_id, tahap)` plus cek alasan di
+  `point_logs`. Runtutan yang turun tidak mencabut tahap. Lencana yang sudah diraih tidak
+  mendapat tahap mundur.
+- **Rantai poin:** setelah poin tahap dibayar, `periksa()` menghitung ulang capaian sekali, jadi
+  lencana jenis poin bisa terbuka pada pemeriksaan yang sama.
+- **Perayaan:** di galeri, tahap yang belum dirayakan (`celebrated_at` null) dianimasikan sekali:
+  jalur terisi dari posisi lama, titik tahap menyala, chip "+N poin" naik lalu memudar, dan
+  ringkasan `role="status"` dibacakan pembaca layar. Semua gerak hanya di dalam
+  `prefers-reduced-motion: no-preference`.
+
+```php
+Schema::create('badge_milestones', function (Blueprint $table) {
+    $table->id();
+    $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+    $table->foreignId('badge_id')->constrained('badges')->cascadeOnDelete();
+    $table->unsignedTinyInteger('tahap');
+    $table->integer('points')->default(0);
+    $table->timestamp('reached_at')->nullable();
+    $table->timestamp('celebrated_at')->nullable();
+    $table->timestamps();
+    $table->unique(['user_id', 'badge_id', 'tahap']);
+    $table->index(['user_id', 'celebrated_at']);
+});
+```
+
+#### Musim Berlaku
+
+Lencana boleh diberi rentang tanggal untuk event, misalnya "Desember Hijau". Kosong berarti
+**permanen**, jadi lencana lama tetap berlaku tanpa diisi ulang.
+
+- **Status musim** dihitung dari tanggal terhadap tengah malam Asia/Jakarta, tidak disimpan:
+  Permanen, Akan datang, Berjalan, Selesai (`Badge015::statusMusim()`).
+- **Hanya bisa diraih selama berjalan.** `Badge015::scopeAktif()` mensyaratkan `is_active` dan
+  musim berjalan (atau permanen), sehingga `periksa()`, `catatTahap()`, dan `lencana:periksa`
+  ikut tanpa kode terpisah. Status Tayang/Draf tetap keputusan admin yang terpisah dari musim.
+- **Capaian dihitung di dalam musim** (`capaianDalamRentang()`), supaya pengguna lama tidak
+  langsung meraih lencana event begitu musimnya dibuka:
+  - aktivitas dan emisi: `activities.activity_date` di dalam rentang;
+  - tantangan: tantangan selesai yang `end_date`-nya di dalam rentang (`challenge_user` tidak
+    mencatat kapan selesai);
+  - poin: `point_logs.created_at` di dalam rentang, batas harinya WIB;
+  - runtutan: runtutan saat ini.
+- **Selesai = dibekukan.** Sehari setelah `ends_at`, lencana tetap di tab Tayang atau Draf sesuai
+  statusnya, dengan pelat "Musim selesai". Syaratnya tidak bisa diubah lagi; tombol Ubah diganti
+  "Perpanjang musim" (`PATCH /admin/lencana/{lencana}/musim`).
+- **Galeri:** lencana yang akan datang tidak tampil, yang berjalan menyebut tenggatnya
+  ("Berakhir 31 Des, 12 hari lagi"), yang selesai hanya tampil bagi peraihnya.
+
+#### Medali Rakitan dan Bingkai Profil
+
+Lencana tidak lagi seragam. Admin merakit medali tiap lencana, lalu boleh memilih template
+**bingkai profil** untuk peraihnya: apresiasi yang ikut terlihat orang lain, bukan hanya ikon di
+galeri.
+
+- **Medali** = bentuk (`bulat`, `perisai`, `heksagon`, `bintang`) + logam per tahap (`perunggu`,
+  `perak`, `emas`, `zamrud`, `obsidian`) + ikon. Digambar dengan CSS (`clip-path` dan gradien
+  berlapis), tanpa unggahan gambar, jadi rupanya selalu seragam mutunya. Galeri memakai logam
+  tahap tertinggi yang sudah dicapai; abu-abu hanya kalau belum ada tahap.
+- **Palet logam** adalah variabel lokal modul `--g015-1/2/3/ikon` di
+  `resources/css/bingkai-avatar-015.css`, bukan token tim `--ct-*`.
+- **Template bingkai** (`badges.frame_style`): `cincin`, `daun`, `gerigi`, `orbit`, `aurora`, atau
+  kosong (tanpa bingkai). Semuanya beranimasi dengan CSS saja (kilau berputar, daun bergoyang,
+  gerigi berputar, dua bintang mengorbit, cahaya aurora) dan diam utuh kalau pengguna memilih
+  kurangi gerak. Warnanya logam tahap terakhir. Bingkai didapat saat lencana diraih penuh.
+- **Memakai bingkai:** pengguna memilih satu bingkai di galeri ("Pakai sebagai bingkai"),
+  disimpan di `badge_user.frame_active`. Satu bingkai aktif per pengguna, dijaga
+  `BingkaiAvatar015::pakai()` dalam transaksi. Kalau admin mengganti template ke "Tanpa", bingkai
+  berhenti tampil tanpa barisnya dihapus; kalau admin mengganti templatenya, semua pemakai ikut.
+- **Komponen `<x-bingkai-avatar :pengguna="$p" ukuran="kecil|sedang|besar">`** membungkus
+  avatar yang sudah ada. Tanpa bingkai aktif, isinya diteruskan apa adanya. CSS-nya dimuat
+  sendiri (`@once`), jadi bisa dipasang di halaman modul lain. Untuk banyak baris (papan
+  peringkat) pakai `BingkaiAvatar015::untukBanyak()` (satu kueri) dan kirim `:bingkai`.
+- **Pemasangan di bilah atas, profil, dan papan peringkat** menunggu persetujuan Alvin dan Rosi,
+  karena berkasnya milik mereka.
 
 #### Kasus Batas
 
+- Syarat diturunkan admin sampai beberapa tahap langsung terlampaui: tiap tahap dibayar sekali dan dirayakan sebagai satu ringkasan.
 - Syarat lencana diturunkan admin: pengguna yang sebelumnya belum memenuhi syarat langsung meraihnya pada pemeriksaan berikutnya, dan itu benar.
 - Syarat dinaikkan: lencana yang sudah diraih tidak dicabut.
 - Dua aktivitas tercatat hampir bersamaan dan keduanya memicu lencana yang sama: kunci unik pada badge_user mencegah baris ganda.
-- Lencana dinonaktifkan: hilang dari galeri publik, tetapi tetap terlihat pada pengguna yang sudah meraihnya.
+- Lencana dijadikan draf: hilang dari galeri publik, tetapi tetap terlihat pada pengguna yang sudah meraihnya.
+- Admin mengubah angka tahap setelah ada yang mencapai tahap: ditolak dengan pesan, logam tetap boleh diganti.
+- Pilihan Permanen membuang tanggal yang masih tertinggal di isian yang disembunyikan.
 
 #### Pengujian yang Wajib Ada
 
-- [ ] Menolak ketika aturan dilanggar: name wajib
-- [ ] Menolak ketika aturan dilanggar: type wajib
-- [ ] Menolak ketika aturan dilanggar: required_value wajib
-- [ ] Menolak ketika aturan dilanggar: icon wajib
-- [ ] Memastikan: lencana otomatis diberikan ketika syaratnya terpenuhi
-- [ ] Memastikan: tidak muncul baris ganda pada badge_user
-- [ ] Memastikan: lencana yang pernah diraih tidak dapat dihapus permanen
+- [x] Menolak ketika aturan dilanggar: name wajib
+- [x] Menolak ketika aturan dilanggar: type wajib
+- [x] Menolak ketika aturan dilanggar: required_value wajib
+- [x] Menolak ketika aturan dilanggar: icon wajib
+- [x] Memastikan: lencana otomatis diberikan ketika syaratnya terpenuhi
+- [x] Memastikan: tidak muncul baris ganda pada badge_user
+- [x] Memastikan: lencana yang pernah diraih tidak dapat dihapus permanen
+- [x] Memastikan: ambang tahap 25 → 7/13/19/25, 2 → 1/2, 1 → satu tahap
+- [x] Memastikan: tiap tahap dibayar 5 poin tepat sekali, termasuk saat runtutan turun
+- [x] Memastikan: lencana jenis poin dan lencana yang sudah diraih tidak memberi poin tahap
+- [x] Memastikan: galeri dan admin menampilkan tahap, perayaannya hanya sekali
+- [x] Memastikan: musim yang belum mulai atau sudah selesai tidak memberi lencana maupun tahap
+- [x] Memastikan: capaian lencana bermusim hanya menghitung yang terjadi di dalam musimnya
+- [x] Memastikan: lencana selesai dibekukan sampai musimnya diperpanjang
+- [x] Memastikan: jumlah peraih dan yang sedang menuju per lencana, tanpa id HTML kembar
+- [x] Memastikan: bentuk dan logam medali divalidasi, isian lama mendapat rupa bawaan
+- [x] Memastikan: bingkai hanya dari lencana yang diraih dan bertanda bingkai, satu yang aktif
+- [x] Memastikan: komponen bingkai tidak mengubah avatar tanpa bingkai, papan peringkat satu kueri
+- [x] Memastikan: tahap buatan admin tersimpan dengan logamnya, angka wajib naik, paling banyak 5
+- [x] Memastikan: Permanen membuang tanggal, Bermusim mewajibkan kedua tanggal
+- [x] Memastikan: template bingkai divalidasi dan dipakai komponen bingkai
+- [x] Memastikan: angka tahap dikunci setelah ada kemajuan, logam tetap boleh diganti
+
+Seluruhnya ada di `tests/Feature/ManajemenLencanaTest015.php` (69 tes), termasuk kasus batas
+syarat diturunkan/dinaikkan, lencana nonaktif, pemberian otomatis saat aktivitas dicatat dan
+saat tantangan selesai, kabar lonceng yang hanya muncul sekali, seluruh aturan tahapan, dan
+musim berlaku.
 
 **Berkas yang dibuat**
 
 | Jenis | Berkas |
 |---|---|
-| Migration | `database/migrations/2026_01_01_0000_create_badges_table_015.php` |
-| Migration | `database/migrations/2026_01_01_0000_create_badge_user_table_015.php` |
+| Migration | `database/migrations/2026_11_23_000001_create_badges_table_015.php` |
+| Migration | `database/migrations/2026_11_23_000002_create_badge_user_table_015.php` |
+| Migration | `database/migrations/2026_12_05_000001_create_badge_milestones_table_015.php` |
+| Migration | `database/migrations/2026_12_05_000002_tambah_musim_badges_table_015.php` |
 | Model | `app/Models/Badge015.php` |
 | Model | `app/Models/BadgeUser015.php` |
+| Model | `app/Models/BadgeMilestone015.php` |
+| Migration | `database/migrations/2026_12_05_000003_tambah_medali_dan_bingkai_015.php` |
+| Migration | `database/migrations/2026_12_05_000004_tahap_logam_dan_template_bingkai_015.php` |
+| Partial | `resources/views/gamifikasi/manajemen-lencana-015/_baris-tahap-015.blade.php` |
+| Partial | `resources/views/gamifikasi/manajemen-lencana-015/_deret-tahap-015.blade.php` |
+| Service | `app/Services/BingkaiAvatar015.php` |
+| Komponen | `resources/views/components/bingkai-avatar.blade.php` |
+| Partial | `resources/views/gamifikasi/manajemen-lencana-015/_medali-015.blade.php` |
+| CSS | `resources/css/bingkai-avatar-015.css` |
 | Controller | `app/Http/Controllers/ManajemenLencana015.php` |
 | Form Request | `app/Http/Requests/SimpanManajemenLencana015.php` |
 | Policy | `app/Policies/ManajemenLencanaPolicy015.php` |
-| View daftar | `resources/views/gamifikasi/manajemen-lencana-015/index.blade.php` |
+| Service | `app/Services/PemeriksaSyaratLencana015.php` |
+| Notification | `app/Notifications/LencanaTerbuka015.php` |
+| Provider | `app/Providers/GamifikasiServiceProvider015.php` |
+| Command | `app/Console/Commands/PeriksaLencana015.php` (`lencana:periksa`) |
+| View daftar (tabel) | `resources/views/gamifikasi/manajemen-lencana-015/index.blade.php` |
 | View formulir | `resources/views/gamifikasi/manajemen-lencana-015/form.blade.php` |
+| View galeri | `resources/views/gamifikasi/manajemen-lencana-015/galeri.blade.php` |
+| View pengguna | `resources/views/gamifikasi/manajemen-lencana-015/pengguna.blade.php` |
+| Partial | `resources/views/gamifikasi/manajemen-lencana-015/_sel-pengguna-015.blade.php` |
 | Seeder | `database/seeders/ManajemenLencanaSeeder015.php` |
 | Feature Test | `tests/Feature/ManajemenLencanaTest015.php` |
 
 **Kriteria selesai**
 
-- [ ] Lencana otomatis diberikan ketika syaratnya terpenuhi
-- [ ] Tidak muncul baris ganda pada badge_user
-- [ ] Lencana yang pernah diraih tidak dapat dihapus permanen
+- [x] Lencana otomatis diberikan ketika syaratnya terpenuhi
+- [x] Tidak muncul baris ganda pada badge_user
+- [x] Lencana yang pernah diraih tidak dapat dihapus permanen
 
 ---
 
@@ -239,13 +422,23 @@ perlu perhatian pada peralihan status.
 - title wajib, maksimal 120 karakter
 - start_date wajib, tidak boleh di masa lalu saat dibuat
 - end_date wajib, minimal tujuh hari setelah start_date
-- reduction_target wajib, desimal lebih besar dari 0
+- reduction_target wajib, desimal lebih besar dari 0, maksimal 100 (persen)
 - reward_points wajib, bilangan bulat 10 sampai 1000
 
 **Logika bisnis yang harus diperhatikan**
 
 - Tantangan yang sudah punya peserta tidak boleh diubah periodenya, karena kemajuan peserta dihitung dari rentang itu.
 - Status berjalan, akan datang, dan berakhir dihitung dari tanggal, bukan disimpan sebagai kolom.
+
+**Penerapan (setelah tinjauan kode)**
+
+- Menutup tantangan berpeserta mengisi kolom `closed_at`, bukan memangkas `end_date`. Riwayat
+  periodenya tetap utuh, dan penutupan juga berlaku untuk tantangan yang mulai hari ini atau
+  belum mulai. Tantangan yang ditutup terbaca "Dibatalkan" dan masuk tab Berakhir.
+- Peserta tantangan yang ditutup tidak dinilai: kemajuannya dibekukan, tanpa lulus/gagal dan
+  tanpa poin hadiah. Poin yang sudah diperoleh sebelumnya tidak ditarik.
+- Tantangan yang sudah berakhir tidak bisa diubah lagi; tombol ubah dan tutupnya disembunyikan.
+- Jumlah peserta dan kunci periode hanya menghitung peserta yang tidak mundur.
 
 #### Skema Migrasi
 
@@ -260,6 +453,17 @@ Schema::create('challenges', function (Blueprint $table) {
     $table->decimal('reduction_target', 12, 4);
     $table->integer('reward_points')->default(0);
     $table->timestamps();
+});
+
+// 2026_12_04_000001: kategori yang dihapus tidak lagi ikut menghapus tantangannya,
+// dan penutupan oleh admin dicatat di kolom tersendiri.
+Schema::table('challenges', function (Blueprint $table) {
+    $table->dropForeign(['category_id']);
+});
+Schema::table('challenges', function (Blueprint $table) {
+    $table->foreignId('category_id')->nullable()->change();
+    $table->foreign('category_id')->references('id')->on('categories')->nullOnDelete();
+    $table->timestamp('closed_at')->nullable()->after('reward_points');
 });
 ```
 
@@ -320,34 +524,40 @@ Schema::create('challenges', function (Blueprint $table) {
 
 #### Pengujian yang Wajib Ada
 
-- [ ] Menolak ketika aturan dilanggar: title wajib
-- [ ] Menolak ketika aturan dilanggar: start_date wajib
-- [ ] Menolak ketika aturan dilanggar: end_date wajib
-- [ ] Menolak ketika aturan dilanggar: reduction_target wajib
-- [ ] Menolak ketika aturan dilanggar: reward_points wajib
-- [ ] Memastikan: tantangan dengan peserta tidak dapat diubah periodenya
-- [ ] Memastikan: status berganti sendiri saat tanggal terlewat
-- [ ] Memastikan: poin hadiah tersalurkan hanya satu kali per peserta
+- [x] Menolak ketika aturan dilanggar: title wajib
+- [x] Menolak ketika aturan dilanggar: start_date wajib
+- [x] Menolak ketika aturan dilanggar: end_date wajib
+- [x] Menolak ketika aturan dilanggar: reduction_target wajib
+- [x] Menolak ketika aturan dilanggar: reward_points wajib
+- [x] Memastikan: tantangan dengan peserta tidak dapat diubah periodenya
+- [x] Memastikan: status berganti sendiri saat tanggal terlewat
+- [x] Memastikan: poin hadiah tersalurkan hanya satu kali per peserta
+
+Seluruhnya ada di `tests/Feature/ManajemenTantanganTest015.php` (30 tes), termasuk peralihan
+status tengah malam Asia/Jakarta, kategori dihapus, penutupan tantangan yang mulai hari ini atau
+akan datang, dan peserta tantangan yang ditutup tidak dinilai.
 
 **Berkas yang dibuat**
 
 | Jenis | Berkas |
 |---|---|
-| Migration | `database/migrations/2026_01_01_0000_create_challenges_table_015.php` |
+| Migration | `database/migrations/2026_11_23_000003_create_challenges_table_015.php` |
+| Migration | `database/migrations/2026_12_04_000001_ubah_kategori_dan_penutupan_challenges_table_015.php` |
 | Model | `app/Models/Challenge015.php` |
 | Controller | `app/Http/Controllers/ManajemenTantangan015.php` |
 | Form Request | `app/Http/Requests/SimpanManajemenTantangan015.php` |
 | Policy | `app/Policies/ManajemenTantanganPolicy015.php` |
 | View daftar | `resources/views/gamifikasi/manajemen-tantangan-015/index.blade.php` |
 | View formulir | `resources/views/gamifikasi/manajemen-tantangan-015/form.blade.php` |
+| View peserta | `resources/views/gamifikasi/manajemen-tantangan-015/peserta.blade.php` |
 | Seeder | `database/seeders/ManajemenTantanganSeeder015.php` |
 | Feature Test | `tests/Feature/ManajemenTantanganTest015.php` |
 
 **Kriteria selesai**
 
-- [ ] Tantangan dengan peserta tidak dapat diubah periodenya
-- [ ] Status berganti sendiri saat tanggal terlewat
-- [ ] Poin hadiah tersalurkan hanya satu kali per peserta
+- [x] Tantangan dengan peserta tidak dapat diubah periodenya
+- [x] Status berganti sendiri saat tanggal terlewat
+- [x] Poin hadiah tersalurkan hanya satu kali per peserta
 
 ---
 
@@ -362,7 +572,7 @@ emisi sebelum ikut. Perhitungan pembanding inilah yang membuatnya berat.
 
 **Tabel yang dimiliki PBI ini**
 
-- `challenge_user` — user_id, challenge_id, status, progress, joined_at
+- `challenge_user` — user_id, challenge_id, status, progress, baseline_emission, baseline_is_fallback, current_avg, joined_at
 - `point_logs` — id, user_id, points, reason, created_at
 
 **Tabel yang hanya dibaca (milik anggota lain, jangan diubah strukturnya)**
@@ -392,6 +602,20 @@ emisi sebelum ikut. Perhitungan pembanding inilah yang membuatnya berat.
 - Perhitungan ulang dijalankan lewat penjadwal harian, bukan pada setiap pemuatan halaman.
 - Poin hadiah ditulis ke point_logs dan menjadi sumber angka papan peringkat (PBI-20) milik modul Akun.
 
+**Penerapan (setelah tinjauan kode)**
+
+- Penjadwal `tantangan:hitung-kemajuan` berjalan pukul 00.30 WIB. Pesertanya diproses per
+  tantangan dalam potongan 200 baris berdasarkan `user_id`, karena `challenge_user` memakai kunci
+  gabungan dan `chunkById` butuh kolom tunggal yang unik. Sebelumnya peserta ke-201 dan seterusnya
+  terlewat.
+- Hanya aktivitas sekategori dengan tantangan yang dihitung (join `activities` ke
+  `emission_factors.category_id`).
+- Garis dasar, tanda garis dasar pengganti, dan rata-rata sekarang disimpan di `challenge_user`.
+  API progres dan kartu cukup membaca baris itu, tanpa menghitung ulang dari `activities`.
+  Nilai `null` berarti belum dihitung penjadwal, bukan nol emisi.
+- Poin hadiah yang masuk membersihkan cache papan peringkat PBI-20 (`papan_peringkat_{periode}_{urut}`),
+  supaya poin baru langsung terlihat.
+- Peserta tantangan yang ditutup admin tidak dihitung ulang (lihat PBI-14).
 #### Skema Migrasi
 
 ```php
@@ -402,6 +626,14 @@ Schema::create('challenge_user', function (Blueprint $table) {
     $table->decimal('progress', 12, 4);
     $table->timestamp('joined_at')->nullable();
     $table->timestamps();
+
+    $table->primary(['user_id', 'challenge_id']);   // pendaftaran ganda ditolak basis data
+});
+// 2026_12_04_000002: hasil hitungan penjadwal disimpan, supaya API tidak menghitung ulang.
+Schema::table('challenge_user', function (Blueprint $table) {
+    $table->decimal('baseline_emission', 12, 4)->nullable()->after('progress');
+    $table->boolean('baseline_is_fallback')->nullable()->after('baseline_emission');
+    $table->decimal('current_avg', 12, 4)->nullable()->after('baseline_is_fallback');
 });
 Schema::create('point_logs', function (Blueprint $table) {
     $table->id();
@@ -426,8 +658,9 @@ Schema::create('point_logs', function (Blueprint $table) {
 
 `GET /api/tantangan-saya/progres`
 
-Dipakai batang kemajuan pada kartu tantangan. Angkanya dihitung ulang oleh penjadwal harian,
-bukan pada setiap pemuatan halaman.
+Dipakai batang kemajuan pada kartu tantangan. Seluruh angkanya dibaca dari `challenge_user`, hasil
+hitungan penjadwal harian, bukan dihitung ulang pada setiap pemuatan halaman. `garis_dasar`,
+`garis_dasar_pengganti`, dan `rata_sekarang` bernilai `null` selama penjadwal belum menghitungnya.
 
 ```jsonc
 {
@@ -438,6 +671,7 @@ bukan pada setiap pemuatan halaman.
       "status": "berjalan",
       "progres": 62.5,
       "garis_dasar": 4.80,
+      "garis_dasar_pengganti": false,
       "rata_sekarang": 1.80,
       "sisa_hari": 3,
       "poin_hadiah": 150
@@ -456,7 +690,7 @@ bukan pada setiap pemuatan halaman.
 **Komponen antarmuka**
 
 - Kartu tantangan: judul, kategori, sisa hari, target penurunan, poin hadiah
-- Batang kemajuan dengan persentase dan angka nyata di bawahnya
+- Batang kemajuan dengan persentase dan angka nyata di bawahnya: "Sebelum ikut 4,8 kg CO2e/hari, Sekarang 1,8 kg CO2e/hari", disertai catatan bila garis dasarnya perkiraan
 - Tombol "Ikuti" berubah jadi "Sedang Diikuti" setelah ditekan
 - Penanda sisa waktu yang berubah warna saat tersisa kurang dari tiga hari
 - Modal konfirmasi saat mengundurkan diri, menjelaskan poin tidak ditarik
@@ -496,37 +730,44 @@ bukan pada setiap pemuatan halaman.
 
 #### Pengujian yang Wajib Ada
 
-- [ ] Menolak ketika aturan dilanggar: Satu pengguna hanya boleh mendaftar satu kali per tantangan
-- [ ] Menolak ketika aturan dilanggar: Pendaftaran ditolak jika tantangan sudah berakhir
-- [ ] Menolak ketika aturan dilanggar: status hanya menerima: berjalan
-- [ ] Menolak ketika aturan dilanggar: progress desimal 0 sampai 100
-- [ ] Memastikan: pendaftaran ganda ditolak lewat kunci unik di basis data
-- [ ] Memastikan: kemajuan terhitung benar untuk kasus uji penurunan 20 persen
-- [ ] Memastikan: poin hadiah muncul di point_logs tepat satu kali
-- [ ] Memastikan: papan peringkat membaca angka ini tanpa perubahan apa pun di modul Akun
+- [x] Menolak ketika aturan dilanggar: Satu pengguna hanya boleh mendaftar satu kali per tantangan
+- [x] Menolak ketika aturan dilanggar: Pendaftaran ditolak jika tantangan sudah berakhir
+- [x] Menolak ketika aturan dilanggar: status hanya menerima: berjalan
+- [x] Menolak ketika aturan dilanggar: progress desimal 0 sampai 100
+- [x] Memastikan: pendaftaran ganda ditolak lewat kunci unik di basis data
+- [x] Memastikan: kemajuan terhitung benar untuk kasus uji penurunan 20 persen
+- [x] Memastikan: poin hadiah muncul di point_logs tepat satu kali
+- [x] Memastikan: papan peringkat membaca angka ini tanpa perubahan apa pun di modul Akun
+
+Seluruhnya ada di `tests/Feature/KeikutsertaanTantanganTest015.php` (32 tes), termasuk penjadwal
+dengan lebih dari 200 peserta, filter kategori, garis dasar pengganti, mendaftar ulang setelah
+mundur, dan API yang membaca angka tersimpan tanpa menghitung ulang.
 
 **Berkas yang dibuat**
 
 | Jenis | Berkas |
 |---|---|
-| Migration | `database/migrations/2026_01_01_0000_create_challenge_user_table_015.php` |
-| Migration | `database/migrations/2026_01_01_0000_create_point_logs_table_015.php` |
+| Migration | `database/migrations/2026_11_23_000004_create_challenge_user_table_015.php` |
+| Migration | `database/migrations/2026_11_23_000005_create_point_logs_table_015.php` |
+| Migration | `database/migrations/2026_12_04_000002_tambah_garis_dasar_challenge_user_table_015.php` |
 | Model | `app/Models/ChallengeUser015.php` |
 | Model | `app/Models/PointLog015.php` |
 | Controller | `app/Http/Controllers/KeikutsertaanTantangan015.php` |
 | Form Request | `app/Http/Requests/SimpanKeikutsertaanTantangan015.php` |
 | Policy | `app/Policies/KeikutsertaanTantanganPolicy015.php` |
-| View daftar | `resources/views/gamifikasi/keikutsertaan-tantangan-015/index.blade.php` |
-| View formulir | `resources/views/gamifikasi/keikutsertaan-tantangan-015/form.blade.php` |
+| Service | `app/Services/PenghitungKemajuanTantangan015.php` |
+| Command | `app/Console/Commands/HitungKemajuanTantangan015.php` (`tantangan:hitung-kemajuan`) |
+| View tantangan saya | `resources/views/gamifikasi/keikutsertaan-tantangan-015/index.blade.php` |
+| View cari tantangan | `resources/views/gamifikasi/keikutsertaan-tantangan-015/daftar.blade.php` |
 | Seeder | `database/seeders/KeikutsertaanTantanganSeeder015.php` |
 | Feature Test | `tests/Feature/KeikutsertaanTantanganTest015.php` |
 
 **Kriteria selesai**
 
-- [ ] Pendaftaran ganda ditolak lewat kunci unik di basis data
-- [ ] Kemajuan terhitung benar untuk kasus uji penurunan 20 persen
-- [ ] Poin hadiah muncul di point_logs tepat satu kali
-- [ ] Papan peringkat membaca angka ini tanpa perubahan apa pun di modul Akun
+- [x] Pendaftaran ganda ditolak lewat kunci unik di basis data
+- [x] Kemajuan terhitung benar untuk kasus uji penurunan 20 persen
+- [x] Poin hadiah muncul di point_logs tepat satu kali
+- [x] Papan peringkat membaca angka ini tanpa perubahan apa pun di modul Akun
 
 ---
 
@@ -839,20 +1080,41 @@ Seluruh teks berbahasa Indonesia, tanpa campuran.
 - Seluruh pemberian poin lewat satu kelas Service, jangan menulis ke point_logs dari banyak
   tempat.
 
+### Riwayat penggabungan dan tinjauan kode
+
+| PR | Isi | Status |
+|---|---|---|
+| #11, #25 | PBI-13, PBI-14, PBI-15 versi pertama | Digabung ke `main` |
+| #28 | 5 commit perbaikan hasil tinjauan: `3db7c4a`, `9a9aa91`, `fc0f139`, `886c7c6`, `12d1fe3` | Digabung ke `main` |
+
+**Tes browser:** `tests/Browser/GamifikasiTest015.php`, 16 tes Dusk (alur utama ketiga PBI,
+medali rakitan dengan pratinjau langsung, memakai lalu melepas bingkai,
+animasi tahap lencana yang muncul sekali, pratinjau tahap admin, lencana bermusim di tabel admin,
+perpanjang musim yang selesai lalu tab Draf dibuka dengan tombol panah, responsif tiga lebar, dan papan ketik). Jalankan dengan `npm run build` lalu
+`php artisan dusk tests/Browser/GamifikasiTest015.php`. Path-nya wajib ditulis: suite Dusk hanya
+mengambil berkas berakhiran `Test.php`, sedangkan berkas ini berakhiran `015`, jadi
+`php artisan dusk` tanpa path melewatinya.
+
+**Masih terbuka:** jenis lencana `penurunan_emisi`, menunggu definisi dari PM.
+
+**Setelah menarik `main`:** jalankan `php artisan migrate`, karena ada dua migrasi perbaikan
+(`2026_12_04_000001` dan `2026_12_04_000002`) dan tiga migrasi lencana
+(`2026_12_05_000001` tahapan, `2026_12_05_000002` musim, `2026_12_05_000003` medali dan bingkai).
+
 ---
 
 ## 7. Sebelum Mengajukan Permintaan Gabung
 
-- [ ] Seluruh kriteria selesai pada setiap PBI sudah tercentang
+- [x] Seluruh kriteria selesai pada setiap PBI sudah tercentang
 - [ ] Keempat keadaan layar sudah dibuat untuk setiap halaman: kosong, memuat, galat, dan berhasil
-- [ ] Sudah dicoba pada lebar 1440px, 768px, dan 375px
-- [ ] Seluruh alur dapat diselesaikan hanya dengan papan ketik
+- [x] Sudah dicoba pada lebar 1440px, 768px, dan 375px (tes Dusk `test_tampilan_responsif_di_tiga_lebar`)
+- [x] Seluruh alur dapat diselesaikan hanya dengan papan ketik (tes Dusk modal mundur dan tab admin)
 - [ ] Seluruh teks antarmuka berbahasa Indonesia dan tanpa istilah teknis
-- [ ] Nama berkas sudah berakhiran `015` dan nama kelas di dalamnya cocok
-- [ ] Setiap model sudah menyebut `protected $table`
-- [ ] Migration dapat dijalankan dari nol tanpa galat (`migrate:fresh --seed`)
-- [ ] Tidak ada perubahan pada tabel milik anggota lain
-- [ ] Feature test untuk setiap PBI sudah lulus
+- [x] Nama berkas sudah berakhiran `015` dan nama kelas di dalamnya cocok
+- [x] Setiap model sudah menyebut `protected $table`
+- [x] Migration dapat dijalankan dari nol tanpa galat (`migrate:fresh --seed`)
+- [x] Tidak ada perubahan pada tabel milik anggota lain
+- [x] Feature test untuk setiap PBI sudah lulus (90 tes)
 - [ ] Sudah diuji Renaya selaku Quality Assurance
-- [ ] Sudah ditinjau Alvin selaku pemegang cabang utama
+- [x] Sudah ditinjau Alvin selaku pemegang cabang utama (PR #25 dan #28)
 

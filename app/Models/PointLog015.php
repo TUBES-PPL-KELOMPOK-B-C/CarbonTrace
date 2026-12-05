@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Cache;
 
 // PBI-15 Keikutsertaan Tantangan (KF-16) - Modul Gamifikasi (Man-015).
 //
@@ -55,5 +56,31 @@ class PointLog015 extends Model
     public function scopeHadiahTantangan(Builder $kueri, int $tantanganId): Builder
     {
         return $kueri->where('reason', self::alasanHadiah($tantanganId));
+    }
+
+    // Alasan poin tahap lencana (PBI-13): "Tahap lencana #<id> ke-<n>". Polanya tetap, supaya
+    // pembayaran ganda bisa dicegah dengan memeriksa baris yang sama.
+    public static function alasanTahap(int $lencanaId, int $tahap): string
+    {
+        return 'Tahap lencana #'.$lencanaId.' ke-'.$tahap;
+    }
+
+    // Nilai yang diterima papan peringkat PBI-20 (SimpanPapanPeringkatKomunitas314). Kunci
+    // cache-nya "papan_peringkat_{periode}_{urut}" ditulis PapanPeringkatKomunitas314; kalau
+    // salah satu di sana berubah, daftar ini ikut disesuaikan.
+    public const PERIODE_PERINGKAT = ['minggu', 'bulan', 'semua'];
+
+    public const URUT_PERINGKAT = ['poin', 'streak', 'penurunan'];
+
+    // Papan peringkat menyimpan hasilnya 5 menit. Setiap kali poin masuk — hadiah tantangan
+    // (PBI-15) maupun tahap lencana (PBI-13) — seluruh variasinya dibersihkan supaya poin baru
+    // langsung terlihat.
+    public static function lupakanPapanPeringkat(): void
+    {
+        foreach (self::PERIODE_PERINGKAT as $periode) {
+            foreach (self::URUT_PERINGKAT as $urut) {
+                Cache::forget("papan_peringkat_{$periode}_{$urut}");
+            }
+        }
     }
 }

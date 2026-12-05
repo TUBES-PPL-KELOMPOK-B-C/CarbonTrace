@@ -498,4 +498,20 @@ class ManajemenTantanganTest015 extends TestCase
             $this->assertStringContainsString($kelas, $html);
         }
     }
+
+    // Formulir tambah dan formulir ubah tiap tantangan dirender di halaman yang sama. Kalau isiannya
+    // memakai id yang sama, label "Judul tantangan" di panel ubah menunjuk ke isian panel tambah,
+    // dan pembaca layar membacakan kolom yang salah (README, aturan aksesibilitas 1).
+    public function test_halaman_kelola_tantangan_tidak_punya_id_kembar(): void
+    {
+        $this->tantangan(['title' => 'Sedang Berjalan']);
+        $this->tantangan(['title' => 'Akan Datang', 'start_date' => '2026-12-01', 'end_date' => '2026-12-15']);
+
+        $html = $this->actingAs($this->admin)->get(route('tantangan.index'))->assertOk()->getContent();
+
+        preg_match_all('/\sid="([^"]+)"/', $html, $cocok);
+        $kembar = array_keys(array_filter(array_count_values($cocok[1]), fn ($jumlah) => $jumlah > 1));
+
+        $this->assertSame([], $kembar, 'id kembar: '.implode(', ', $kembar));
+    }
 }

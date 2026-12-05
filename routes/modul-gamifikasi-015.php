@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth')->group(function () {
     // PBI-13 (KF-14): galeri lencana, terbuka untuk semua pengguna yang sudah masuk.
     Route::get('/lencana', [ManajemenLencana015::class, 'galeri'])->name('lencana.galeri');
+    Route::post('/lencana/{lencana}/bingkai', [ManajemenLencana015::class, 'pakaiBingkai'])->name('lencana.bingkai.pakai');
+    Route::delete('/lencana/bingkai', [ManajemenLencana015::class, 'lepasBingkai'])->name('lencana.bingkai.lepas');
 
     // PBI-15 (KF-16): keikutsertaan tantangan, untuk semua pengguna yang sudah masuk.
     Route::get('/tantangan', [KeikutsertaanTantangan015::class, 'daftar'])->name('ikut.daftar');
@@ -32,6 +34,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/lencana', [ManajemenLencana015::class, 'store'])->name('lencana.store');
         Route::put('/lencana/{lencana}', [ManajemenLencana015::class, 'update'])->name('lencana.update');
         Route::patch('/lencana/{lencana}/status', [ManajemenLencana015::class, 'status'])->name('lencana.status');
+        Route::patch('/lencana/{lencana}/musim', [ManajemenLencana015::class, 'perpanjang'])->name('lencana.perpanjang');
+        Route::get('/lencana/{lencana}/pengguna', [ManajemenLencana015::class, 'pengguna'])->name('lencana.pengguna');
         Route::delete('/lencana/{lencana}', [ManajemenLencana015::class, 'destroy'])->name('lencana.destroy');
 
         // PBI-14 (KF-15): pengelolaan tantangan berjangka, khusus administrator.
