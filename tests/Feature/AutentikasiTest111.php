@@ -74,9 +74,13 @@ class AutentikasiTest111 extends TestCase
         $pengguna = User::factory()->create(['password' => 'rahasia123']);
 
         $this->post(route('auth.proses'), ['email' => $pengguna->email, 'password' => 'rahasia123'])
-            ->assertRedirect(route('dashboard.index'));
+            ->assertRedirect(route('dashboard.index'))
+            ->assertSessionHas('sukses', "Halo, selamat datang, {$pengguna->name}!");
 
         $this->assertAuthenticatedAs($pengguna);
+        // Sapaan hanya tampil sebagai notifikasi singkat, tidak ikut tercatat di lonceng.
+        $this->assertSame(0, $pengguna->notifications()->count());
+        $this->get(route('dashboard.index'))->assertSee("Halo, selamat datang, {$pengguna->name}!");
     }
 
     public function test_sandi_salah_memberi_satu_pesan_umum(): void
