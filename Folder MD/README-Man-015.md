@@ -934,6 +934,9 @@ Seluruh teks berbahasa Indonesia, tanpa campuran.
 | #11, #25 | PBI-13, PBI-14, PBI-15 versi pertama | Digabung ke `main` |
 | #28 | 5 commit perbaikan hasil tinjauan: `3db7c4a`, `9a9aa91`, `fc0f139`, `886c7c6`, `12d1fe3` | Digabung ke `main` |
 
+**Tes browser:** `tests/Browser/GamifikasiTest015.php`, 10 tes Dusk (alur utama ketiga PBI,
+responsif tiga lebar, dan papan ketik). Jalankan dengan `npm run build` lalu `php artisan dusk`.
+
 **Masih terbuka:** jenis lencana `penurunan_emisi`, menunggu definisi dari PM.
 
 **Setelah menarik `main`:** jalankan `php artisan migrate`, karena ada dua migrasi perbaikan
@@ -945,8 +948,8 @@ Seluruh teks berbahasa Indonesia, tanpa campuran.
 
 - [x] Seluruh kriteria selesai pada setiap PBI sudah tercentang
 - [ ] Keempat keadaan layar sudah dibuat untuk setiap halaman: kosong, memuat, galat, dan berhasil
-- [ ] Sudah dicoba pada lebar 1440px, 768px, dan 375px
-- [ ] Seluruh alur dapat diselesaikan hanya dengan papan ketik
+- [x] Sudah dicoba pada lebar 1440px, 768px, dan 375px (tes Dusk `test_tampilan_responsif_di_tiga_lebar`)
+- [x] Seluruh alur dapat diselesaikan hanya dengan papan ketik (tes Dusk modal mundur dan tab admin)
 - [ ] Seluruh teks antarmuka berbahasa Indonesia dan tanpa istilah teknis
 - [x] Nama berkas sudah berakhiran `015` dan nama kelas di dalamnya cocok
 - [x] Setiap model sudah menyebut `protected $table`
