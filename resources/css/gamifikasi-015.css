@@ -1,0 +1,347 @@
+/* Modul Gamifikasi (Man-015) — PBI-13 Manajemen Lencana.
+   Token --ct-* berasal dari app.css; berkas ini hanya menambah komponen lencana. */
+
+/* Kisi kartu lencana: enam kolom di 1440px, empat di 768px, tiga di 375px. */
+.ct-lencana-kisi {
+    display: grid;
+    gap: var(--ct-s4);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (min-width: 768px) {
+    .ct-lencana-kisi { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1280px) {
+    .ct-lencana-kisi { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+/* Kisi admin memuat tombol aksi, jadi kartunya lebih lebar daripada kartu galeri. */
+.ct-lencana-kisi--admin { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+
+@media (min-width: 768px) {
+    .ct-lencana-kisi--admin { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1280px) {
+    .ct-lencana-kisi--admin { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.ct-lencana {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--ct-s2);
+    padding: var(--ct-s4) var(--ct-s3);
+    background: var(--ct-surface);
+    border: 1px solid var(--ct-border);
+    border-radius: var(--ct-r-card);
+    text-align: center;
+}
+
+.ct-lencana__cakram {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ct-primary) 16%, transparent);
+    color: var(--ct-primary);
+    position: relative;
+}
+
+.ct-lencana__cakram svg { width: 32px; height: 32px; }
+
+.ct-lencana__nama {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--ct-text);
+    margin: 0;
+}
+
+.ct-lencana__syarat,
+.ct-lencana__tanggal {
+    font-size: 12px;
+    color: var(--ct-text-muted);
+    margin: 0;
+}
+
+/* Keadaan terkunci: abu-abu DAN disebut dalam teks, supaya tidak hanya bergantung warna. */
+.ct-lencana--terkunci { background: var(--ct-bg-alt); }
+
+.ct-lencana--terkunci .ct-lencana__cakram {
+    background: color-mix(in srgb, var(--ct-text-muted) 18%, transparent);
+    color: var(--ct-text-muted);
+    filter: grayscale(1);
+}
+
+.ct-lencana__gembok {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--ct-surface);
+    border: 1px solid var(--ct-border);
+    color: var(--ct-text-muted);
+}
+
+.ct-lencana__gembok svg { width: 12px; height: 12px; }
+
+/* Keadaan nonaktif, hanya terlihat di kisi admin. */
+.ct-lencana--nonaktif { opacity: 0.6; }
+
+.ct-kemajuan {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ct-text-muted) 22%, transparent);
+    overflow: hidden;
+}
+
+.ct-kemajuan__batang {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--ct-primary);
+}
+
+.ct-lencana__aksi {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--ct-s2);
+    margin-top: var(--ct-s2);
+}
+
+/* Perayaan lencana baru. Dimatikan sepenuhnya kalau pengguna memilih kurangi gerak. */
+.ct-konfeti {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 60;
+}
+
+.ct-konfeti span {
+    position: absolute;
+    top: -12px;
+    width: 8px;
+    height: 14px;
+    border-radius: 2px;
+    animation: ct-konfeti-turun 2.4s linear forwards;
+}
+
+@keyframes ct-konfeti-turun {
+    to { transform: translateY(105vh) rotate(540deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ct-konfeti { display: none; }
+    .ct-konfeti span { animation: none; }
+}
+
+/* ==========================================================================
+   PBI-14 Manajemen Tantangan (/admin/tantangan)
+   ========================================================================== */
+
+/* Satu sel "Tantangan" memuat judul, kategori, dan pelat status supaya tabel tetap
+   tujuh kolom di layar 1440px tanpa kolom yang hampir kosong. */
+.ct-tantangan__judul {
+    display: block;
+    font-weight: 600;
+    color: var(--ct-text);
+}
+
+.ct-tantangan__kategori {
+    display: block;
+    font-size: 13px;
+    color: var(--ct-text-muted);
+}
+
+.ct-tantangan__pelat { margin-top: var(--ct-s2); }
+
+.ct-tantangan__peserta {
+    color: var(--ct-primary);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.ct-tantangan__peserta:hover { text-decoration: underline; }
+
+.ct-tantangan__aksi {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ct-s2);
+}
+
+.ct-tantangan__periode {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--ct-s3);
+}
+
+/* Garis waktu: posisi hari ini di dalam periode. Didampingi teks "Hari ke-4 dari 14",
+   karena batang warna saja tidak terbaca pembaca layar maupun mata yang buta warna. */
+.ct-garis-waktu {
+    display: block;
+    width: 120px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--ct-border);
+    overflow: hidden;
+}
+
+.ct-garis-waktu__isi {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--ct-primary), var(--ct-accent));
+}
+
+.ct-garis-waktu__teks {
+    display: block;
+    margin-top: var(--ct-s1);
+    font-size: 13px;
+    color: var(--ct-text-muted);
+    white-space: nowrap;
+}
+
+/* Kotak peringatan di formulir, mis. periode tantangan berpeserta yang dikunci. */
+.ct-catatan {
+    margin: 0 0 var(--ct-s4);
+    padding: var(--ct-s3) var(--ct-s4);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-left-width: 3px;
+    border-radius: var(--ct-r-ctrl);
+    background: rgba(56, 189, 248, 0.08);
+    color: var(--ct-text);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* 768px: garis waktu disembunyikan, tabel tinggal enam kolom. */
+@media (max-width: 768px) {
+    .ct-tabel-tantangan .ct-kolom-garis-waktu,
+    .ct-tabel-tantangan th:nth-child(3) {
+        display: none;
+    }
+}
+
+/* 375px: satu baris tabel menjadi satu kartu, label kolomnya ikut tercetak di tiap sel. */
+@media (max-width: 480px) {
+    .ct-tabel-tantangan thead { display: none; }
+
+    .ct-tabel-tantangan,
+    .ct-tabel-tantangan tbody,
+    .ct-tabel-tantangan tr,
+    .ct-tabel-tantangan td {
+        display: block;
+        width: 100%;
+    }
+
+    .ct-tabel-tantangan tr {
+        margin-bottom: var(--ct-s4);
+        border: 1px solid var(--ct-border);
+        border-radius: var(--ct-r-card);
+        background: var(--ct-surface);
+        padding: var(--ct-s2) 0;
+    }
+
+    .ct-tabel-tantangan td {
+        border-bottom: none;
+        padding: var(--ct-s2) var(--ct-s4);
+        text-align: left;
+    }
+
+    .ct-tabel-tantangan td.angka { text-align: left; }
+
+    .ct-tabel-tantangan td[data-kolom]:not([data-kolom="Tantangan"]):not([data-kolom="Aksi"])::before {
+        content: attr(data-kolom) ": ";
+        color: var(--ct-text-muted);
+        font-size: 13px;
+    }
+
+    .ct-tantangan__periode { grid-template-columns: 1fr; }
+}
+
+/* ==========================================================================
+   PBI-15 Keikutsertaan Tantangan (/tantangan dan /tantangan-saya)
+   ========================================================================== */
+
+/* Kisi kartu: tiga kolom di 1440px, dua di 768px, satu di 375px. */
+.ct-tantangan-kisi {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--ct-s4);
+}
+
+.ct-tantangan-kartu {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.ct-tantangan-rincian {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ct-s2) var(--ct-s4);
+    margin: var(--ct-s4) 0 0;
+}
+
+.ct-tantangan-rincian dt {
+    font-size: 12px;
+    color: var(--ct-text-muted);
+}
+
+.ct-tantangan-rincian dd {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ct-text);
+}
+
+.ct-kemajuan__teks {
+    margin: var(--ct-s2) 0 0;
+    font-size: 13px;
+    color: var(--ct-text-muted);
+}
+
+/* Sisa waktu: tulisannya yang berubah, warnanya hanya penegas — bukan satu-satunya penanda. */
+.ct-sisa-waktu {
+    margin: var(--ct-s3) 0 0;
+    font-size: 13px;
+    color: var(--ct-text-muted);
+}
+
+.ct-sisa-waktu--mendesak {
+    color: var(--ct-warning);
+    font-weight: 600;
+}
+
+/* Tombol aksi didorong ke dasar kartu supaya seluruh kartu dalam satu baris rata bawahnya. */
+.ct-tantangan-kartu__aksi {
+    margin-top: auto;
+    padding-top: var(--ct-s4);
+    display: flex;
+    gap: var(--ct-s2);
+}
+
+@media (max-width: 1024px) {
+    .ct-tantangan-kisi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 560px) {
+    .ct-tantangan-kisi { grid-template-columns: minmax(0, 1fr); }
+
+    /* 375px: tombol ikuti melebar penuh (README bagian Perilaku responsif). */
+    .ct-tantangan-kartu__aksi,
+    .ct-tantangan-kartu__aksi form,
+    .ct-tombol-penuh { width: 100%; }
+}

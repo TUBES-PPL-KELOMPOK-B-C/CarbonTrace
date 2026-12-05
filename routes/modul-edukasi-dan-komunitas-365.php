@@ -21,6 +21,7 @@ Route::middleware(['auth', 'admin'])
             ->name('store');
 
         // Menampilkan form edit artikel
+        // Parameter {article} disesuaikan dengan argumen controller ($article).
         Route::get('/{article}/edit', [ManajemenArtikelEdukasi365::class, 'edit'])
             ->name('edit');
 

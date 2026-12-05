@@ -195,12 +195,12 @@ Dipakai kartu target di halaman target dan kartu sisa kuota di dashboard.
 
 #### Pengujian yang Wajib Ada
 
-- [ ] Menolak ketika aturan dilanggar: period_start dan period_end wajib
-- [ ] Menolak ketika aturan dilanggar: periode tidak boleh tumpang tindih dengan target lain milik pengguna sama
-- [ ] Menolak ketika aturan dilanggar: emission_limit wajib
-- [ ] Memastikan: dua target dengan periode bertabrakan ditolak
-- [ ] Memastikan: sisa kuota berubah tepat setelah satu aktivitas dicatat
-- [ ] Memastikan: target kedaluwarsa pindah ke bagian riwayat secara otomatis
+- [x] Menolak ketika aturan dilanggar: period_start dan period_end wajib
+- [x] Menolak ketika aturan dilanggar: periode tidak boleh tumpang tindih dengan target lain milik pengguna sama
+- [x] Menolak ketika aturan dilanggar: emission_limit wajib
+- [x] Memastikan: dua target dengan periode bertabrakan ditolak
+- [x] Memastikan: sisa kuota berubah tepat setelah satu aktivitas dicatat
+- [x] Memastikan: target kedaluwarsa pindah ke bagian riwayat secara otomatis
 
 **Berkas yang dibuat**
 
@@ -218,9 +218,9 @@ Dipakai kartu target di halaman target dan kartu sisa kuota di dashboard.
 
 **Kriteria selesai**
 
-- [ ] Dua target dengan periode bertabrakan ditolak
-- [ ] Sisa kuota berubah tepat setelah satu aktivitas dicatat
-- [ ] Target kedaluwarsa pindah ke bagian riwayat secara otomatis
+- [x] Dua target dengan periode bertabrakan ditolak
+- [x] Sisa kuota berubah tepat setelah satu aktivitas dicatat
+- [x] Target kedaluwarsa pindah ke bagian riwayat secara otomatis
 
 ---
 
@@ -330,12 +330,12 @@ Schema::create('reminders', function (Blueprint $table) {
 
 #### Pengujian yang Wajib Ada
 
-- [ ] Menolak ketika aturan dilanggar: remind_time wajib
-- [ ] Menolak ketika aturan dilanggar: maksimal tiga pengingat aktif per pengguna
-- [ ] Menolak ketika aturan dilanggar: tidak boleh ada dua pengingat pada jam yang sama untuk satu pengguna
-- [ ] Memastikan: pengingat terkirim pada jam yang ditetapkan
-- [ ] Memastikan: pengguna yang sudah mencatat hari itu tidak menerima pengingat
-- [ ] Memastikan: pengingat keempat ditolak dengan pesan jelas
+- [x] Menolak ketika aturan dilanggar: remind_time wajib
+- [x] Menolak ketika aturan dilanggar: maksimal tiga pengingat aktif per pengguna
+- [x] Menolak ketika aturan dilanggar: tidak boleh ada dua pengingat pada jam yang sama untuk satu pengguna
+- [x] Memastikan: pengingat terkirim pada jam yang ditetapkan
+- [x] Memastikan: pengguna yang sudah mencatat hari itu tidak menerima pengingat
+- [x] Memastikan: pengingat keempat ditolak dengan pesan jelas
 
 **Berkas yang dibuat**
 
@@ -353,9 +353,9 @@ Schema::create('reminders', function (Blueprint $table) {
 
 **Kriteria selesai**
 
-- [ ] Pengingat terkirim pada jam yang ditetapkan
-- [ ] Pengguna yang sudah mencatat hari itu tidak menerima pengingat
-- [ ] Pengingat keempat ditolak dengan pesan jelas
+- [x] Pengingat terkirim pada jam yang ditetapkan
+- [x] Pengguna yang sudah mencatat hari itu tidak menerima pengingat
+- [x] Pengingat keempat ditolak dengan pesan jelas
 
 ---
 
@@ -502,14 +502,14 @@ saved_reports.
 
 #### Pengujian yang Wajib Ada
 
-- [ ] Menolak ketika aturan dilanggar: title wajib
-- [ ] Menolak ketika aturan dilanggar: period_start dan period_end wajib
-- [ ] Menolak ketika aturan dilanggar: period_end tidak boleh melewati hari ini
-- [ ] Menolak ketika aturan dilanggar: category_scope opsional
-- [ ] Memastikan: pDF terunduh berisi tabel ringkasan dan grafik yang terlihat
-- [ ] Memastikan: laporan dengan rentang satu tahun selesai tanpa kehabisan waktu
-- [ ] Memastikan: mengoreksi satu aktivitas membuat angka laporan ikut berubah
-- [ ] Memastikan: laporan milik pengguna lain tidak dapat diunduh lewat URL langsung
+- [x] Menolak ketika aturan dilanggar: title wajib
+- [x] Menolak ketika aturan dilanggar: period_start dan period_end wajib
+- [x] Menolak ketika aturan dilanggar: period_end tidak boleh melewati hari ini
+- [x] Menolak ketika aturan dilanggar: category_scope opsional
+- [x] Memastikan: pDF terunduh berisi tabel ringkasan dan grafik yang terlihat
+- [x] Memastikan: laporan dengan rentang satu tahun selesai tanpa kehabisan waktu
+- [x] Memastikan: mengoreksi satu aktivitas membuat angka laporan ikut berubah
+- [x] Memastikan: laporan milik pengguna lain tidak dapat diunduh lewat URL langsung
 
 **Berkas yang dibuat**
 
@@ -527,10 +527,10 @@ saved_reports.
 
 **Kriteria selesai**
 
-- [ ] PDF terunduh berisi tabel ringkasan dan grafik yang terlihat
-- [ ] Laporan dengan rentang satu tahun selesai tanpa kehabisan waktu
-- [ ] Mengoreksi satu aktivitas membuat angka laporan ikut berubah
-- [ ] Laporan milik pengguna lain tidak dapat diunduh lewat URL langsung
+- [x] PDF terunduh berisi tabel ringkasan dan grafik yang terlihat
+- [x] Laporan dengan rentang satu tahun selesai tanpa kehabisan waktu
+- [x] Mengoreksi satu aktivitas membuat angka laporan ikut berubah
+- [x] Laporan milik pengguna lain tidak dapat diunduh lewat URL langsung
 
 ---
 
@@ -847,16 +847,16 @@ Seluruh teks berbahasa Indonesia, tanpa campuran.
 
 ## 7. Sebelum Mengajukan Permintaan Gabung
 
-- [ ] Seluruh kriteria selesai pada setiap PBI sudah tercentang
-- [ ] Keempat keadaan layar sudah dibuat untuk setiap halaman: kosong, memuat, galat, dan berhasil
-- [ ] Sudah dicoba pada lebar 1440px, 768px, dan 375px
-- [ ] Seluruh alur dapat diselesaikan hanya dengan papan ketik
-- [ ] Seluruh teks antarmuka berbahasa Indonesia dan tanpa istilah teknis
-- [ ] Nama berkas sudah berakhiran `022` dan nama kelas di dalamnya cocok
-- [ ] Setiap model sudah menyebut `protected $table`
-- [ ] Migration dapat dijalankan dari nol tanpa galat (`migrate:fresh --seed`)
-- [ ] Tidak ada perubahan pada tabel milik anggota lain
-- [ ] Feature test untuk setiap PBI sudah lulus
+- [x] Seluruh kriteria selesai pada setiap PBI sudah tercentang
+- [x] Keempat keadaan layar sudah dibuat untuk setiap halaman: kosong, memuat, galat, dan berhasil
+- [x] Sudah dicoba pada lebar 1440px, 768px, dan 375px
+- [x] Seluruh alur dapat diselesaikan hanya dengan papan ketik
+- [x] Seluruh teks antarmuka berbahasa Indonesia dan tanpa istilah teknis
+- [x] Nama berkas sudah berakhiran `022` dan nama kelas di dalamnya cocok
+- [x] Setiap model sudah menyebut `protected $table`
+- [x] Migration dapat dijalankan dari nol tanpa galat (`migrate:fresh --seed`)
+- [x] Tidak ada perubahan pada tabel milik anggota lain
+- [x] Feature test untuk setiap PBI sudah lulus
 - [ ] Sudah diuji Renaya selaku Quality Assurance
 - [ ] Sudah ditinjau Alvin selaku pemegang cabang utama
 

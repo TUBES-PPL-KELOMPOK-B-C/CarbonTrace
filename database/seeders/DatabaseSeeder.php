@@ -2,24 +2,34 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
      * Seed the application's database.
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $this->call([
+            RoleSeeder314::class,
+            ManajemenProfilPenggunaSeeder314::class,
+            PengaturanKonsumsiRumahTanggaSeeder314::class,
+            PapanPeringkatKomunitasSeeder314::class,
+            MasterDataEmisiStubSeeder::class,
+            AcuanKonversiSatuanSeeder154::class, // data dummy PBI-09
+            PencatatanAktivitasEmisiHarianSeeder221::class,
+            TemplateAktivitasRutinSeeder221::class,
+            ManajemenBankPertanyaanKuisSeeder221::class,
+            // Modul Target dan Pengingat (Alvin-022)
+            ManajemenTargetEmisiBulananSeeder022::class,
+            PengingatPencatatanHarianSeeder022::class,
+            // Modul Gamifikasi (Man-015)
+            ManajemenLencanaSeeder015::class,
+            ManajemenTantanganSeeder015::class,
+            KeikutsertaanTantanganSeeder015::class,
+            // Modul Target dan Pengingat (Alvin-022)
+            LaporanJejakKarbonSeeder022::class,
         ]);
     }
 }
