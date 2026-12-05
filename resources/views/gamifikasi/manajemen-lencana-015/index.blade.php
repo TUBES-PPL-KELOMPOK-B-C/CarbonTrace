@@ -338,10 +338,26 @@
                 return hasil;
             }
 
+            // Jenis syarat berupa kelompok radio: nilainya diambil dari pil yang terpilih, dan kalimat
+            // satuan di bawahnya ikut diperbarui.
+            function jenisTerpilih(kelompok) {
+                var pilih = kelompok.querySelector('input[type="radio"]:checked');
+                return pilih ? pilih.value : '';
+            }
+
+            document.querySelectorAll('[data-pilihan-jenis]').forEach(function (kelompok) {
+                var teks = kelompok.querySelector('[data-satuan-jenis]');
+                kelompok.addEventListener('change', function () {
+                    var pilih = kelompok.querySelector('input[type="radio"]:checked');
+                    if (teks && pilih) { teks.textContent = 'Diukur dalam ' + pilih.dataset.satuan + '.'; }
+                });
+            });
+
             document.querySelectorAll('[data-pratinjau-tahap]').forEach(function (teks) {
-                var jenis = document.querySelector(teks.dataset.jenis);
+                var kelompok = document.querySelector(teks.dataset.jenis);
                 var syarat = document.querySelector(teks.dataset.syarat);
-                if (!jenis || !syarat) { return; }
+                if (!kelompok || !syarat) { return; }
+                var jenis = { get value() { return jenisTerpilih(kelompok); } };
 
                 function perbarui() {
                     var nilai = parseFloat(String(syarat.value).replace(',', '.'));
@@ -361,7 +377,7 @@
                     teks.textContent = kalimat;
                 }
 
-                jenis.addEventListener('change', perbarui);
+                kelompok.addEventListener('change', perbarui);
                 syarat.addEventListener('input', perbarui);
                 perbarui();
             });

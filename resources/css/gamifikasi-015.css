@@ -167,7 +167,6 @@
 
 /* Pratinjau tahap di formulir admin. */
 .ct-pratinjau-tahap {
-    margin: 0;
     padding: var(--ct-s2) var(--ct-s3);
     border-radius: var(--ct-r-ctrl);
     background: color-mix(in srgb, var(--ct-primary) 10%, transparent);
@@ -398,9 +397,121 @@
 .ct-sel-pengguna:hover .ct-sel-pengguna__angka { text-decoration: underline; }
 .ct-sel-pengguna:focus-visible { outline: 2px solid var(--ct-primary); outline-offset: 3px; border-radius: 4px; }
 
+/* Pilihan berbentuk pil dan kisi medali, pengganti <select> di formulir lencana. Radio aslinya
+   tetap ada (tersembunyi secara visual, tidak dihapus), jadi papan ketik dan pembaca layar tetap
+   bekerja: panah berpindah pilihan, fokusnya digambar di label. */
+.ct-pilihan {
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+/* Satu baris horizontal yang merenggang mengisi lebar formulir. Di layar sempit pilihannya turun
+   ke baris berikutnya, bukan terpotong atau digulir. */
+.ct-pilihan__pil,
+.ct-pilihan__ikon {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: var(--ct-s2);
+}
+
+.ct-pilihan__ikon { justify-content: space-between; gap: 4px; }
+
+.ct-pil { flex: 1 1 auto; }
+.ct-pil-ikon { flex: none; }
+
+.ct-pil,
+.ct-pil-ikon {
+    position: relative;
+    cursor: pointer;
+}
+
+.ct-pil input,
+.ct-pil-ikon input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+}
+
+.ct-pil span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+    padding: 0 10px;
+    white-space: nowrap;
+    border: 1px solid var(--ct-border);
+    border-radius: var(--ct-r-pill);
+    background: var(--ct-surface);
+    color: var(--ct-text-muted);
+    font-size: 13px;
+    font-weight: 500;
+    transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.ct-pil:hover span { color: var(--ct-text); border-color: var(--ct-text-muted); }
+
+.ct-pil input:checked + span {
+    border-color: var(--ct-primary);
+    background: color-mix(in srgb, var(--ct-primary) 16%, transparent);
+    color: var(--ct-text);
+}
+
+.ct-pil input:focus-visible + span,
+.ct-pil-ikon input:focus-visible + .ct-pil-ikon__medali {
+    outline: 2px solid var(--ct-primary);
+    outline-offset: 2px;
+}
+
+.ct-pilihan__satuan {
+    margin: var(--ct-s2) 0 0;
+    font-size: 13px;
+    color: var(--ct-text-muted);
+}
+
+.ct-pil-ikon__medali {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--ct-border);
+    border-radius: 50%;
+    background: var(--ct-surface);
+    color: var(--ct-text-muted);
+    transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.ct-pil-ikon__medali svg { width: 18px; height: 18px; }
+
+/* Modal lencana tidak boleh lebih tinggi dari layar: isinya digulir, tombol Simpan tetap
+   terjangkau. Hanya untuk modal halaman ini; komponen <x-modal> bersama tidak diubah. */
+[id^="modal-lencana-"] .ct-modal {
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ct-border) transparent;
+}
+
+.ct-pil-ikon:hover .ct-pil-ikon__medali { color: var(--ct-text); border-color: var(--ct-text-muted); }
+
+.ct-pil-ikon input:checked + .ct-pil-ikon__medali {
+    border-color: var(--ct-primary);
+    background: color-mix(in srgb, var(--ct-primary) 18%, transparent);
+    color: var(--ct-primary);
+}
+
+.ct-pilihan[aria-invalid="true"] .ct-pil span,
+.ct-pilihan[aria-invalid="true"] .ct-pil-ikon__medali { border-color: var(--ct-danger); }
+
+@media (prefers-reduced-motion: reduce) {
+    .ct-pil span, .ct-pil-ikon__medali { transition: none; }
+}
+
 /* Isian musim di formulir. */
 .ct-musim-isian {
-    margin: var(--ct-s2) 0 0;
     padding: 0;
     border: 0;
 }

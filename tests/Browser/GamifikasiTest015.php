@@ -64,9 +64,9 @@ class GamifikasiTest015 extends DuskTestCase
                 ->click('[data-buka-modal="modal-lencana-tambah"]')
                 ->waitFor('#tambah-name')
                 ->type('#tambah-name', 'Pencatat Tekun')
-                ->select('#tambah-type', 'aktivitas')
+                ->click('label[for="tambah-type-aktivitas"]')
                 ->type('#tambah-required_value', '30')
-                ->select('#tambah-icon', 'bintang')
+                ->click('label[for="tambah-icon-bintang"]')
                 ->within('#modal-lencana-tambah', fn (Browser $modal) => $modal->press('Simpan'))
                 ->waitForText('Lencana ditambahkan.')
                 ->assertSee('Pencatat Tekun');
@@ -149,10 +149,10 @@ class GamifikasiTest015 extends DuskTestCase
             $browser->loginAs($admin)->visit('/admin/lencana')
                 ->click('[data-buka-modal="modal-lencana-tambah"]')
                 ->waitFor('#tambah-required_value')
-                ->select('#tambah-type', 'aktivitas')
+                ->click('label[for="tambah-type-aktivitas"]')
                 ->type('#tambah-required_value', '25')
                 ->waitForTextIn('#modal-lencana-tambah [data-pratinjau-tahap]', 'Dibagi menjadi tahap 7, 13, 19, lalu 25 aktivitas.')
-                ->select('#tambah-type', 'poin')
+                ->click('label[for="tambah-type-poin"]')
                 ->waitForTextIn('#modal-lencana-tambah [data-pratinjau-tahap]', 'tidak memberi poin tambahan');
         });
     }
@@ -177,9 +177,9 @@ class GamifikasiTest015 extends DuskTestCase
                 ->click('[data-buka-modal="modal-lencana-tambah"]')
                 ->waitFor('#tambah-name')
                 ->type('#tambah-name', 'Desember Hijau')
-                ->select('#tambah-type', 'aktivitas')
+                ->click('label[for="tambah-type-aktivitas"]')
                 ->type('#tambah-required_value', '20')
-                ->select('#tambah-icon', 'bumi');
+                ->click('label[for="tambah-icon-bumi"]');
             $this->isiTanggal($browser, '#tambah-starts_at', $mulai->toDateString());
             $this->isiTanggal($browser, '#tambah-ends_at', $selesai->toDateString());
 

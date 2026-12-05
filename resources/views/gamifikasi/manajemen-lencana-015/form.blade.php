@@ -25,20 +25,30 @@
              :nilai="$lencana?->description" rows="2"
              placeholder="Catat aktivitas tujuh hari berturut-turut." maxlength="500" />
 
-    <div class="ct-isian-grup">
-        <label for="{{ $awalan }}type" class="ct-label">Jenis syarat <span class="text-rose-500">*</span></label>
-        <select name="type" id="{{ $awalan }}type" class="ct-isian" required
-                aria-invalid="{{ $errors->has('type') ? 'true' : 'false' }}">
+    {{-- Jenis syarat sebagai pil radio, bukan <select>: kelima pilihan langsung terlihat dan
+         daftar pilihan bawaan peramban (kotak bersudut tajam yang tidak bisa diberi gaya) tidak
+         muncul. Satuannya disebut di bawah pil yang terpilih. --}}
+    <fieldset class="ct-pilihan" id="{{ $awalan }}type" data-pilihan-jenis
+              aria-describedby="{{ $awalan }}type-satuan"
+              @error('type') aria-invalid="true" @enderror>
+        <legend class="ct-label">Jenis syarat <span class="text-rose-500">*</span></legend>
+        <div class="ct-pilihan__pil">
             @foreach ($jenis as $kunci => $satuan)
-                <option value="{{ $kunci }}" @selected(old('type', $lencana?->type) === $kunci)>
-                    {{ ucfirst($kunci) }} — diukur dalam {{ $satuan }}
-                </option>
+                <label class="ct-pil" for="{{ $awalan }}type-{{ $kunci }}">
+                    <input type="radio" name="type" value="{{ $kunci }}" id="{{ $awalan }}type-{{ $kunci }}"
+                           data-satuan="{{ $satuan }}" required
+                           @checked(old('type', $lencana?->type ?? 'poin') === $kunci)>
+                    <span>{{ ucfirst($kunci) }}</span>
+                </label>
             @endforeach
-        </select>
+        </div>
+        <p class="ct-pilihan__satuan" id="{{ $awalan }}type-satuan" data-satuan-jenis aria-live="polite">
+            Diukur dalam {{ $jenis[old('type', $lencana?->type ?? 'poin')] ?? 'poin' }}.
+        </p>
         @error('type')
             <span class="ct-galat" role="alert">{{ $message }}</span>
         @enderror
-    </div>
+    </fieldset>
 
     <x-isian label="Angka syarat" nama="required_value" :id="$awalan.'required_value'" wajib
              :nilai="$nilaiSyarat" placeholder="1000" inputmode="decimal" />
@@ -65,18 +75,26 @@
         </div>
     </fieldset>
 
-    <div class="ct-isian-grup">
-        <label for="{{ $awalan }}icon" class="ct-label">Ikon <span class="text-rose-500">*</span></label>
-        <select name="icon" id="{{ $awalan }}icon" class="ct-isian" required
-                aria-invalid="{{ $errors->has('icon') ? 'true' : 'false' }}">
+    {{-- Ikon sebagai kisi medali: admin memilih gambarnya, bukan membaca namanya. Namanya tetap
+         dibacakan pembaca layar lewat aria-label. --}}
+    <fieldset class="ct-pilihan" id="{{ $awalan }}icon" @error('icon') aria-invalid="true" @enderror>
+        <legend class="ct-label">Ikon <span class="text-rose-500">*</span></legend>
+        <div class="ct-pilihan__ikon">
             @foreach ($ikonPilihan as $ikon)
-                <option value="{{ $ikon }}" @selected(old('icon', $lencana?->icon) === $ikon)>{{ ucfirst($ikon) }}</option>
+                <label class="ct-pil-ikon" for="{{ $awalan }}icon-{{ $ikon }}" title="{{ ucfirst($ikon) }}">
+                    <input type="radio" name="icon" value="{{ $ikon }}" id="{{ $awalan }}icon-{{ $ikon }}"
+                           aria-label="{{ ucfirst($ikon) }}" required
+                           @checked(old('icon', $lencana?->icon ?? 'bintang') === $ikon)>
+                    <span class="ct-pil-ikon__medali" aria-hidden="true">
+                        @include('gamifikasi.manajemen-lencana-015._ikon-lencana-015', ['nama' => $ikon])
+                    </span>
+                </label>
             @endforeach
-        </select>
+        </div>
         @error('icon')
             <span class="ct-galat" role="alert">{{ $message }}</span>
         @enderror
-    </div>
+    </fieldset>
 
     <label class="flex items-center gap-2 text-sm" for="{{ $awalan }}is_active">
         <input type="hidden" name="is_active" value="0">
