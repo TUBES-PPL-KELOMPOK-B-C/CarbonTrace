@@ -146,6 +146,16 @@ class DashboardTest111 extends TestCase
         }
     }
 
+    public function test_logo_sidebar_membawa_ke_dashboard_dan_salam_selalu_memuat_nama(): void
+    {
+        // Spasi di depan nama tidak membuat salamnya kosong
+        $this->actingAs(User::factory()->create(['name' => '  Renaya Putri']))
+            ->get(route('dashboard.index'))
+            ->assertSee('<a href="'.route('dashboard.index').'" class="ap-merek"', false)
+            ->assertDontSee('href="'.route('beranda').'" class="ap-merek"', false)
+            ->assertSee(', Renaya</h2>', false);
+    }
+
     public function test_keempat_kartu_cocok_dengan_data_uji(): void
     {
         $this->siapkanTabel();

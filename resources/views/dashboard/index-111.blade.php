@@ -18,6 +18,9 @@
 
     ['emisi' => $emisi, 'target' => $target, 'poin' => $poin, 'terbaru' => $terbaru, 'pengumuman' => $pengumuman] = $ringkasan;
 
+    // Nama depan untuk salam; nama dengan spasi di depan tidak membuat salamnya kosong
+    $namaSapa = (string) \Illuminate\Support\Str::of($pengguna->name)->trim()->before(' ');
+
     // Salam mengikuti jam di Jakarta
     $sekarang = now('Asia/Jakarta');
     $salam = match (true) {
@@ -41,12 +44,10 @@
     {{-- Pesan dari halaman lain yang mengalihkan ke sini (mis. serah terima admin, kuis awal dilewati) --}}
     <x-notifikasi />
 
-    {{-- Cahaya hijau samar di belakang kartu; hanya hiasan --}}
-    <div class="ds-cahaya" aria-hidden="true"></div>
 
     <header class="ds-kepala">
         <p class="ds-kepala__tanggal">{{ $sekarang->locale('id')->translatedFormat('l, j F Y') }}</p>
-        <h2 class="ds-kepala__judul">{{ $salam }}, {{ \Illuminate\Support\Str::before($pengguna->name, ' ') }}</h2>
+        <h2 class="ds-kepala__judul">{{ $salam }}, {{ $namaSapa }}</h2>
         <p class="ds-kepala__teks">Ini ringkasan jejak karbonmu. Pantau emisi hari ini, jaga targetmu, dan lihat perkembangannya.</p>
     </header>
 

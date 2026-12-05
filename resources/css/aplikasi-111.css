@@ -8,7 +8,26 @@
   --ap-sisi: 240px;
   --ap-atas: 72px;
   --ap-bawah: 64px;
+  /* kaca: kilau putih di sudut kiri atas di atas warna gelap yang tembus pandang */
+  --ap-kaca:
+    linear-gradient(135deg, rgb(255 255 255 / .10), rgb(255 255 255 / .02) 38%, rgb(255 255 255 / 0) 60%),
+    linear-gradient(180deg, rgb(12 30 24 / .42), rgb(6 16 13 / .58));
+  --ap-kaca-pekat: linear-gradient(180deg, rgb(24 42 36 / .92), rgb(12 24 20 / .94));
+  --ap-garis: rgb(255 255 255 / .12);
+  --ap-bayang: inset 0 1px 0 rgb(255 255 255 / .14), inset 0 -1px 0 rgb(0 0 0 / .25), 0 24px 48px -26px rgb(0 0 0 / .9);
+  --ap-kabur: blur(22px) saturate(150%);
   min-height: 100vh;
+}
+
+/* Latar ilustrasi (layouts/_latar-111) memenuhi layar di belakang semua isi; lapisan gelap
+   di atasnya menjaga teks tetap terbaca. */
+.ap-latar { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--ct-bg); }
+.ap-latar__gambar { display: block; width: 100%; height: 100%; }
+.ap-latar::after {
+  content: ''; position: absolute; inset: 0;
+  background:
+    linear-gradient(90deg, rgb(4 12 9 / .42), rgb(4 12 9 / .08) 45%, rgb(4 12 9 / .18)),
+    linear-gradient(180deg, rgb(4 12 9 / 0), rgb(4 12 9 / .45));
 }
 :where(.ap a) { color: inherit; text-decoration: none; }
 :where(.ap svg) { display: block; }
@@ -30,21 +49,43 @@
 .ap-lewati:focus { top: var(--ct-s4); }
 
 /* ---------- sidebar ---------- */
+/* Sidebar berupa panel melayang bersudut bulat di kiri layar. Bilah gulirnya disembunyikan
+   (tetap bisa digulir dengan roda tetikus, sentuhan, dan Tab) supaya tidak memisahkan sidebar
+   dari isi halaman seperti bilah gulir bawaan browser. */
 .ap-sisi {
-  position: fixed; inset: 0 auto 0 0; z-index: 20;
+  position: fixed; inset: 12px auto 12px 12px; z-index: 20;
   display: flex; flex-direction: column; gap: var(--ct-s5);
-  width: var(--ap-sisi);
+  width: calc(var(--ap-sisi) - 20px);
   padding: var(--ct-s5) var(--ct-s3);
-  background: var(--ct-bg-alt);
-  border-right: 1px solid var(--ct-border);
-  overflow-y: auto;
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, #fff 8%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, #fff 5%, transparent), transparent 30%),
+    radial-gradient(120% 35% at 0% 0%, color-mix(in srgb, var(--ct-primary) 12%, transparent), transparent 70%),
+    color-mix(in srgb, var(--ct-bg-alt) 82%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(140%); backdrop-filter: blur(22px) saturate(140%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent), 0 24px 48px -24px rgb(0 0 0 / .85);
+  overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: none;
 }
+.ap-sisi::-webkit-scrollbar { display: none; }
+
+/* bilah gulir halaman ikut gelap dan tipis */
+html:has(body.ap) { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, #fff 14%, transparent) var(--ct-bg); }
 .ap-merek {
   display: flex; align-items: center; gap: var(--ct-s2);
-  height: 40px; padding: 0 var(--ct-s3);
+  height: 44px; padding: 0 var(--ct-s3);
+  border-radius: var(--ct-r-ctrl);
   font-size: 15px; font-weight: 800; letter-spacing: 1px;
+  transition: background-color .2s ease;
 }
-.ap-merek__lambang { width: 28px; height: 28px; color: var(--ct-primary); }
+.ap-merek:hover { background: color-mix(in srgb, #fff 4%, transparent); }
+.ap-merek__lambang {
+  width: 28px; height: 28px; color: var(--ct-primary);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--ct-primary) 45%, transparent));
+  transition: transform .3s cubic-bezier(.2, .9, .25, 1.2), filter .2s ease;
+}
+.ap-merek:hover .ap-merek__lambang { transform: rotate(-8deg) scale(1.08); filter: drop-shadow(0 0 10px color-mix(in srgb, var(--ct-primary) 70%, transparent)); }
 
 .ap-menu { display: flex; flex-direction: column; gap: var(--ct-s1); margin: 0; padding: 0; list-style: none; }
 .ap-menu__tautan {
@@ -59,18 +100,23 @@
   cursor: pointer;
   transition: background-color .15s ease, color .15s ease;
 }
-.ap-menu__tautan:hover { background: var(--ct-surface); color: var(--ct-text); }
+.ap-menu__tautan:hover { background: color-mix(in srgb, #fff 4.5%, transparent); color: var(--ct-text); }
 /* halaman aktif: dua penanda, garis warna utama di kiri dan teks lebih terang */
+/* halaman aktif: pil hijau mengilap dengan teks gelap, ditambah titik di sisi kiri */
 .ap-menu__tautan[aria-current="page"] {
-  background: color-mix(in srgb, var(--ct-primary) 12%, transparent);
-  color: var(--ct-text);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / .28), rgb(255 255 255 / 0) 55%),
+    linear-gradient(135deg, #4AE3A8, var(--ct-primary) 60%, #0E9F6E);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 8px 20px -10px color-mix(in srgb, var(--ct-primary) 90%, transparent);
+  color: #04281B;
 }
 .ap-menu__tautan[aria-current="page"]::before {
-  content: ''; position: absolute; left: 0; top: 10px; bottom: 10px;
-  width: 3px; border-radius: var(--ct-r-pill);
-  background: var(--ct-primary);
+  content: ''; position: absolute; left: 6px; top: 50%;
+  width: 4px; height: 4px; margin-top: -2px; border-radius: 50%;
+  background: #04281B; opacity: .55;
 }
-.ap-menu__tautan[aria-current="page"] .ap-ikon { color: var(--ct-primary); }
+.ap-menu__tautan[aria-current="page"] .ap-ikon { color: #04281B; }
+.ap-menu__tautan[aria-current="page"]:hover { color: #04281B; }
 /* menu yang halamannya belum dibuat pemiliknya */
 .ap-menu__tautan--nanti { opacity: .45; cursor: not-allowed; }
 .ap-menu__tautan--nanti:hover { background: none; color: var(--ct-text-muted); }
@@ -97,7 +143,7 @@
   color: var(--ct-text-muted);
 }
 
-.ap-keluar { margin-top: auto; }
+.ap-keluar { margin-top: auto; padding-top: var(--ct-s3); border-top: 1px solid color-mix(in srgb, #fff 6%, transparent); }
 
 /* ---------- bilah atas dan isi ---------- */
 .ap-utama { display: flex; flex-direction: column; min-height: 100vh; margin-left: var(--ap-sisi); }
@@ -107,10 +153,11 @@
   display: flex; align-items: center; justify-content: space-between; gap: var(--ct-s4);
   height: var(--ap-atas);
   padding: 0 var(--ct-s6);
-  /* Pekat: halaman berlatar terang (mis. Data Master Emisi) tidak lagi tembus di balik bilah atas */
-  background: var(--ct-bg);
-  -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--ct-border);
+  /* Kaca dengan warna dasar cukup pekat, supaya halaman berlatar terang (mis. Data Master Emisi)
+     tidak terbaca di balik bilah atas saat digulir */
+  background: color-mix(in srgb, var(--ct-bg) 62%, transparent);
+  -webkit-backdrop-filter: var(--ap-kabur); backdrop-filter: var(--ap-kabur);
+  border-bottom: 1px solid rgb(255 255 255 / .07);
 }
 .ap-atas__judul { margin: 0; font-size: 22px; font-weight: 800; }
 .ap-atas__aksi { display: flex; align-items: center; gap: var(--ct-s3); }
@@ -197,7 +244,8 @@ a.ap-pengguna:focus-visible { outline: 2px solid var(--ct-primary); outline-offs
 /* 768px: sidebar menyusut jadi ikon saja */
 @media (max-width: 768px) {
   .ap { --ap-sisi: 72px; }
-  .ap-sisi { align-items: center; padding: var(--ct-s5) var(--ct-s2); }
+  .ap-sisi { inset: 8px auto 8px 8px; width: calc(var(--ap-sisi) - 12px); align-items: center; padding: var(--ct-s4) 6px; border-radius: 20px; }
+  .ap-menu__tautan[aria-current="page"]::before { display: none; }
   .ap-merek { justify-content: center; padding: 0; }
   .ap-merek__teks, .ap-menu__label {
     position: absolute; width: 1px; height: 1px; overflow: hidden;
@@ -364,4 +412,72 @@ a.ap-pengguna:focus-visible { outline: 2px solid var(--ct-primary); outline-offs
 @media (prefers-reduced-motion: reduce) {
   .ap-intro { display: none; }
   .ap--intro .ap-merek__lambang { animation: none; opacity: 1; }
+  .ap-merek:hover .ap-merek__lambang { transform: none; }
+}
+
+/* ---------- Komponen bersama mengikuti gaya kaca ----------
+   Ditimpa dari sini (bukan di app.css milik Front-End Lead), hanya di halaman setelah masuk. */
+/* Tanpa backdrop-filter: filter itu membuat elemen position:fixed di dalamnya (modal, menu titik
+   tiga yang diletakkan aplikasi-111.js) berposisi terhadap kartu, bukan layar. Kacanya cukup
+   dari warna tembus pandang dan kilau. */
+.ap .ct-kartu, .ap .ct-tabel-wadah {
+  border-radius: 20px;
+  border: 1px solid var(--ap-garis);
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / .09), rgb(255 255 255 / .02) 38%, rgb(255 255 255 / 0) 60%),
+    linear-gradient(180deg, rgb(14 32 26 / .72), rgb(8 18 15 / .8));
+  box-shadow: var(--ap-bayang);
+}
+.ap .ct-tabel th { background: rgb(255 255 255 / .035); }
+.ap .ct-tabel td, .ap .ct-tabel th { border-color: rgb(255 255 255 / .07); }
+.ap .ct-tabel tbody tr { transition: background-color .15s ease; }
+.ap .ct-tabel tbody tr:hover { background: rgb(255 255 255 / .03); }
+
+.ap .ct-isian {
+  background: rgb(255 255 255 / .045);
+  border-color: rgb(255 255 255 / .12);
+  transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
+}
+.ap .ct-isian:hover { border-color: rgb(255 255 255 / .2); }
+.ap .ct-isian:focus { background: rgb(255 255 255 / .07); border-color: var(--ct-primary); box-shadow: var(--ct-ring); }
+
+.ap .ct-tombol { transition: transform .15s ease, box-shadow .2s ease, filter .15s ease; }
+.ap .ct-tombol--utama {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / .25), rgb(255 255 255 / 0) 55%),
+    linear-gradient(90deg, var(--ct-primary), var(--ct-accent));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 10px 24px -12px color-mix(in srgb, var(--ct-primary) 90%, transparent);
+}
+.ap .ct-tombol--utama:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.05); }
+.ap .ct-tombol--sekunder {
+  background: rgb(255 255 255 / .06);
+  border-color: rgb(255 255 255 / .14);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.ap .ct-tombol--sekunder:hover:not(:disabled) { background: rgb(255 255 255 / .1); }
+
+/* jendela dan panel di atas halaman: kaca lebih pekat supaya isinya tetap terbaca */
+.ap .ct-modal, .ap .ct-panel-geser, .ap .ct-menu-titik-tiga__dropdown, .ap .ap-notif__panel {
+  border-color: var(--ap-garis);
+  background: var(--ap-kaca-pekat);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .1), 0 28px 56px -20px rgb(0 0 0 / .9);
+  -webkit-backdrop-filter: var(--ap-kabur); backdrop-filter: var(--ap-kabur);
+}
+.ap .ap-notif__kepala { background: transparent; }
+.ap .ct-latar-belakang { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+
+/* lonceng dan tombol bulat di bilah atas */
+.ap-lonceng, .ap-keluar-atas button { background: rgb(255 255 255 / .06); border-color: rgb(255 255 255 / .12); }
+
+/* KF-25 Kuis Awal: pilihan jawaban ikut kaca */
+.ap .ka-opsi { background: rgb(255 255 255 / .04); border-color: rgb(255 255 255 / .1); }
+.ap .ka-opsi:has(input:checked) { background: color-mix(in srgb, var(--ct-primary) 14%, transparent); border-color: var(--ct-primary); }
+
+/* Menu bawah layar sempit ikut kaca */
+@media (max-width: 560px) {
+  .ap-bawah {
+    background: color-mix(in srgb, var(--ct-bg-alt) 70%, transparent);
+    -webkit-backdrop-filter: var(--ap-kabur); backdrop-filter: var(--ap-kabur);
+    border-top-color: rgb(255 255 255 / .08);
+  }
 }

@@ -80,7 +80,7 @@
         ['Profil', 'profil.index', 'profil', 'profil.*|rumah.*'],
     ];
 
-    $namaDepan = \Illuminate\Support\Str::before($pengguna->name, ' ');
+    $namaDepan = (string) \Illuminate\Support\Str::of($pengguna->name)->trim()->before(' ');
     $judul = trim($__env->yieldContent('judul')) ?: (trim($__env->yieldContent('page_title')) ?: trim($__env->yieldContent('title', 'CarbonTrace')));
 @endphp
 <!DOCTYPE html>
@@ -102,14 +102,8 @@
 </head>
 {{-- data-akun-*: dipakai aplikasi-111.js untuk memberi tahu bila akun di tab lain berganti --}}
 <body class="ap{{ session('intro') ? ' ap--intro' : '' }}" data-akun-id="{{ $pengguna->id }}" data-akun-nama="{{ $namaDepan }}">
-    <svg class="ap-simbol" aria-hidden="true" focusable="false">
-        <symbol id="ct-lambang" viewBox="0 0 64 64">
-            <path d="M32 4 56 18v28L32 60 8 46V18Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
-            <path d="M24 36c0-12 8-20 20-20 0 12-8 20-20 20Z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
-            <path d="M24 36 38 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            <polyline points="16,46 25,40 32,43 40,35 48,38" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </symbol>
-    </svg>
+    @include('layouts._lambang-111', ['kelas' => 'ap-simbol'])
+    @include('layouts._latar-111')
 
     {{-- Animasi pembuka, sekali sesudah masuk (flash 'intro' dari Autentikasi111): lambang di tengah
          layar lalu melayang ke tempatnya di sidebar. Dijalankan aplikasi-111.js; tanpa JS lapisan ini
@@ -129,7 +123,8 @@
     <a href="#isi" class="ap-lewati">Langsung ke isi</a>
 
     <aside class="ap-sisi">
-        <a href="{{ route('beranda') }}" class="ap-merek">
+        {{-- Logo membawa kembali ke Dashboard (bukan ke halaman pengenalan), karena pengguna sudah masuk --}}
+        <a href="{{ route('dashboard.index') }}" class="ap-merek" title="Ke Dashboard" aria-label="CarbonTrace, ke Dashboard">
             <svg class="ap-merek__lambang" aria-hidden="true" focusable="false"><use href="#ct-lambang"/></svg>
             <span class="ap-merek__teks">CARBONTRACE</span>
         </a>

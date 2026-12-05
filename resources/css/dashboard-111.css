@@ -5,24 +5,11 @@
 /* Token kaca: permukaan tembus pandang dengan garis tepi tipis dan kilau di sisi atas */
 .ds {
   position: relative;
-  --ds-kaca: linear-gradient(160deg, color-mix(in srgb, var(--ct-surface-raised) 72%, transparent), color-mix(in srgb, var(--ct-surface) 55%, transparent));
-  --ds-garis: color-mix(in srgb, #fff 7%, transparent);
-  --ds-bayang: inset 0 1px 0 color-mix(in srgb, #fff 6%, transparent), 0 20px 44px -28px rgb(0 0 0 / .8);
+  /* token kaca bersama didefinisikan di .ap (aplikasi-111.css) */
+  --ds-kaca: var(--ap-kaca);
+  --ds-garis: var(--ap-garis);
+  --ds-bayang: var(--ap-bayang);
   --ds-r: 20px;
-}
-
-/* cahaya hijau samar di belakang semua kartu */
-.ds-cahaya { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-.ds-cahaya::before, .ds-cahaya::after {
-  content: ''; position: absolute; border-radius: 50%; filter: blur(110px);
-}
-.ds-cahaya::before {
-  width: 560px; height: 560px; top: -140px; right: -80px;
-  background: color-mix(in srgb, var(--ct-primary) 16%, transparent);
-}
-.ds-cahaya::after {
-  width: 480px; height: 480px; bottom: -160px; left: calc(var(--ap-sisi) + 40px);
-  background: color-mix(in srgb, var(--ct-accent) 7%, transparent);
 }
 
 /* kepala halaman: tanggal, salam besar, keterangan */
@@ -59,7 +46,7 @@
   border: 1px solid var(--ds-garis);
   background: var(--ds-kaca);
   box-shadow: var(--ds-bayang);
-  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
 }
 
 /* baris 1: empat kartu statistik */
