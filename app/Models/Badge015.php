@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -34,6 +35,16 @@ class Badge015 extends Model
         'tantangan' => 'tantangan',
     ];
 
+    // Status musim dihitung dari tanggal terhadap tengah malam Asia/Jakarta, tidak disimpan.
+    public const MUSIM = [
+        'permanen' => 'Permanen',
+        'akan-datang' => 'Akan datang',
+        'berjalan' => 'Berjalan',
+        'selesai' => 'Selesai',
+    ];
+
+    public const ZONA = 'Asia/Jakarta';
+
     protected $fillable = [
         'name',
         'description',
@@ -41,6 +52,8 @@ class Badge015 extends Model
         'type',
         'required_value',
         'is_active',
+        'starts_at',
+        'ends_at',
     ];
 
     protected function casts(): array
@@ -48,6 +61,8 @@ class Badge015 extends Model
         return [
             'required_value' => 'decimal:4',
             'is_active' => 'boolean',
+            'starts_at' => 'date',
+            'ends_at' => 'date',
         ];
     }
 
@@ -58,9 +73,105 @@ class Badge015 extends Model
             ->withTimestamps();
     }
 
+    // Lencana yang saat ini bisa diraih: dinyalakan admin DAN (permanen ATAU musimnya sedang
+    // berjalan). periksa(), catatTahap(), dan sapuan lencana:periksa memakai scope ini, jadi lencana
+    // musim yang belum mulai atau sudah selesai tidak pernah memberi lencana maupun tahap.
     public function scopeAktif(Builder $kueri): Builder
     {
-        return $kueri->where('is_active', true);
+        $hariIni = self::hariIni()->toDateString();
+
+        return $kueri->where('is_active', true)
+            ->where(fn (Builder $musim) => $musim
+                ->whereNull('starts_at')
+                ->orWhere(fn (Builder $berjalan) => $berjalan
+                    ->whereDate('starts_at', '<=', $hariIni)
+                    ->whereDate('ends_at', '>=', $hariIni)));
+    }
+
+    // Lencana yang musimnya sudah lewat. Dipakai tab "Selesai" di halaman admin.
+    public function scopeSelesai(Builder $kueri): Builder
+    {
+        return $kueri->whereNotNull('ends_at')->whereDate('ends_at', '<', self::hariIni()->toDateString());
+    }
+
+    public static function hariIni(): CarbonImmutable
+    {
+        return CarbonImmutable::parse(CarbonImmutable::now(self::ZONA)->toDateString());
+    }
+
+    public function bermusim(): bool
+    {
+        return $this->starts_at !== null && $this->ends_at !== null;
+    }
+
+    public function statusMusim(): string
+    {
+        if (! $this->bermusim()) {
+            return 'permanen';
+        }
+
+        $hariIni = self::hariIni();
+
+        return match (true) {
+            $hariIni->lt($this->tanggal('starts_at')) => 'akan-datang',
+            $hariIni->gt($this->tanggal('ends_at')) => 'selesai',
+            default => 'berjalan',
+        };
+    }
+
+    public function statusMusimTerbaca(): string
+    {
+        return self::MUSIM[$this->statusMusim()];
+    }
+
+    // Warna pelat sama artinya dengan pelat tantangan: hijau = berjalan, kuning = belum mulai,
+    // kelabu = permanen atau sudah lewat.
+    public function varianPelatMusim(): string
+    {
+        return match ($this->statusMusim()) {
+            'berjalan' => 'aman',
+            'akan-datang' => 'hampir',
+            default => 'netral',
+        };
+    }
+
+    // "1 Des–31 Des 2026", "28 Des 2026–3 Jan 2027", atau "Permanen".
+    public function musimTerbaca(): string
+    {
+        if (! $this->bermusim()) {
+            return 'Permanen';
+        }
+
+        $mulai = $this->tanggal('starts_at');
+        $selesai = $this->tanggal('ends_at');
+        $formatMulai = $mulai->year === $selesai->year ? 'j M' : 'j M Y';
+
+        return $mulai->locale('id')->translatedFormat($formatMulai).'–'
+            .$selesai->locale('id')->translatedFormat('j M Y');
+    }
+
+    // "Berakhir 31 Des, 12 hari lagi" pada kartu galeri lencana musim yang sedang berjalan.
+    public function sisaMusimTerbaca(): ?string
+    {
+        if ($this->statusMusim() !== 'berjalan') {
+            return null;
+        }
+
+        $selesai = $this->tanggal('ends_at');
+        $sisa = (int) self::hariIni()->diffInDays($selesai);
+        $tanggal = $selesai->locale('id')->translatedFormat('j M');
+
+        return match ($sisa) {
+            0 => "Berakhir hari ini, {$tanggal}",
+            1 => "Berakhir besok, {$tanggal}",
+            default => "Berakhir {$tanggal}, {$sisa} hari lagi",
+        };
+    }
+
+    // Kolom tanggal dibaca ulang sebagai tanggal polos, supaya selisih hari tidak tergeser zona.
+    private function tanggal(string $kolom): CarbonImmutable
+    {
+        return CarbonImmutable::parse($this->{$kolom}->toDateString());
     }
 
     // "1000 poin", "7 hari berturut-turut". Desimal bulat ditulis tanpa angka nol di belakang koma.

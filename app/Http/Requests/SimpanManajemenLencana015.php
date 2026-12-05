@@ -36,6 +36,9 @@ class SimpanManajemenLencana015 extends FormRequest
             'type' => ['required', Rule::in(array_keys(Badge015::JENIS))],
             'required_value' => ['required', 'numeric', 'gt:0', 'max:1000000'],
             'is_active' => ['sometimes', 'boolean'],
+            // Musim berlaku: keduanya kosong (permanen) atau keduanya diisi.
+            'starts_at' => ['nullable', 'date', 'required_with:ends_at'],
+            'ends_at' => ['nullable', 'date', 'required_with:starts_at', 'after_or_equal:starts_at'],
         ];
     }
 
@@ -54,6 +57,11 @@ class SimpanManajemenLencana015 extends FormRequest
             'required_value.numeric' => 'Angka syarat harus berupa angka.',
             'required_value.gt' => 'Angka syarat harus lebih besar dari 0.',
             'required_value.max' => 'Angka syarat maksimal 1.000.000.',
+            'starts_at.date' => 'Tanggal mulai musim belum benar.',
+            'starts_at.required_with' => 'Isi juga tanggal mulai musim, atau kosongkan keduanya untuk lencana permanen.',
+            'ends_at.date' => 'Tanggal selesai musim belum benar.',
+            'ends_at.required_with' => 'Isi juga tanggal selesai musim, atau kosongkan keduanya untuk lencana permanen.',
+            'ends_at.after_or_equal' => 'Tanggal selesai musim tidak boleh sebelum tanggal mulainya.',
         ];
     }
 }

@@ -538,7 +538,199 @@ class ManajemenLencanaTest015 extends TestCase
 
     // Catatan aktivitas langsung ke tabel, tanpa lewat model Pencatatan, supaya listener
     // eloquent.saved tidak ikut memeriksa: yang diuji di sini adalah periksa() itu sendiri.
-    private function catatAktivitas(int $jumlah): void
+    // --- Musim berlaku ---------------------------------------------------------------------
+    // Hari ini di tes: Senin 23 November 2026, 09.00 WIB.
+
+    private function lencanaMusim(string $mulai, string $selesai, array $ubah = []): Badge015
+    {
+        return $this->lencana($ubah + [
+            'name' => 'Desember Hijau',
+            'type' => 'aktivitas',
+            'required_value' => 4,
+            'icon' => 'daun',
+            'starts_at' => $mulai,
+            'ends_at' => $selesai,
+        ]);
+    }
+
+    public function test_menolak_musim_yang_hanya_diisi_sebelah_atau_terbalik(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('lencana.store'), $this->isian(['starts_at' => '2026-12-01']))
+            ->assertSessionHasErrors(['ends_at' => 'Isi juga tanggal selesai musim, atau kosongkan keduanya untuk lencana permanen.']);
+
+        $this->actingAs($this->admin)
+            ->post(route('lencana.store'), $this->isian(['starts_at' => '2026-12-10', 'ends_at' => '2026-12-01']))
+            ->assertSessionHasErrors(['ends_at' => 'Tanggal selesai musim tidak boleh sebelum tanggal mulainya.']);
+
+        $this->assertDatabaseCount('badges', 0);
+    }
+
+    public function test_admin_menyimpan_lencana_bermusim_dan_permanen(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('lencana.store'), $this->isian(['name' => 'Desember Hijau', 'starts_at' => '2026-12-01', 'ends_at' => '2026-12-31']))
+            ->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)
+            ->post(route('lencana.store'), $this->isian(['name' => 'Selamanya']))
+            ->assertSessionHasNoErrors();
+
+        $musim = Badge015::where('name', 'Desember Hijau')->first();
+        $this->assertSame('2026-12-01', $musim->starts_at->toDateString());
+        $this->assertSame('1 Des–31 Des 2026', $musim->musimTerbaca());
+        $this->assertSame('Permanen', Badge015::where('name', 'Selamanya')->first()->musimTerbaca());
+    }
+
+    public function test_status_musim_dihitung_dari_tanggal_hari_ini(): void
+    {
+        $this->assertSame('permanen', $this->lencana()->statusMusim());
+        $this->assertSame('akan-datang', $this->lencanaMusim('2026-12-01', '2026-12-31', ['name' => 'A'])->statusMusim());
+        $this->assertSame('berjalan', $this->lencanaMusim('2026-11-23', '2026-11-23', ['name' => 'B'])->statusMusim());
+        $this->assertSame('selesai', $this->lencanaMusim('2026-11-01', '2026-11-22', ['name' => 'C'])->statusMusim());
+
+        $this->assertSame('28 Des 2026–3 Jan 2027',
+            $this->lencanaMusim('2026-12-28', '2027-01-03', ['name' => 'D'])->musimTerbaca());
+        $this->assertSame('Berakhir 30 Nov, 7 hari lagi',
+            $this->lencanaMusim('2026-11-20', '2026-11-30', ['name' => 'E'])->sisaMusimTerbaca());
+    }
+
+    public function test_musim_yang_belum_mulai_atau_sudah_selesai_tidak_memberi_lencana_maupun_tahap(): void
+    {
+        $this->lencanaMusim('2026-12-01', '2026-12-31', ['name' => 'Belum Mulai']);
+        $this->lencanaMusim('2026-11-01', '2026-11-22', ['name' => 'Sudah Lewat']);
+        $this->catatAktivitas(8, '2026-11-20');
+        $this->catatAktivitas(8, '2026-11-23');
+
+        app(PemeriksaSyaratLencana015::class)->periksa($this->pengguna);
+
+        $this->assertDatabaseCount('badge_user', 0);
+        $this->assertDatabaseCount('badge_milestones', 0);
+        $this->assertSame(0, $this->poinPengguna());
+    }
+
+    public function test_capaian_lencana_musim_hanya_menghitung_aktivitas_di_dalam_musimnya(): void
+    {
+        // Pengguna lama dengan 10 aktivitas sebelum musim: lencana event tidak langsung terbuka.
+        $musim = $this->lencanaMusim('2026-11-21', '2026-11-30');
+        $this->catatAktivitas(10, '2026-11-15');
+        $this->catatAktivitas(2, '2026-11-22');
+
+        app(PemeriksaSyaratLencana015::class)->periksa($this->pengguna);
+
+        $this->assertDatabaseCount('badge_user', 0);
+        // Dua aktivitas di dalam musim: tahap 1 (1) dan tahap 2 (2) dari ambang 1, 2, 3, 4.
+        $this->assertSame(2, BadgeMilestone015::where('badge_id', $musim->id)->count());
+
+        $this->catatAktivitas(2, '2026-11-23');
+        app(PemeriksaSyaratLencana015::class)->periksa($this->pengguna);
+
+        $this->assertDatabaseHas('badge_user', ['user_id' => $this->pengguna->id, 'badge_id' => $musim->id]);
+    }
+
+    public function test_lencana_poin_bermusim_hanya_menghitung_poin_yang_masuk_selama_musim(): void
+    {
+        $this->pengguna->update(['points' => 500]);
+        DB::table('point_logs')->insert([
+            ['user_id' => $this->pengguna->id, 'points' => 400, 'reason' => 'Lama', 'created_at' => Carbon::parse('2026-11-10 10:00', 'Asia/Jakarta')->utc()],
+            // 00.30 WIB tanggal 21 = 17.30 UTC tanggal 20: tetap terhitung di dalam musim.
+            ['user_id' => $this->pengguna->id, 'points' => 60, 'reason' => 'Baru', 'created_at' => Carbon::parse('2026-11-21 00:30', 'Asia/Jakarta')->utc()],
+        ]);
+        $musim = $this->lencanaMusim('2026-11-21', '2026-11-30', ['type' => 'poin', 'required_value' => 100]);
+
+        $capaian = app(PemeriksaSyaratLencana015::class)->capaianUntuk(
+            $this->pengguna, $musim, app(PemeriksaSyaratLencana015::class)->capaian($this->pengguna));
+
+        $this->assertSame(60.0, $capaian['poin']);
+        app(PemeriksaSyaratLencana015::class)->periksa($this->pengguna);
+        $this->assertDatabaseCount('badge_user', 0);
+    }
+
+    public function test_galeri_menyembunyikan_musim_yang_belum_mulai_dan_menampilkan_sisa_musim(): void
+    {
+        $this->lencanaMusim('2026-12-01', '2026-12-31', ['name' => 'Belum Mulai']);
+        $this->lencanaMusim('2026-11-20', '2026-11-30', ['name' => 'Sedang Jalan']);
+
+        $this->actingAs($this->pengguna)->get(route('lencana.galeri'))->assertOk()
+            ->assertDontSee('Belum Mulai')
+            ->assertSee('Sedang Jalan')
+            ->assertViewHas('daftar', fn ($daftar) => $daftar->firstWhere('lencana.name', 'Sedang Jalan')['musim']
+                === 'Berakhir 30 Nov, 7 hari lagi');
+    }
+
+    public function test_ringkasan_pengguna_menghitung_peraih_dan_yang_sedang_menuju(): void
+    {
+        $lencana = $this->lencana(['type' => 'aktivitas', 'required_value' => 8, 'name' => 'Pencatat']);
+        $kosong = $this->lencana(['name' => 'Belum Ada']);
+        $lain = User314::factory()->create(['role_id' => $this->pengguna->role_id]);
+        $ketiga = User314::factory()->create(['role_id' => $this->pengguna->role_id]);
+
+        // Peraih: punya baris tahap dan badge_user; tidak boleh terhitung dua kali sebagai "menuju".
+        DB::table('badge_user')->insert(['user_id' => $this->pengguna->id, 'badge_id' => $lencana->id, 'earned_at' => now()]);
+        foreach ([[$this->pengguna->id, 1], [$this->pengguna->id, 2], [$lain->id, 1], [$lain->id, 2], [$ketiga->id, 1]] as [$id, $tahap]) {
+            DB::table('badge_milestones')->insert(['user_id' => $id, 'badge_id' => $lencana->id, 'tahap' => $tahap, 'points' => 5, 'reached_at' => now()]);
+        }
+
+        $ringkasan = app(PemeriksaSyaratLencana015::class)->ringkasanPengguna(Badge015::all());
+
+        $this->assertSame(['meraih' => 1, 'menuju' => 2], $ringkasan[$lencana->id]);
+        $this->assertSame(['meraih' => 0, 'menuju' => 0], $ringkasan[$kosong->id]);
+    }
+
+    public function test_halaman_pengguna_lencana_menampilkan_peraih_dan_yang_sedang_menuju(): void
+    {
+        $lencana = $this->lencana(['type' => 'aktivitas', 'required_value' => 8, 'name' => 'Pencatat']);
+        $lain = User314::factory()->create(['role_id' => $this->pengguna->role_id, 'name' => 'Rani Menuju']);
+        $this->pengguna->update(['name' => 'Budi Peraih']);
+        DB::table('badge_user')->insert(['user_id' => $this->pengguna->id, 'badge_id' => $lencana->id, 'earned_at' => now()]);
+        DB::table('badge_milestones')->insert(['user_id' => $lain->id, 'badge_id' => $lencana->id, 'tahap' => 3, 'points' => 5, 'reached_at' => now()]);
+
+        $this->actingAs($this->pengguna)->get(route('lencana.pengguna', $lencana))->assertForbidden();
+
+        $this->actingAs($this->admin)->get(route('lencana.pengguna', $lencana))->assertOk()
+            ->assertViewHas('peraih', fn ($peraih) => $peraih->pluck('name')->all() === ['Budi Peraih'])
+            ->assertViewHas('menuju', fn ($menuju) => $menuju->pluck('name')->all() === ['Rani Menuju']
+                && (int) $menuju->first()->tahap === 3);
+    }
+
+    public function test_lencana_musim_selesai_dibekukan_sampai_musimnya_diperpanjang(): void
+    {
+        $lencana = $this->lencanaMusim('2026-11-01', '2026-11-22', ['name' => 'Sudah Lewat']);
+
+        // Mengubah syarat tanpa memperpanjang musim ditolak.
+        $this->actingAs($this->admin)
+            ->put(route('lencana.update', $lencana), $this->isian([
+                'name' => 'Sudah Lewat', 'required_value' => '1', 'starts_at' => '2026-11-01', 'ends_at' => '2026-11-22',
+            ]))
+            ->assertRedirect(route('lencana.index', ['tab' => 'selesai']))
+            ->assertSessionHas('galat');
+        $this->assertSame(4.0, (float) $lencana->fresh()->required_value);
+
+        // Perpanjangan ke tanggal lampau ditolak, ke tanggal mendatang diterima.
+        $this->actingAs($this->admin)
+            ->patch(route('lencana.perpanjang', $lencana), ['ends_at' => '2026-11-22'])
+            ->assertSessionHasErrors(['ends_at' => 'Tanggal selesai baru harus hari ini atau sesudahnya.']);
+        $this->actingAs($this->admin)
+            ->patch(route('lencana.perpanjang', $lencana), ['ends_at' => '2026-12-07'])
+            ->assertRedirect(route('lencana.index'));
+
+        $this->assertSame('berjalan', $lencana->fresh()->statusMusim());
+        $this->assertSame(4.0, (float) $lencana->fresh()->required_value);
+    }
+
+    public function test_pengelolaan_memisahkan_lencana_berjalan_dan_selesai(): void
+    {
+        $this->lencana(['name' => 'Permanen Satu']);
+        $this->lencanaMusim('2026-12-01', '2026-12-31', ['name' => 'Akan Datang']);
+        $this->lencanaMusim('2026-11-01', '2026-11-10', ['name' => 'Lewat Lama']);
+        $this->lencanaMusim('2026-11-01', '2026-11-22', ['name' => 'Lewat Baru']);
+
+        $this->actingAs($this->admin)->get(route('lencana.index', ['tab' => 'selesai']))->assertOk()
+            ->assertViewHas('tabTerbuka', 'selesai')
+            ->assertViewHas('berjalan', fn ($daftar) => $daftar->pluck('name')->sort()->values()->all() === ['Akan Datang', 'Permanen Satu'])
+            ->assertViewHas('selesai', fn ($daftar) => $daftar->pluck('name')->all() === ['Lewat Baru', 'Lewat Lama']);
+    }
+
+    private function catatAktivitas(int $jumlah, string $tanggal = '2026-11-20'): void
     {
         $kategori = DB::table('categories')->insertGetId(['name' => 'Listrik '.uniqid(), 'is_active' => true]);
         $faktor = DB::table('emission_factors')->insertGetId([
@@ -549,7 +741,7 @@ class ManajemenLencanaTest015 extends TestCase
         for ($i = 0; $i < $jumlah; $i++) {
             DB::table('activities')->insert([
                 'user_id' => $this->pengguna->id, 'emission_factor_id' => $faktor,
-                'amount' => 1, 'emission' => 1, 'activity_date' => '2026-11-20',
+                'amount' => 1, 'emission' => 1, 'activity_date' => $tanggal,
                 'created_at' => now(), 'updated_at' => now(),
             ]);
         }

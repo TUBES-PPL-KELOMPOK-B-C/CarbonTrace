@@ -16,21 +16,37 @@ class ManajemenLencana015 extends Controller
 {
     public function __construct(private readonly PemeriksaSyaratLencana015 $pemeriksa) {}
 
-    // GET /admin/lencana: kisi kartu lencana bagi admin, beserta jumlah peraih tiap lencana.
-    public function index(): View
+    // GET /admin/lencana: tabel lencana dalam dua tab. "Berjalan" berisi lencana permanen dan
+    // lencana musim yang belum selesai; "Selesai" berisi lencana yang musimnya sudah lewat.
+    public function index(Request $request): View
     {
         Gate::authorize('viewAny', Badge015::class);
 
         $lencana = Badge015::query()
-            ->withCount(['pengguna as jumlah_peraih'])
             ->orderBy('type')
             ->orderBy('required_value')
             ->get();
 
+        [$selesai, $berjalan] = $lencana->partition(fn (Badge015 $l) => $l->statusMusim() === 'selesai');
+
         return view('gamifikasi.manajemen-lencana-015.index', [
-            'daftar' => $lencana,
+            'berjalan' => $berjalan->values(),
+            // Lencana yang paling baru selesai paling atas.
+            'selesai' => $selesai->sortByDesc(fn (Badge015 $l) => $l->ends_at)->values(),
+            'pengguna' => $this->pemeriksa->ringkasanPengguna($lencana),
             'jenis' => Badge015::JENIS,
+            'tabTerbuka' => $request->query('tab') === 'selesai' ? 'selesai' : 'berjalan',
         ]);
+    }
+
+    // GET /admin/lencana/{lencana}/pengguna: siapa saja yang sudah meraih dan yang sedang menuju.
+    public function pengguna(Badge015 $lencana): View
+    {
+        Gate::authorize('viewAny', Badge015::class);
+
+        return view('gamifikasi.manajemen-lencana-015.pengguna', [
+            'lencana' => $lencana,
+        ] + $this->pemeriksa->daftarPengguna($lencana));
     }
 
     public function store(SimpanManajemenLencana015 $request): RedirectResponse
@@ -46,6 +62,17 @@ class ManajemenLencana015 extends Controller
     {
         Gate::authorize('update', $lencana);
 
+        // Lencana yang musimnya sudah selesai dibekukan supaya hasil akhirnya tidak berubah.
+        // Admin harus memperpanjang musimnya dulu (tanggal selesai hari ini atau sesudahnya).
+        if ($lencana->statusMusim() === 'selesai') {
+            $selesaiBaru = $request->validated('ends_at');
+
+            if ($selesaiBaru === null || $selesaiBaru < Badge015::hariIni()->toDateString()) {
+                return redirect()->route('lencana.index', ['tab' => 'selesai'])
+                    ->with('galat', 'Musim lencana ini sudah selesai. Perpanjang tanggal selesainya dulu.');
+            }
+        }
+
         // Syarat boleh diturunkan maupun dinaikkan. Diturunkan: pengguna yang tadinya belum
         // memenuhi langsung meraihnya pada pemeriksaan berikutnya, dan itu memang benar.
         // Dinaikkan: baris badge_user yang sudah ada tidak pernah dihapus, jadi lencana yang
@@ -53,6 +80,29 @@ class ManajemenLencana015 extends Controller
         $lencana->update($request->validated());
 
         return redirect()->route('lencana.index')->with('sukses', 'Syarat lencana diperbarui.');
+    }
+
+    // PATCH /admin/lencana/{lencana}/musim: memperpanjang musim lencana dari tab Selesai. Hanya
+    // tanggal selesai yang berubah; syarat dan peraihnya tetap. Lencananya kembali ke tab Berjalan.
+    public function perpanjang(Request $request, Badge015 $lencana): RedirectResponse
+    {
+        Gate::authorize('update', $lencana);
+
+        $data = $request->validate([
+            'ends_at' => ['required', 'date', 'after_or_equal:'.Badge015::hariIni()->toDateString()],
+        ], [
+            'ends_at.required' => 'Tanggal selesai musim wajib diisi.',
+            'ends_at.date' => 'Tanggal selesai musim belum benar.',
+            'ends_at.after_or_equal' => 'Tanggal selesai baru harus hari ini atau sesudahnya.',
+        ]);
+
+        if (! $lencana->bermusim()) {
+            return redirect()->route('lencana.index')->with('galat', 'Lencana ini permanen, tidak punya musim.');
+        }
+
+        $lencana->update(['ends_at' => $data['ends_at']]);
+
+        return redirect()->route('lencana.index')->with('sukses', 'Musim lencana diperpanjang.');
     }
 
     // PATCH /admin/lencana/{lencana}/status: menonaktifkan tanpa menghapus. Lencana nonaktif

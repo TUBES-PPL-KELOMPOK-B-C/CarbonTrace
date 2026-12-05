@@ -32,6 +32,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/lencana', [ManajemenLencana015::class, 'store'])->name('lencana.store');
         Route::put('/lencana/{lencana}', [ManajemenLencana015::class, 'update'])->name('lencana.update');
         Route::patch('/lencana/{lencana}/status', [ManajemenLencana015::class, 'status'])->name('lencana.status');
+        Route::patch('/lencana/{lencana}/musim', [ManajemenLencana015::class, 'perpanjang'])->name('lencana.perpanjang');
+        Route::get('/lencana/{lencana}/pengguna', [ManajemenLencana015::class, 'pengguna'])->name('lencana.pengguna');
         Route::delete('/lencana/{lencana}', [ManajemenLencana015::class, 'destroy'])->name('lencana.destroy');
 
         // PBI-14 (KF-15): pengelolaan tantangan berjangka, khusus administrator.

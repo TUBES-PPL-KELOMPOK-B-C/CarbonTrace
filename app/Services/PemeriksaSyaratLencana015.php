@@ -7,6 +7,7 @@ use App\Models\BadgeMilestone015;
 use App\Models\PointLog015;
 use App\Models\User314;
 use App\Notifications\LencanaTerbuka015;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -15,6 +16,10 @@ use Illuminate\Support\Facades\DB;
 // selesai (PBI-15), oleh sapuan harian lencana:periksa, dan saat galeri dibuka.
 class PemeriksaSyaratLencana015
 {
+    // Capaian dalam rentang musim, disimpan per pengguna dan rentang selama satu pemeriksaan,
+    // supaya sepuluh lencana dengan musim yang sama tidak menjalankan kueri yang sama sepuluh kali.
+    private array $capaianRentang = [];
+
     // Capaian pengguna untuk kelima jenis syarat, dikumpulkan dengan tiga kueri saja.
     // Hanya MEMBACA tabel milik anggota lain (users dan activities), tidak pernah mengubahnya.
     public function capaian(User314 $pengguna): array
@@ -37,10 +42,71 @@ class PemeriksaSyaratLencana015
         ];
     }
 
+    // Capaian pengguna di dalam rentang musim sebuah lencana. Tanpa ini, lencana event langsung
+    // diraih pengguna lama begitu musimnya dibuka, karena riwayat mereka sudah panjang.
+    //  - aktivitas, emisi: activities.activity_date di dalam rentang.
+    //  - tantangan: tantangan selesai yang tanggal akhirnya di dalam rentang (challenge_user
+    //    tidak mencatat kapan selesai; tantangan dinilai selesai pada end_date-nya).
+    //  - poin: jumlah point_logs yang dicatat di dalam rentang, dalam tengah malam Asia/Jakarta.
+    //    Tahap lencana jenis poin tidak memberi poin, jadi lencana ini tidak mengisi dirinya sendiri.
+    //  - runtutan: tetap runtutan saat ini, karena runtutan memang sudah bersifat "sekarang".
+    public function capaianDalamRentang(User314 $pengguna, CarbonImmutable $mulai, CarbonImmutable $selesai): array
+    {
+        $kunci = $pengguna->id.'|'.$mulai->toDateString().'|'.$selesai->toDateString();
+
+        if (isset($this->capaianRentang[$kunci])) {
+            return $this->capaianRentang[$kunci];
+        }
+
+        $aktivitas = DB::table('activities')
+            ->where('user_id', $pengguna->id)
+            ->whereDate('activity_date', '>=', $mulai->toDateString())
+            ->whereDate('activity_date', '<=', $selesai->toDateString())
+            ->selectRaw('COUNT(*) as jumlah, COALESCE(SUM(emission), 0) as emisi')
+            ->first();
+
+        $awalUtc = CarbonImmutable::parse($mulai->toDateString(), Badge015::ZONA)->utc();
+        $akhirUtc = CarbonImmutable::parse($selesai->toDateString(), Badge015::ZONA)->addDay()->utc();
+
+        return $this->capaianRentang[$kunci] = [
+            'poin' => (float) DB::table('point_logs')
+                ->where('user_id', $pengguna->id)
+                ->where('created_at', '>=', $awalUtc)
+                ->where('created_at', '<', $akhirUtc)
+                ->sum('points'),
+            'runtutan' => (float) $pengguna->streak_count,
+            'aktivitas' => (float) ($aktivitas->jumlah ?? 0),
+            'emisi' => (float) ($aktivitas->emisi ?? 0),
+            'tantangan' => (float) DB::table('challenge_user')
+                ->join('challenges', 'challenges.id', '=', 'challenge_user.challenge_id')
+                ->where('challenge_user.user_id', $pengguna->id)
+                ->where('challenge_user.status', 'selesai')
+                ->whereDate('challenges.end_date', '>=', $mulai->toDateString())
+                ->whereDate('challenges.end_date', '<=', $selesai->toDateString())
+                ->count(),
+        ];
+    }
+
+    // Capaian yang berlaku untuk satu lencana: capaian sepanjang masa untuk lencana permanen,
+    // capaian dalam rentang musim untuk lencana bermusim.
+    public function capaianUntuk(User314 $pengguna, Badge015 $lencana, array $capaianPermanen): array
+    {
+        if (! $lencana->bermusim()) {
+            return $capaianPermanen;
+        }
+
+        return $this->capaianDalamRentang(
+            $pengguna,
+            CarbonImmutable::parse($lencana->starts_at->toDateString()),
+            CarbonImmutable::parse($lencana->ends_at->toDateString()),
+        );
+    }
+
     // Memeriksa seluruh lencana aktif dan memberikan yang syaratnya sudah terpenuhi.
     // Mengembalikan lencana yang BARU diraih pada pemeriksaan ini, untuk modal perayaan.
     public function periksa(User314 $pengguna): Collection
     {
+        $this->capaianRentang = [];
         $capaian = $this->capaian($pengguna);
         $sudahDiraih = $this->idYangSudahDiraih($pengguna);
 
@@ -48,6 +114,7 @@ class PemeriksaSyaratLencana015
         // "poin" bisa ikut terbuka: capaian dihitung ulang satu kali sebelum lencana diperiksa.
         // Pengulangannya berhenti di sini, karena tahap lencana jenis poin tidak memberi poin.
         if ($this->catatTahap($pengguna, $capaian, $sudahDiraih) > 0) {
+            $this->capaianRentang = [];
             $capaian = $this->capaian($pengguna);
             $this->catatTahap($pengguna, $capaian, $sudahDiraih);
         }
@@ -55,7 +122,7 @@ class PemeriksaSyaratLencana015
         $layak = Badge015::aktif()
             ->whereNotIn('id', $sudahDiraih->all() ?: [0])
             ->get()
-            ->filter(fn (Badge015 $lencana) => $this->memenuhi($lencana, $capaian))
+            ->filter(fn (Badge015 $lencana) => $this->memenuhi($lencana, $this->capaianUntuk($pengguna, $lencana, $capaian)))
             ->values();
 
         if ($layak->isEmpty()) {
@@ -113,13 +180,15 @@ class PemeriksaSyaratLencana015
         $sekarang = now();
 
         foreach ($lencanaTerbuka as $lencana) {
-            if (! array_key_exists($lencana->type, $capaian)) {
+            $capaianLencana = $this->capaianUntuk($pengguna, $lencana, $capaian);
+
+            if (! array_key_exists($lencana->type, $capaianLencana)) {
                 continue;
             }
 
             $ambang = $this->ambangTahap($lencana);
             $sebelumAkhir = count($ambang) - 1;
-            $tercapai = min($this->tahapTercapai($ambang, $capaian[$lencana->type]), $sebelumAkhir);
+            $tercapai = min($this->tahapTercapai($ambang, $capaianLencana[$lencana->type]), $sebelumAkhir);
             $poin = $lencana->type === 'poin' ? 0 : BadgeMilestone015::POIN_TAHAP;
 
             for ($tahap = 1; $tahap <= $tercapai; $tahap++) {
@@ -244,10 +313,11 @@ class PemeriksaSyaratLencana015
     }
 
     // Daftar lencana untuk galeri pengguna: yang sudah diraih beserta tanggalnya, dan yang masih
-    // terkunci beserta syarat dan kemajuannya. Lencana nonaktif hilang dari galeri KECUALI bagi
-    // pengguna yang sudah meraihnya.
+    // terkunci beserta syarat dan kemajuannya. Lencana nonaktif, yang musimnya belum mulai, dan
+    // yang musimnya sudah selesai hilang dari galeri KECUALI bagi pengguna yang sudah meraihnya.
     public function galeri(User314 $pengguna): Collection
     {
+        $this->capaianRentang = [];
         $capaian = $this->capaian($pengguna);
 
         $tanggalRaih = DB::table('badge_user')
@@ -255,13 +325,13 @@ class PemeriksaSyaratLencana015
             ->pluck('earned_at', 'badge_id');
 
         return Badge015::query()
-            ->where(fn ($kueri) => $kueri->where('is_active', true)->orWhereIn('id', $tanggalRaih->keys()))
+            ->where(fn ($kueri) => $kueri->aktif()->orWhereIn('id', $tanggalRaih->keys()))
             ->orderBy('type')
             ->orderBy('required_value')
             ->get()
-            ->map(function (Badge015 $lencana) use ($capaian, $tanggalRaih) {
+            ->map(function (Badge015 $lencana) use ($pengguna, $capaian, $tanggalRaih) {
                 $diraih = $tanggalRaih->has($lencana->id);
-                $capaianJenis = $capaian[$lencana->type] ?? 0.0;
+                $capaianJenis = $this->capaianUntuk($pengguna, $lencana, $capaian)[$lencana->type] ?? 0.0;
                 $syarat = (float) $lencana->required_value;
 
                 $ambang = $this->ambangTahap($lencana);
@@ -283,6 +353,8 @@ class PemeriksaSyaratLencana015
                         : $lencana->ajakanTahap($berikut - $capaianJenis, $tahap + 1, $jumlahTahap),
                     'lencana' => $lencana,
                     'diraih' => $diraih,
+                    // "Berakhir 31 Des, 12 hari lagi" untuk lencana musim yang belum diraih.
+                    'musim' => $diraih ? null : $lencana->sisaMusimTerbaca(),
                     'earned_at' => $diraih && $tanggalRaih[$lencana->id]
                         ? \Illuminate\Support\Carbon::parse($tanggalRaih[$lencana->id])
                         : null,
@@ -318,6 +390,62 @@ class PemeriksaSyaratLencana015
     public function idYangSudahDiraih(User314 $pengguna): Collection
     {
         return DB::table('badge_user')->where('user_id', $pengguna->id)->pluck('badge_id');
+    }
+
+    // Kolom "Pengguna" di tabel admin: per lencana, berapa yang sudah meraih dan berapa yang sedang
+    // menuju (punya minimal satu tahap tetapi belum meraih). Dua kueri berkelompok untuk seluruh
+    // tabel, bukan dua kueri per baris.
+    public function ringkasanPengguna(Collection $daftarLencana): Collection
+    {
+        $id = $daftarLencana->pluck('id')->all();
+
+        if ($id === []) {
+            return collect();
+        }
+
+        $meraih = DB::table('badge_user')
+            ->whereIn('badge_id', $id)
+            ->groupBy('badge_id')
+            ->selectRaw('badge_id, COUNT(*) as jumlah')
+            ->pluck('jumlah', 'badge_id');
+
+        $menuju = DB::table('badge_milestones as tahap')
+            ->whereIn('tahap.badge_id', $id)
+            ->whereNotExists(fn ($kueri) => $kueri->selectRaw('1')
+                ->from('badge_user')
+                ->whereColumn('badge_user.badge_id', 'tahap.badge_id')
+                ->whereColumn('badge_user.user_id', 'tahap.user_id'))
+            ->groupBy('tahap.badge_id')
+            ->selectRaw('tahap.badge_id, COUNT(DISTINCT tahap.user_id) as jumlah')
+            ->pluck('jumlah', 'badge_id');
+
+        return collect($id)->mapWithKeys(fn (int $lencanaId) => [$lencanaId => [
+            'meraih' => (int) ($meraih[$lencanaId] ?? 0),
+            'menuju' => (int) ($menuju[$lencanaId] ?? 0),
+        ]]);
+    }
+
+    // Halaman pengguna satu lencana: yang sudah meraih (terbaru dulu) dan yang sedang menuju
+    // beserta tahap tertingginya (tahap tertinggi dulu).
+    public function daftarPengguna(Badge015 $lencana): array
+    {
+        $peraih = DB::table('badge_user')
+            ->join('users', 'users.id', '=', 'badge_user.user_id')
+            ->where('badge_user.badge_id', $lencana->id)
+            ->orderByDesc('badge_user.earned_at')
+            ->get(['users.id', 'users.name', 'users.email', 'badge_user.earned_at']);
+
+        $menuju = DB::table('badge_milestones')
+            ->join('users', 'users.id', '=', 'badge_milestones.user_id')
+            ->where('badge_milestones.badge_id', $lencana->id)
+            ->whereNotIn('badge_milestones.user_id', $peraih->pluck('id')->all() ?: [0])
+            ->groupBy('users.id', 'users.name', 'users.email')
+            ->selectRaw('users.id, users.name, users.email, MAX(badge_milestones.tahap) as tahap, MAX(badge_milestones.reached_at) as terakhir')
+            ->orderByDesc('tahap')
+            ->orderByDesc('terakhir')
+            ->get();
+
+        return ['peraih' => $peraih, 'menuju' => $menuju];
     }
 
     // Berapa pengguna yang sudah meraih satu lencana. Dipakai saat admin mencoba menghapusnya.

@@ -17,6 +17,7 @@
     // Keadaan galat: setelah validasi gagal, modal yang tadi dikirim dibuka lagi supaya pesan
     // galatnya terlihat, bukan tersembunyi di balik modal yang sudah tertutup.
     $modalGalat = $errors->any() ? old('_modal') : null;
+    $daftar = $berjalan->concat($selesai);
 @endphp
 
 @section('isi')
@@ -61,7 +62,7 @@
                             {{ $lencana->is_active ? 'Aktif' : 'Nonaktif' }}
                         </x-pelat>
 
-                        <p class="ct-lencana__syarat">Sudah diraih {{ $lencana->jumlah_peraih }} pengguna</p>
+                        <p class="ct-lencana__syarat">Sudah diraih {{ $pengguna[$lencana->id]['meraih'] }} pengguna</p>
 
                         <div class="ct-lencana__aksi">
                             <x-tombol varian="sekunder" data-buka-modal="modal-lencana-ubah-{{ $lencana->id }}">
@@ -83,8 +84,8 @@
                                 @csrf
                                 @method('DELETE')
                                 <x-tombol varian="bahaya" tipe="submit"
-                                          title="{{ $lencana->jumlah_peraih > 0
-                                              ? 'Sudah diraih '.$lencana->jumlah_peraih.' pengguna — nonaktifkan saja'
+                                          title="{{ $pengguna[$lencana->id]['meraih'] > 0
+                                              ? 'Sudah diraih '.$pengguna[$lencana->id]['meraih'].' pengguna — nonaktifkan saja'
                                               : 'Hapus lencana ini' }}">
                                     Hapus
                                 </x-tombol>
