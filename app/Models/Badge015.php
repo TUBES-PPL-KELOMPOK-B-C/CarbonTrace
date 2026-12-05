@@ -45,8 +45,9 @@ class Badge015 extends Model
 
     public const ZONA = 'Asia/Jakarta';
 
-    // Medali rakitan: admin memilih bentuk dan warna logam, ikonnya dari kolom icon. Warna logam
-    // adalah gaya per lencana, bukan tingkat kemajuan: satu lencana tidak naik dari perunggu ke emas.
+    // Medali rakitan: admin memilih bentuk dan ikon per lencana, lalu warna logam per tahap. Medali
+    // di galeri memakai logam tahap tertinggi yang sudah dicapai, jadi lencana besar berganti
+    // warna seiring kemajuan (misalnya 300 perunggu, 500 perak, 1000 emas).
     public const BENTUK = [
         'bulat' => 'Bulat',
         'perisai' => 'Perisai',
@@ -62,15 +63,32 @@ class Badge015 extends Model
         'obsidian' => 'Obsidian',
     ];
 
+    // Urutan logam bawaan untuk tahap ke-1 sampai ke-5. Admin boleh menggantinya per tahap.
+    public const LOGAM_BAWAAN = ['perunggu', 'perak', 'emas', 'zamrud', 'obsidian'];
+
+    // Paling banyak lima tahap, satu per warna logam.
+    public const MAKS_TAHAP = 5;
+
+    // Template bingkai profil yang diberikan saat lencana diraih penuh. Warnanya mengikuti logam
+    // tahap terakhir. null berarti lencana tidak memberi bingkai.
+    public const BINGKAI = [
+        'cincin' => 'Cincin',
+        'daun' => 'Daun',
+        'gerigi' => 'Gerigi',
+        'orbit' => 'Orbit',
+        'aurora' => 'Aurora',
+    ];
+
     protected $fillable = [
         'name',
         'description',
         'icon',
         'shape',
         'metal',
-        'gives_frame',
+        'frame_style',
         'type',
         'required_value',
+        'tiers',
         'is_active',
         'starts_at',
         'ends_at',
@@ -81,7 +99,7 @@ class Badge015 extends Model
         return [
             'required_value' => 'decimal:4',
             'is_active' => 'boolean',
-            'gives_frame' => 'boolean',
+            'tiers' => 'array',
             'starts_at' => 'date',
             'ends_at' => 'date',
         ];
@@ -109,14 +127,39 @@ class Badge015 extends Model
                     ->whereDate('ends_at', '>=', $hariIni)));
     }
 
-    // Kelas CSS medali rakitan: "ct-medali--perisai ct-medali--emas". Nilai yang tidak dikenali
-    // jatuh ke bawaan, supaya data lama atau salah ketik tetap tergambar.
-    public function kelasMedali(): string
+    // Kelas CSS medali rakitan: "ct-medali--perisai ct-medali--emas". Tanpa $tahap, logamnya dari
+    // tahap terakhir (rupa lencana penuh). Dengan $tahap (1-based), logam tahap itu; 0 berarti
+    // belum ada tahap, jadi logam tahap pertama. Nilai yang tidak dikenali jatuh ke bawaan.
+    public function kelasMedali(?int $tahap = null): string
     {
         $bentuk = array_key_exists((string) $this->shape, self::BENTUK) ? $this->shape : 'bulat';
-        $logam = array_key_exists((string) $this->metal, self::LOGAM) ? $this->metal : 'zamrud';
 
-        return "ct-medali--{$bentuk} ct-medali--{$logam}";
+        return "ct-medali--{$bentuk} ct-medali--".$this->logamTahap($tahap);
+    }
+
+    // Logam untuk satu tahap (1-based). null = tahap terakhir, 0 = tahap pertama.
+    public function logamTahap(?int $tahap = null): string
+    {
+        $tahapan = $this->tahapan();
+
+        if ($tahapan === []) {
+            return array_key_exists((string) $this->metal, self::LOGAM) ? $this->metal : 'zamrud';
+        }
+
+        $indeks = $tahap === null ? count($tahapan) - 1 : max(0, min($tahap, count($tahapan)) - 1);
+
+        return $tahapan[$indeks]['logam'];
+    }
+
+    public function memberiBingkai(): bool
+    {
+        return array_key_exists((string) $this->frame_style, self::BINGKAI);
+    }
+
+    // "Bingkai Daun" untuk pelat tabel admin dan galeri.
+    public function bingkaiTerbaca(): ?string
+    {
+        return $this->memberiBingkai() ? 'Bingkai '.self::BINGKAI[$this->frame_style] : null;
     }
 
     // Lencana yang musimnya sudah lewat. Dipakai tab "Selesai" di halaman admin.
@@ -217,23 +260,56 @@ class Badge015 extends Model
         return $this->angkaTerbaca($capaian).' dari '.$this->syaratTerbaca();
     }
 
-    // Ambang tiap tahap: ceil(syarat x n / 4) untuk n = 1..3, ditutup syarat itu sendiri. Angka
-    // kembar dibuang, jadi syarat kecil punya lebih sedikit tahap:
-    // 25 -> [7, 13, 19, 25], 7 -> [2, 4, 6, 7], 2 -> [1, 2], 1 -> [1].
-    // Rumus yang sama dipakai pratinjau JavaScript di formulir admin.
-    public function ambangTahap(): array
+    // Tahapan lencana: [['ambang' => 300.0, 'logam' => 'perunggu'], ...], angka naik, tahap
+    // terakhir = lencana penuh. Diambil dari kolom tiers yang diisi admin. Lencana tanpa tiers
+    // (dibuat lewat jalur lama yang hanya mengirim required_value) dibagi otomatis.
+    public function tahapan(): array
     {
-        $syarat = (float) $this->required_value;
+        $tersimpan = is_array($this->tiers) ? $this->tiers : [];
+        $tahapan = [];
 
+        foreach ($tersimpan as $i => $baris) {
+            $ambang = (float) ($baris['ambang'] ?? 0);
+            $logam = (string) ($baris['logam'] ?? '');
+
+            if ($ambang > 0) {
+                $tahapan[] = [
+                    'ambang' => $ambang,
+                    'logam' => array_key_exists($logam, self::LOGAM) ? $logam : (self::LOGAM_BAWAAN[$i] ?? 'zamrud'),
+                ];
+            }
+        }
+
+        if ($tahapan !== []) {
+            return $tahapan;
+        }
+
+        // Tanpa tiers, logam utama lencana (kolom metal) menjadi warna lencana penuh.
+        $otomatis = self::tahapOtomatis((float) $this->required_value);
+
+        if ($otomatis !== [] && array_key_exists((string) $this->metal, self::LOGAM)) {
+            $otomatis[array_key_last($otomatis)]['logam'] = $this->metal;
+        }
+
+        return $otomatis;
+    }
+
+    // Pembagian otomatis: ceil(syarat x n / jumlah) untuk n = 1..jumlah-1, ditutup syarat itu
+    // sendiri. Angka kembar dibuang, jadi syarat kecil punya lebih sedikit tahap:
+    // 25 -> [7, 13, 19, 25], 7 -> [2, 4, 6, 7], 2 -> [1, 2], 1 -> [1].
+    // Logamnya urutan bawaan. Tombol "Bagi otomatis" di formulir admin memakai rumus yang sama.
+    public static function tahapOtomatis(float $syarat, int $jumlah = BadgeMilestone015::JUMLAH_TAHAP): array
+    {
         if ($syarat <= 0) {
             return [];
         }
 
+        $jumlah = max(1, min(self::MAKS_TAHAP, $jumlah));
         $ambang = [];
 
-        for ($n = 1; $n < BadgeMilestone015::JUMLAH_TAHAP; $n++) {
+        for ($n = 1; $n < $jumlah; $n++) {
             // Pengurang kecil menahan galat pecahan, supaya 12 x 2 / 4 tetap 6, bukan 7.
-            $nilai = (float) ceil($syarat * $n / BadgeMilestone015::JUMLAH_TAHAP - 1e-9);
+            $nilai = (float) ceil($syarat * $n / $jumlah - 1e-9);
 
             if ($nilai > 0 && $nilai < $syarat && ! in_array($nilai, $ambang, true)) {
                 $ambang[] = $nilai;
@@ -242,7 +318,16 @@ class Badge015 extends Model
 
         $ambang[] = $syarat;
 
-        return $ambang;
+        return array_map(fn (float $nilai, int $i) => [
+            'ambang' => $nilai,
+            'logam' => self::LOGAM_BAWAAN[$i],
+        ], $ambang, array_keys($ambang));
+    }
+
+    // Ambang tiap tahap saja: [300.0, 500.0, 1000.0].
+    public function ambangTahap(): array
+    {
+        return array_column($this->tahapan(), 'ambang');
     }
 
     // "7, 13, 19, lalu 25 aktivitas" untuk kartu admin dan pratinjau formulir.

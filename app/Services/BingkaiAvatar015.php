@@ -10,8 +10,9 @@ use Illuminate\Support\Facades\DB;
 // PBI-13 Manajemen Lencana - Modul Gamifikasi (Man-015): bingkai profil sebagai hadiah lencana.
 //
 // Bingkai yang sedang dipakai tersimpan sebagai badge_user.frame_active. Bingkai itu hanya sah
-// selama lencananya masih ditandai gives_frame: kalau admin mencabut tandanya, bingkai berhenti
-// tampil tanpa barisnya dihapus.
+// selama lencananya masih punya template bingkai (frame_style): kalau admin mengganti ke "Tanpa
+// bingkai", bingkai berhenti tampil tanpa barisnya dihapus. Template dan warnanya dibaca dari
+// lencana, jadi ganti template oleh admin langsung terlihat pada semua pemakainya.
 //
 // Didaftarkan scoped di GamifikasiServiceProvider015, jadi tembolok di bawah hidup satu permintaan
 // saja: bilah atas, profil, dan papan peringkat di halaman yang sama tidak mengulang kueri.
@@ -43,7 +44,7 @@ class BingkaiAvatar015
             ->join('badge_user', 'badge_user.badge_id', '=', 'badges.id')
             ->whereIn('badge_user.user_id', $id->all())
             ->where('badge_user.frame_active', true)
-            ->where('badges.gives_frame', true)
+            ->whereIn('badges.frame_style', array_keys(Badge015::BINGKAI))
             ->get(['badges.*', 'badge_user.user_id as pemakai_id'])
             ->keyBy('pemakai_id');
 
@@ -58,7 +59,7 @@ class BingkaiAvatar015
     // banyak satu bingkai aktif per pengguna.
     public function pakai(User314 $pengguna, Badge015 $lencana): bool
     {
-        if (! $lencana->gives_frame) {
+        if (! $lencana->memberiBingkai()) {
             return false;
         }
 

@@ -13,7 +13,8 @@ class BadgeMilestone015 extends Model
     // Nama model berakhiran NIM, jadi tabelnya harus disebut sendiri.
     protected $table = 'badge_milestones';
 
-    // Satu lencana dipecah menjadi paling banyak empat tahap: 25%, 50%, 75%, dan 100% syarat.
+    // Jumlah tahap bawaan saat admin menekan "Bagi otomatis" atau lencana dibuat tanpa daftar
+    // tahap: 25%, 50%, 75%, dan 100% syarat. Admin boleh memakai 1 sampai Badge015::MAKS_TAHAP.
     public const JUMLAH_TAHAP = 4;
 
     // Poin untuk tiap tahap yang tercapai. Lencana jenis "poin" tidak memberi poin tahap, karena

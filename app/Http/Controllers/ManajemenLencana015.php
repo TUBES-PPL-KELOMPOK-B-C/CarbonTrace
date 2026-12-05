@@ -54,9 +54,8 @@ class ManajemenLencana015 extends Controller
     {
         Gate::authorize('create', Badge015::class);
 
-        Badge015::create($request->validated() + [
+        Badge015::create($request->dataLencana() + [
             'is_active' => $request->boolean('is_active', true),
-            'gives_frame' => $request->boolean('gives_frame'),
         ]);
 
         return redirect()->route('lencana.index')->with('sukses', 'Lencana ditambahkan.');
@@ -77,11 +76,22 @@ class ManajemenLencana015 extends Controller
             }
         }
 
-        // Syarat boleh diturunkan maupun dinaikkan. Diturunkan: pengguna yang tadinya belum
-        // memenuhi langsung meraihnya pada pemeriksaan berikutnya, dan itu memang benar.
-        // Dinaikkan: baris badge_user yang sudah ada tidak pernah dihapus, jadi lencana yang
-        // pernah diraih tidak dicabut.
-        $lencana->update($request->validated());
+        $data = $request->dataLencana();
+
+        // Tahap yang sudah dicapai seseorang tercatat dengan nomornya di badge_milestones. Kalau
+        // angka atau jumlah tahapnya diubah, nomor itu menunjuk ke ambang yang lain, jadi tahapnya
+        // dikunci. Warna logamnya masih boleh diganti karena tidak mengubah hitungan.
+        $ambangBaru = array_column($data['tiers'], 'ambang');
+
+        if ($ambangBaru !== $lencana->ambangTahap() && $this->pemeriksa->sudahAdaKemajuan($lencana)) {
+            return redirect()->route('lencana.index')
+                ->withInput()
+                ->withErrors(['tiers' => 'Tahap lencana ini sudah dicapai pengguna, jadi angka dan jumlah tahapnya dikunci. Warna logamnya masih bisa diganti.'])
+                ->with('galat', 'Tahap lencana ini sudah dicapai pengguna, jadi angka dan jumlah tahapnya tidak bisa diubah.');
+        }
+
+        // Selama belum ada yang mencapai satu tahap pun, syarat boleh diturunkan maupun dinaikkan.
+        $lencana->update($data);
 
         return redirect()->route('lencana.index')->with('sukses', 'Syarat lencana diperbarui.');
     }

@@ -448,6 +448,14 @@ class PemeriksaSyaratLencana015
         return ['peraih' => $peraih, 'menuju' => $menuju];
     }
 
+    // Apakah sudah ada pengguna yang mencapai minimal satu tahap atau meraih lencana ini. Dipakai
+    // untuk mengunci angka tahap saat admin mengubah lencana.
+    public function sudahAdaKemajuan(Badge015 $lencana): bool
+    {
+        return DB::table('badge_milestones')->where('badge_id', $lencana->id)->exists()
+            || DB::table('badge_user')->where('badge_id', $lencana->id)->exists();
+    }
+
     // Berapa pengguna yang sudah meraih satu lencana. Dipakai saat admin mencoba menghapusnya.
     public function jumlahPeraih(Badge015 $lencana): int
     {

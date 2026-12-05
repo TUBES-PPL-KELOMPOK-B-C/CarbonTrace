@@ -26,7 +26,10 @@
     @once
         @vite(['resources/css/bingkai-avatar-015.css'])
     @endonce
-    <span {{ $attributes->merge(['class' => 'ct-bingkai ct-bingkai--'.$ukuran.' ct-bingkai--'.($lencanaBingkai->metal ?: 'zamrud')]) }}
+    {{-- Template (cincin, daun, gerigi, orbit, aurora) dari lencana; warnanya logam tahap terakhir. --}}
+    <span {{ $attributes->merge(['class' => 'ct-bingkai ct-bingkai--'.$ukuran
+              .' ct-bingkai--'.$lencanaBingkai->logamTahap()
+              .' ct-bingkai--'.($lencanaBingkai->frame_style ?: 'cincin')]) }}
           data-bingkai="{{ $lencanaBingkai->id }}"
           title="Bingkai lencana {{ $lencanaBingkai->name }}">
         {{ $slot }}
