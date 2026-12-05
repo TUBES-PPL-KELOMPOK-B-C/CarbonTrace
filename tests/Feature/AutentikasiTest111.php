@@ -83,6 +83,25 @@ class AutentikasiTest111 extends TestCase
         $this->get(route('dashboard.index'))->assertSee("Halo, selamat datang, {$pengguna->name}!");
     }
 
+    public function test_animasi_pembuka_hanya_sekali_sesudah_masuk(): void
+    {
+        $pengguna = User::factory()->create(['password' => 'rahasia123']);
+
+        $this->post(route('auth.proses'), ['email' => $pengguna->email, 'password' => 'rahasia123'])
+            ->assertSessionHas('intro', true);
+        $this->get(route('dashboard.index'))
+            ->assertSee('data-intro', false)
+            ->assertSee('class="ap ap--intro"', false);
+
+        // Pindah halaman atau memuat ulang tidak memutarnya lagi
+        $this->get(route('dashboard.index'))
+            ->assertDontSee('data-intro', false)
+            ->assertSee('class="ap"', false);
+
+        // Masuk dari sesi yang sudah ada (loginAs/actingAs) juga tidak
+        $this->actingAs(User::factory()->create())->get(route('dashboard.index'))->assertDontSee('data-intro', false);
+    }
+
     public function test_sandi_salah_memberi_satu_pesan_umum(): void
     {
         $pengguna = User::factory()->create(['password' => 'rahasia123']);

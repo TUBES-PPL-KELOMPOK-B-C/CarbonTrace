@@ -317,3 +317,51 @@ a.ap-pengguna:focus-visible { outline: 2px solid var(--ct-primary); outline-offs
 .ap-akun-berganti__kotak h2 { margin: 0; font-size: 18px; }
 .ap-akun-berganti__kotak p { margin: 0; color: var(--ct-text-muted); line-height: 1.5; }
 .ap-akun-berganti__saran { font-size: 13px; }
+
+/* ---------- Animasi pembuka sesudah masuk (aplikasi-111.js) ----------
+   Urutan: lambang muncul di tengah (0-1 dtk), lalu melayang ke lambang sidebar sementara latar
+   memudar (1-1,7 dtk), kartu dashboard naik bergantian, dan sapaan tampil sesudahnya.
+   Tanpa JS: lapisan memudar sendiri dan semua isi tampil pada detik ke-3. */
+.ap-intro {
+  position: fixed; inset: 0; z-index: 200;
+  display: grid; place-items: center;
+  pointer-events: none;
+  animation: ap-intro-hilang .4s ease 3s forwards;
+}
+.ap-intro__latar {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--ct-primary) 24%, transparent) 0, transparent 34%),
+    radial-gradient(ellipse at 50% 46%, #0B2219 0, var(--ct-bg-alt) 62%, #050807 100%);
+}
+.ap-intro__isi { position: relative; display: grid; justify-items: center; gap: 10px; text-align: center; }
+.ap-intro__lambang {
+  width: 84px; height: 84px; margin-bottom: 6px;
+  color: var(--ct-primary);
+  filter: drop-shadow(0 0 22px color-mix(in srgb, var(--ct-primary) 65%, transparent));
+  animation: ap-intro-lambang .75s cubic-bezier(.2, .9, .25, 1.15) both;
+}
+.ap-intro__nama {
+  margin: 0;
+  font-size: 22px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase;
+  background: linear-gradient(90deg, var(--ct-text), color-mix(in srgb, var(--ct-accent) 70%, var(--ct-text)));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: ap-intro-naik .6s .25s ease-out both;
+}
+.ap-intro__slogan { margin: 0; font-size: 13px; color: var(--ct-text-muted); letter-spacing: .5px; animation: ap-intro-naik .6s .4s ease-out both; }
+@keyframes ap-intro-lambang { from { opacity: 0; transform: scale(.55) rotate(-12deg); } }
+@keyframes ap-intro-naik { from { opacity: 0; transform: translateY(10px); } }
+@keyframes ap-intro-hilang { to { opacity: 0; visibility: hidden; } }
+@keyframes ap-intro-tampil { from { opacity: 0; } to { opacity: 1; } }
+
+/* lambang sidebar menunggu lambang yang sedang melayang */
+.ap--intro .ap-merek__lambang { animation: ap-intro-tampil 0s 3s both; }
+/* JS berjalan: jadwal cadangan di atas dimatikan, urutannya diatur kelas dari aplikasi-111.js */
+.ap--intro-js .ap-intro { animation: none; }
+.ap--intro-js .ap-merek__lambang { animation: none; opacity: 0; }
+.ap--intro-mendarat .ap-merek__lambang { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-intro { display: none; }
+  .ap--intro .ap-merek__lambang { animation: none; opacity: 1; }
+}

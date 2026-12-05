@@ -101,7 +101,7 @@
     @stack('styles')
 </head>
 {{-- data-akun-*: dipakai aplikasi-111.js untuk memberi tahu bila akun di tab lain berganti --}}
-<body class="ap" data-akun-id="{{ $pengguna->id }}" data-akun-nama="{{ $namaDepan }}">
+<body class="ap{{ session('intro') ? ' ap--intro' : '' }}" data-akun-id="{{ $pengguna->id }}" data-akun-nama="{{ $namaDepan }}">
     <svg class="ap-simbol" aria-hidden="true" focusable="false">
         <symbol id="ct-lambang" viewBox="0 0 64 64">
             <path d="M32 4 56 18v28L32 60 8 46V18Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
@@ -110,6 +110,21 @@
             <polyline points="16,46 25,40 32,43 40,35 48,38" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
         </symbol>
     </svg>
+
+    {{-- Animasi pembuka, sekali sesudah masuk (flash 'intro' dari Autentikasi111): lambang di tengah
+         layar lalu melayang ke tempatnya di sidebar. Dijalankan aplikasi-111.js; tanpa JS lapisan ini
+         memudar sendiri setelah tiga detik. Hanya hiasan, jadi disembunyikan dari pembaca layar dan
+         tidak menghalangi klik. --}}
+    @if (session('intro'))
+        <div class="ap-intro" data-intro aria-hidden="true">
+            <div class="ap-intro__latar" data-intro-latar></div>
+            <div class="ap-intro__isi">
+                <svg class="ap-intro__lambang" data-intro-lambang focusable="false"><use href="#ct-lambang"/></svg>
+                <p class="ap-intro__nama" data-intro-teks>CarbonTrace</p>
+                <p class="ap-intro__slogan" data-intro-teks>Catat, pantau, kurangi.</p>
+            </div>
+        </div>
+    @endif
 
     <a href="#isi" class="ap-lewati">Langsung ke isi</a>
 

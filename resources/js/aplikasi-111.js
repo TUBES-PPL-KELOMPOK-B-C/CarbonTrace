@@ -135,3 +135,80 @@ window.addEventListener('scroll', () => {
 window.addEventListener('resize', () => {
     document.querySelectorAll('.ct-menu-titik-tiga__dropdown:not(.hidden)').forEach(letakkanMenu);
 });
+
+// Animasi pembuka sekali sesudah masuk (lapisan [data-intro] di layouts/aplikasi-111.blade.php).
+// 1. Lambang dan nama tampil di tengah layar selama kira-kira satu detik (animasi CSS).
+// 2. Lambang melayang ke lambang sidebar sambil mengecil, latar memudar, kartu dashboard naik bergantian.
+// 3. Lapisan dihapus, lalu sapaan "Halo, selamat datang" tampil penuh empat detik.
+// Bila pengguna memilih mengurangi gerakan, semuanya dilewati dan sapaan tampil seperti biasa.
+const intro = document.querySelector('[data-intro]');
+if (intro) {
+    const badan = document.body;
+    const tunda = (ms) => new Promise((selesai) => setTimeout(selesai, ms));
+    const toast = document.getElementById('ct-toast');
+
+    // Sapaan ditahan sampai animasi selesai. Id-nya diganti (dan tidak dikembalikan) supaya penghapus
+    // empat detik milik <x-notifikasi>, yang dihitung sejak halaman dimuat, tidak menemukannya; empat
+    // detiknya dihitung ulang sejak sapaan benar-benar terlihat.
+    const tahanSapaan = () => {
+        if (!toast) return;
+        toast.id = 'ct-toast-sapaan';
+        toast.style.display = 'none';
+    };
+    const tampilkanSapaan = () => {
+        if (!toast || !toast.isConnected) return;
+        toast.style.display = '';
+        setTimeout(() => toast.remove(), 4000);
+    };
+    const akhiri = () => {
+        intro.remove();
+        badan.classList.add('ap--intro-mendarat');
+        tampilkanSapaan();
+        // Kelas dilepas setelah kartu terakhir selesai naik, supaya efek hover kartu kembali berlaku.
+        setTimeout(() => badan.classList.remove('ap--intro', 'ap--intro-js', 'ap--intro-tiba', 'ap--intro-mendarat'), 1200);
+    };
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !intro.animate) {
+        intro.remove();
+        badan.classList.remove('ap--intro');
+    } else {
+        badan.classList.add('ap--intro-js');
+        tahanSapaan();
+
+        (async () => {
+            try {
+                await tunda(1050);
+                const lambang = intro.querySelector('[data-intro-lambang]');
+                const tujuan = document.querySelector('.ap-merek__lambang');
+                const dari = lambang.getBoundingClientRect();
+                const ke = tujuan?.getBoundingClientRect();
+                const gerak = { duration: 700, easing: 'cubic-bezier(.65, 0, .35, 1)', fill: 'forwards' };
+
+                badan.classList.add('ap--intro-tiba');
+                intro.querySelectorAll('[data-intro-teks]').forEach((teks) => teks.animate(
+                    [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-8px)' }],
+                    { duration: 220, easing: 'ease-in', fill: 'forwards' },
+                ));
+                intro.querySelector('[data-intro-latar]').animate(
+                    [{ opacity: 1 }, { opacity: 0 }],
+                    { duration: 520, delay: 160, easing: 'ease-out', fill: 'forwards' },
+                );
+
+                // Sidebar tersembunyi di layar sempit: lambang cukup mengecil dan memudar di tempat.
+                const terbang = ke && ke.width > 0
+                    ? lambang.animate([
+                        { transform: 'none' },
+                        {
+                            transform: `translate(${ke.left + ke.width / 2 - (dari.left + dari.width / 2)}px, ${ke.top + ke.height / 2 - (dari.top + dari.height / 2)}px) scale(${ke.width / dari.width})`,
+                            filter: 'drop-shadow(0 0 0 transparent)',
+                        },
+                    ], gerak)
+                    : lambang.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(.4)', opacity: 0 }], { ...gerak, duration: 450 });
+
+                await terbang.finished;
+            } finally {
+                akhiri();
+            }
+        })();
+    }
+}

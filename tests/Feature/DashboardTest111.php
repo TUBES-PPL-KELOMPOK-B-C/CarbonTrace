@@ -128,11 +128,22 @@ class DashboardTest111 extends TestCase
         $this->actingAs(User::factory()->create(['name' => 'Alvin Hibatullah']))
             ->get(route('dashboard.index'))
             ->assertOk()
-            ->assertSee('Halo, Alvin.')
+            ->assertSeeInOrder(['Selamat', 'Alvin'])
             ->assertSeeInOrder(['Emisi hari ini', '0,00', 'Emisi bulan ini', '0,00', 'Sisa kuota target', 'Tetapkan Target', 'EcoPoint', '0'])
             ->assertSee('Catat aktivitas pertamamu untuk melihat angkanya.')
             ->assertSee('Belum ada aktivitas.')
             ->assertDontSee('Gagal memuat');
+    }
+
+    public function test_salam_di_kepala_dashboard_mengikuti_jam_jakarta(): void
+    {
+        $alvin = User::factory()->create(['name' => 'Alvin Hibatullah']);
+        $harapan = ['07:30' => 'Selamat pagi, Alvin', '12:00' => 'Selamat siang, Alvin', '16:45' => 'Selamat sore, Alvin', '21:10' => 'Selamat malam, Alvin', '02:00' => 'Selamat malam, Alvin'];
+
+        foreach ($harapan as $jam => $salam) {
+            Carbon::setTestNow(Carbon::parse("2026-11-15 {$jam}", 'Asia/Jakarta'));
+            $this->actingAs($alvin)->get(route('dashboard.index'))->assertSee($salam)->assertSee('Minggu, 15 November 2026');
+        }
     }
 
     public function test_keempat_kartu_cocok_dengan_data_uji(): void
