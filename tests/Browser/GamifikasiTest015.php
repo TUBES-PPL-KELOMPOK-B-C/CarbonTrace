@@ -222,6 +222,57 @@ class GamifikasiTest015 extends DuskTestCase
         $this->assertSame($baru, Badge015::first()->ends_at->toDateString());
     }
 
+    public function test_admin_merakit_medali_dan_pratinjaunya_ikut_berubah(): void
+    {
+        $admin = $this->buatAdmin();
+
+        $this->browse(function (Browser $browser) use ($admin) {
+            $pratinjau = '#modal-lencana-tambah [data-pratinjau-medali] .ct-medali';
+
+            $browser->loginAs($admin)->visit('/admin/lencana')
+                ->click('[data-buka-modal="modal-lencana-tambah"]')
+                ->waitFor('#tambah-name')
+                ->assertAttributeContains($pratinjau, 'class', 'ct-medali--zamrud')
+                ->click('label[for="tambah-shape-perisai"]')
+                ->click('label[for="tambah-metal-emas"]')
+                ->click('label[for="tambah-icon-mahkota"]')
+                ->assertAttributeContains($pratinjau, 'class', 'ct-medali--perisai')
+                ->assertAttributeContains($pratinjau, 'class', 'ct-medali--emas')
+                ->check('#tambah-gives_frame')
+                ->assertAttributeContains($pratinjau, 'class', 'ct-medali--berkilau')
+                ->type('#tambah-name', 'Juara Desember')
+                ->click('label[for="tambah-type-aktivitas"]')
+                ->type('#tambah-required_value', '30')
+                ->within('#modal-lencana-tambah', fn (Browser $modal) => $modal->press('Simpan'))
+                ->waitForText('Lencana ditambahkan.')
+                ->assertSeeIn('.ct-tabel-lencana', 'Bingkai');
+        });
+
+        $lencana = Badge015::where('name', 'Juara Desember')->first();
+        $this->assertSame(['perisai', 'emas', 'mahkota', true], [$lencana->shape, $lencana->metal, $lencana->icon, $lencana->gives_frame]);
+    }
+
+    public function test_pengguna_memakai_lalu_melepas_bingkai_dari_galeri(): void
+    {
+        $pengguna = $this->buatPengguna();
+        $lencana = Badge015::create(['name' => 'Juara Desember', 'icon' => 'mahkota', 'shape' => 'perisai', 'metal' => 'emas',
+            'gives_frame' => true, 'type' => 'aktivitas', 'required_value' => 50, 'is_active' => true]);
+        DB::table('badge_user')->insert(['user_id' => $pengguna->id, 'badge_id' => $lencana->id, 'earned_at' => now()]);
+
+        $this->browse(function (Browser $browser) use ($pengguna) {
+            $browser->loginAs($pengguna)->visit('/lencana')
+                ->waitForText('Bingkaimu')
+                ->assertSee('Belum memakai bingkai')
+                ->press('Pakai sebagai bingkai')
+                ->waitForText('Bingkai Juara Desember terpasang di fotomu.')
+                ->assertPresent('.ct-bingkaimu .ct-bingkai.ct-bingkai--emas')
+                ->assertSee('Sedang dipakai')
+                ->press('Lepas bingkai')
+                ->waitForText('Bingkai dilepas.')
+                ->assertMissing('.ct-bingkaimu .ct-bingkai');
+        });
+    }
+
     public function test_admin_membuat_tantangan_lalu_masuk_tab_akan_datang(): void
     {
         $faktor = $this->siapkanMasterEmisi();

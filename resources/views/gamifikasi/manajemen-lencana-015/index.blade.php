@@ -71,11 +71,14 @@
                             <tr @class(['ct-tabel-lencana__baris--nonaktif' => ! $lencana->is_active])>
                                 <td data-kolom="Lencana">
                                     <div class="ct-tabel-lencana__nama">
-                                        <span class="ct-lencana__cakram ct-lencana__cakram--kecil" aria-hidden="true">
-                                            @include('gamifikasi.manajemen-lencana-015._ikon-lencana-015', ['nama' => $lencana->icon])
-                                        </span>
+                                        @include('gamifikasi.manajemen-lencana-015._medali-015', ['lencana' => $lencana, 'ukuran' => 'kecil'])
                                         <span>
-                                            <span class="ct-tantangan__judul">{{ $lencana->name }}</span>
+                                            <span class="ct-tantangan__judul">
+                                                {{ $lencana->name }}
+                                                @if ($lencana->gives_frame)
+                                                    <x-pelat varian="hampir" class="ct-pelat-bingkai">Bingkai</x-pelat>
+                                                @endif
+                                            </span>
                                             @if ($lencana->description)
                                                 <span class="ct-tantangan__kategori">{{ $lencana->description }}</span>
                                             @endif
@@ -152,9 +155,7 @@
                             <tr>
                                 <td data-kolom="Lencana">
                                     <div class="ct-tabel-lencana__nama">
-                                        <span class="ct-lencana__cakram ct-lencana__cakram--kecil" aria-hidden="true">
-                                            @include('gamifikasi.manajemen-lencana-015._ikon-lencana-015', ['nama' => $lencana->icon])
-                                        </span>
+                                        @include('gamifikasi.manajemen-lencana-015._medali-015', ['lencana' => $lencana, 'ukuran' => 'kecil'])
                                         <span>
                                             <span class="ct-tantangan__judul">{{ $lencana->name }}</span>
                                             <span class="ct-tantangan__kategori">{{ $lencana->syaratTerbaca() }}</span>
@@ -380,6 +381,32 @@
                 kelompok.addEventListener('change', perbarui);
                 syarat.addEventListener('input', perbarui);
                 perbarui();
+            });
+
+            // Pratinjau medali: bentuk, logam, dan ikon yang dipilih langsung tergambar.
+            document.querySelectorAll('form[id^="form-lencana-"]').forEach(function (form) {
+                var pratinjau = form.querySelector('[data-pratinjau-medali] .ct-medali');
+                if (!pratinjau) { return; }
+                var ikonMedali = pratinjau.querySelector('.ct-medali__ikon');
+
+                function pilihan(nama) {
+                    var pilih = form.querySelector('input[name="' + nama + '"]:checked');
+                    return pilih ? pilih.value : '';
+                }
+
+                function gambar() {
+                    pratinjau.className = pratinjau.className
+                        .replace(/ct-medali--(bulat|perisai|heksagon|bintang|perunggu|perak|emas|zamrud|obsidian)/g, '')
+                        .replace(/\s+/g, ' ').trim()
+                        + ' ct-medali--' + (pilihan('shape') || 'bulat') + ' ct-medali--' + (pilihan('metal') || 'zamrud');
+                    pratinjau.classList.toggle('ct-medali--berkilau', !!form.querySelector('input[name="gives_frame"][type="checkbox"]:checked'));
+                    var ikon = form.querySelector('input[name="icon"]:checked');
+                    var sumber = ikon ? form.querySelector('label[for="' + ikon.id + '"] svg') : null;
+                    if (sumber && ikonMedali) { ikonMedali.innerHTML = sumber.outerHTML; }
+                }
+
+                form.addEventListener('change', gambar);
+                gambar();
             });
 
             var modalGalat = @json($modalGalat);

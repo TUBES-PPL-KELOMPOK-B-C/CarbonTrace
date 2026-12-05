@@ -1,6 +1,10 @@
 /* Modul Gamifikasi (Man-015) — PBI-13 Manajemen Lencana.
    Token --ct-* berasal dari app.css; berkas ini hanya menambah komponen lencana. */
 
+/* Medali rakitan dan bingkai profil: berkas terpisah karena bingkai juga tampil di halaman
+   modul lain lewat <x-bingkai-avatar>. */
+@import './bingkai-avatar-015.css';
+
 /* Kisi kartu lencana: enam kolom di 1440px, empat di 768px, tiga di 375px. */
 .ct-lencana-kisi {
     display: grid;
@@ -28,18 +32,6 @@
     text-align: center;
 }
 
-.ct-lencana__cakram {
-    display: grid;
-    place-items: center;
-    width: 64px;
-    height: 64px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--ct-primary) 16%, transparent);
-    color: var(--ct-primary);
-    position: relative;
-}
-
-.ct-lencana__cakram svg { width: 32px; height: 32px; }
 
 .ct-lencana__nama {
     font-weight: 600;
@@ -58,11 +50,6 @@
 /* Keadaan terkunci: abu-abu DAN disebut dalam teks, supaya tidak hanya bergantung warna. */
 .ct-lencana--terkunci { background: var(--ct-bg-alt); }
 
-.ct-lencana--terkunci .ct-lencana__cakram {
-    background: color-mix(in srgb, var(--ct-text-muted) 18%, transparent);
-    color: var(--ct-text-muted);
-    filter: grayscale(1);
-}
 
 .ct-lencana__gembok {
     position: absolute;
@@ -225,7 +212,7 @@
         animation: ct-chip-naik 2200ms ease-out 1250ms both;
     }
 
-    .ct-lencana__cakram--muncul {
+    .ct-medali--muncul {
         animation: ct-medali-muncul 900ms cubic-bezier(.2, .9, .3, 1.25) 150ms both;
     }
 }
@@ -300,14 +287,6 @@
    PBI-13 Kelola Lencana (/admin/lencana): tabel, saklar, sel pengguna
    ========================================================================== */
 
-/* Medali kecil di sel nama, ukuran yang sama di tabel dan halaman pengguna. */
-.ct-lencana__cakram--kecil {
-    flex: none;
-    width: 40px;
-    height: 40px;
-}
-
-.ct-lencana__cakram--kecil svg { width: 20px; height: 20px; }
 
 .ct-tabel-lencana td { vertical-align: top; }
 
@@ -803,4 +782,89 @@
     .ct-tantangan-kartu__aksi,
     .ct-tantangan-kartu__aksi form,
     .ct-tombol-penuh { width: 100%; }
+}
+
+/* ==========================================================================
+   Medali rakitan dan bingkai di galeri dan formulir
+   ========================================================================== */
+
+.ct-lencana__hadiah {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ct-accent);
+}
+
+.ct-lencana__bingkai {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+}
+
+.ct-tautan-kecil {
+    padding: 2px 4px;
+    border: 0;
+    background: none;
+    color: var(--ct-primary);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ct-tautan-kecil:hover { text-decoration: underline; }
+.ct-tautan-kecil:focus-visible { outline: 2px solid var(--ct-primary); outline-offset: 2px; border-radius: 4px; }
+
+.ct-pelat-bingkai { margin-left: var(--ct-s2); vertical-align: middle; }
+
+/* Kartu "Bingkaimu" di atas galeri. */
+.ct-bingkaimu {
+    display: flex;
+    align-items: center;
+    gap: var(--ct-s4);
+    margin-bottom: var(--ct-s4);
+    padding: var(--ct-s4);
+    border: 1px solid var(--ct-border);
+    border-radius: var(--ct-r-card);
+    background: var(--ct-surface);
+}
+
+.ct-bingkaimu__foto {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--ct-surface-raised);
+    color: var(--ct-text);
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.ct-bingkaimu__judul { margin: 0; font-size: 15px; font-weight: 600; color: var(--ct-text); }
+.ct-bingkaimu__teks { margin: 2px 0 0; font-size: 13px; color: var(--ct-text-muted); max-width: 60ch; }
+
+/* Pratinjau medali di formulir admin. */
+.ct-pratinjau-medali {
+    display: flex;
+    align-items: center;
+    gap: var(--ct-s4);
+    padding: var(--ct-s3) var(--ct-s4);
+    border: 1px dashed var(--ct-border);
+    border-radius: var(--ct-r-card);
+}
+
+.ct-pratinjau-medali__teks { margin: 0; font-size: 13px; color: var(--ct-text-muted); }
+
+/* Contoh warna di pil logam. */
+.ct-pil--logam span { gap: 6px; }
+
+.ct-pil__contoh {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, var(--g015-1), var(--g015-2) 50%, var(--g015-3));
 }

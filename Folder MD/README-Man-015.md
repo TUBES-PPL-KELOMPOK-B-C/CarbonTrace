@@ -68,8 +68,8 @@ pengguna berubah.
 
 **Tabel yang dimiliki PBI ini**
 
-- `badges` — id, name, description, icon, type, required_value, is_active, starts_at, ends_at
-- `badge_user` — user_id, badge_id, earned_at
+- `badges` — id, name, description, icon, shape, metal, gives_frame, type, required_value, is_active, starts_at, ends_at
+- `badge_user` — user_id, badge_id, earned_at, frame_active
 - `badge_milestones` — user_id, badge_id, tahap, points, reached_at, celebrated_at
 
 **Tabel yang hanya dibaca (milik anggota lain, jangan diubah strukturnya)**
@@ -151,6 +151,8 @@ Schema::create('badge_user', function (Blueprint $table) {
 | `GET` | `/admin/lencana` | `lencana.index` | Tabel admin, tab Berjalan (`?tab=selesai` untuk tab Selesai) | auth + admin |
 | `GET` | `/admin/lencana/{lencana}/pengguna` | `lencana.pengguna` | Daftar yang meraih dan yang sedang menuju | auth + admin |
 | `PATCH` | `/admin/lencana/{lencana}/musim` | `lencana.perpanjang` | Perpanjang musim lencana yang selesai | auth + admin |
+| `POST` | `/lencana/{lencana}/bingkai` | `lencana.bingkai.pakai` | Pakai bingkai dari lencana yang diraih | auth |
+| `DELETE` | `/lencana/bingkai` | `lencana.bingkai.lepas` | Lepas bingkai | auth |
 | `POST` | `/admin/lencana` | `lencana.store` | Tambah lencana | auth + admin |
 | `PUT` | `/admin/lencana/{lencana}` | `lencana.update` | Ubah syarat | auth + admin |
 | `PATCH` | `/admin/lencana/{lencana}/status` | `lencana.status` | Aktif / nonaktif | auth + admin |
@@ -269,6 +271,30 @@ Lencana boleh diberi rentang tanggal untuk event, misalnya "Desember Hijau". Kos
 - **Galeri:** lencana yang akan datang tidak tampil, yang berjalan menyebut tenggatnya
   ("Berakhir 31 Des, 12 hari lagi"), yang selesai hanya tampil bagi peraihnya.
 
+#### Medali Rakitan dan Bingkai Profil
+
+Lencana tidak lagi seragam. Admin merakit medali tiap lencana, lalu boleh menandai lencana
+tertentu sebagai pemberi **bingkai profil**: apresiasi yang ikut terlihat orang lain, bukan
+hanya ikon di galeri.
+
+- **Medali** = bentuk (`bulat`, `perisai`, `heksagon`, `bintang`) + logam (`perunggu`, `perak`,
+  `emas`, `zamrud`, `obsidian`) + ikon. Digambar dengan CSS (`clip-path` dan gradien berlapis),
+  tanpa unggahan gambar, jadi rupanya selalu seragam mutunya. Bawaan `bulat` + `zamrud` sama
+  dengan rupa lama. Logam adalah gaya per lencana, bukan tingkat kemajuan.
+- **Palet logam** adalah variabel lokal modul `--g015-1/2/3/ikon` di
+  `resources/css/bingkai-avatar-015.css`, bukan token tim `--ct-*`.
+- **Bingkai:** lencana bertanda `gives_frame` memberi cincin logam di sekitar foto peraihnya,
+  dengan medali mini di pojok. Pengguna memilih satu bingkai di galeri ("Pakai sebagai bingkai"),
+  disimpan di `badge_user.frame_active`. Satu bingkai aktif per pengguna, dijaga
+  `BingkaiAvatar015::pakai()` dalam transaksi. Kalau admin mencabut tandanya, bingkai berhenti
+  tampil tanpa barisnya dihapus.
+- **Komponen `<x-bingkai-avatar :pengguna="$p" ukuran="kecil|sedang|besar">`** membungkus
+  avatar yang sudah ada. Tanpa bingkai aktif, isinya diteruskan apa adanya. CSS-nya dimuat
+  sendiri (`@once`), jadi bisa dipasang di halaman modul lain. Untuk banyak baris (papan
+  peringkat) pakai `BingkaiAvatar015::untukBanyak()` (satu kueri) dan kirim `:bingkai`.
+- **Pemasangan di bilah atas, profil, dan papan peringkat** menunggu persetujuan Alvin dan Rosi,
+  karena berkasnya milik mereka.
+
 #### Kasus Batas
 
 - Syarat diturunkan admin sampai beberapa tahap langsung terlampaui: tiap tahap dibayar sekali dan dirayakan sebagai satu ringkasan.
@@ -294,8 +320,11 @@ Lencana boleh diberi rentang tanggal untuk event, misalnya "Desember Hijau". Kos
 - [x] Memastikan: capaian lencana bermusim hanya menghitung yang terjadi di dalam musimnya
 - [x] Memastikan: lencana selesai dibekukan sampai musimnya diperpanjang
 - [x] Memastikan: jumlah peraih dan yang sedang menuju per lencana, tanpa id HTML kembar
+- [x] Memastikan: bentuk dan logam medali divalidasi, isian lama mendapat rupa bawaan
+- [x] Memastikan: bingkai hanya dari lencana yang diraih dan bertanda bingkai, satu yang aktif
+- [x] Memastikan: komponen bingkai tidak mengubah avatar tanpa bingkai, papan peringkat satu kueri
 
-Seluruhnya ada di `tests/Feature/ManajemenLencanaTest015.php` (57 tes), termasuk kasus batas
+Seluruhnya ada di `tests/Feature/ManajemenLencanaTest015.php` (64 tes), termasuk kasus batas
 syarat diturunkan/dinaikkan, lencana nonaktif, pemberian otomatis saat aktivitas dicatat dan
 saat tantangan selesai, kabar lonceng yang hanya muncul sekali, seluruh aturan tahapan, dan
 musim berlaku.
@@ -311,6 +340,11 @@ musim berlaku.
 | Model | `app/Models/Badge015.php` |
 | Model | `app/Models/BadgeUser015.php` |
 | Model | `app/Models/BadgeMilestone015.php` |
+| Migration | `database/migrations/2026_12_05_000003_tambah_medali_dan_bingkai_015.php` |
+| Service | `app/Services/BingkaiAvatar015.php` |
+| Komponen | `resources/views/components/bingkai-avatar.blade.php` |
+| Partial | `resources/views/gamifikasi/manajemen-lencana-015/_medali-015.blade.php` |
+| CSS | `resources/css/bingkai-avatar-015.css` |
 | Controller | `app/Http/Controllers/ManajemenLencana015.php` |
 | Form Request | `app/Http/Requests/SimpanManajemenLencana015.php` |
 | Policy | `app/Policies/ManajemenLencanaPolicy015.php` |
@@ -1030,15 +1064,19 @@ Seluruh teks berbahasa Indonesia, tanpa campuran.
 | #11, #25 | PBI-13, PBI-14, PBI-15 versi pertama | Digabung ke `main` |
 | #28 | 5 commit perbaikan hasil tinjauan: `3db7c4a`, `9a9aa91`, `fc0f139`, `886c7c6`, `12d1fe3` | Digabung ke `main` |
 
-**Tes browser:** `tests/Browser/GamifikasiTest015.php`, 14 tes Dusk (alur utama ketiga PBI,
+**Tes browser:** `tests/Browser/GamifikasiTest015.php`, 16 tes Dusk (alur utama ketiga PBI,
+medali rakitan dengan pratinjau langsung, memakai lalu melepas bingkai,
 animasi tahap lencana yang muncul sekali, pratinjau tahap admin, lencana bermusim di tabel admin,
-tab Selesai dengan tombol panah lalu perpanjang musim, responsif tiga lebar, dan papan ketik). Jalankan dengan `npm run build` lalu `php artisan dusk`.
+tab Selesai dengan tombol panah lalu perpanjang musim, responsif tiga lebar, dan papan ketik). Jalankan dengan `npm run build` lalu
+`php artisan dusk tests/Browser/GamifikasiTest015.php`. Path-nya wajib ditulis: suite Dusk hanya
+mengambil berkas berakhiran `Test.php`, sedangkan berkas ini berakhiran `015`, jadi
+`php artisan dusk` tanpa path melewatinya.
 
 **Masih terbuka:** jenis lencana `penurunan_emisi`, menunggu definisi dari PM.
 
 **Setelah menarik `main`:** jalankan `php artisan migrate`, karena ada dua migrasi perbaikan
-(`2026_12_04_000001` dan `2026_12_04_000002`) dan dua migrasi lencana
-(`2026_12_05_000001` tahapan, `2026_12_05_000002` musim).
+(`2026_12_04_000001` dan `2026_12_04_000002`) dan tiga migrasi lencana
+(`2026_12_05_000001` tahapan, `2026_12_05_000002` musim, `2026_12_05_000003` medali dan bingkai).
 
 ---
 

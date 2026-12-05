@@ -30,9 +30,9 @@
           data-bingkai="{{ $lencanaBingkai->id }}"
           title="Bingkai lencana {{ $lencanaBingkai->name }}">
         {{ $slot }}
-        <span class="ct-bingkai__lencana {{ $lencanaBingkai->kelasMedali() }}" aria-hidden="true">
-            @include('gamifikasi.manajemen-lencana-015._ikon-lencana-015', ['nama' => $lencanaBingkai->icon])
-        </span>
+        @include('gamifikasi.manajemen-lencana-015._medali-015', [
+            'lencana' => $lencanaBingkai, 'ukuran' => 'mini', 'kelas' => 'ct-bingkai__lencana',
+        ])
         <span class="sr-only">Memakai bingkai lencana {{ $lencanaBingkai->name }}</span>
     </span>
 @else

@@ -40,6 +40,30 @@
                 $jumlahTahapBaru = $tahapBaru->sum('jumlah');
             @endphp
 
+            {{-- Kartu "Bingkaimu": hanya kalau ada lencana yang memberi bingkai. --}}
+            @if ($daftar->contains(fn ($baris) => $baris['lencana']->gives_frame))
+                @php $saya = auth()->user(); @endphp
+                <section class="ct-bingkaimu" aria-labelledby="judul-bingkaimu">
+                    <x-bingkai-avatar :pengguna="$saya" :bingkai="$bingkaiAktif" ukuran="besar">
+                        @if ($saya->photo)
+                            <img class="ct-bingkaimu__foto" src="{{ asset('storage/'.$saya->photo) }}" alt="">
+                        @else
+                            <span class="ct-bingkaimu__foto">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($saya->name, 0, 1)) }}</span>
+                        @endif
+                    </x-bingkai-avatar>
+                    <div>
+                        <h2 id="judul-bingkaimu" class="ct-bingkaimu__judul">Bingkaimu</h2>
+                        <p class="ct-bingkaimu__teks">
+                            @if ($bingkaiAktif)
+                                Memakai bingkai {{ $bingkaiAktif->name }}. Bingkai ini ikut tampil di fotomu.
+                            @else
+                                Belum memakai bingkai. Raih lencana bertanda "Hadiah: bingkai profil" untuk memasangnya di fotomu.
+                            @endif
+                        </p>
+                    </div>
+                </section>
+            @endif
+
             <p class="text-sm mb-4" style="color: var(--ct-text-muted);">
                 Terbuka <strong style="color: var(--ct-text);">{{ $diraih }}</strong> dari {{ $daftar->count() }} lencana.
                 Tiap lencana dibagi beberapa tahap; setiap tahap yang kamu lewati memberi
@@ -76,17 +100,9 @@
                     @endphp
                     <li class="ct-lencana @unless ($baris['diraih']) ct-lencana--terkunci @endunless @if ($baru) ct-lencana--tahap-baru @endif"
                         @if ($baru) data-tahap-baru="{{ $baru['tahap'] }}" @endif>
-                        <span class="ct-lencana__cakram">
-                            @include('gamifikasi.manajemen-lencana-015._ikon-lencana-015', ['nama' => $lencana->icon])
-                            @unless ($baris['diraih'])
-                                <span class="ct-lencana__gembok" aria-hidden="true">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                         stroke-linecap="round" stroke-linejoin="round">
-                                        <rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>
-                                    </svg>
-                                </span>
-                            @endunless
-                        </span>
+                        @include('gamifikasi.manajemen-lencana-015._medali-015', [
+                            'lencana' => $lencana, 'ukuran' => 'sedang', 'terkunci' => ! $baris['diraih'],
+                        ])
 
                         <h3 class="ct-lencana__nama">{{ $lencana->name }}</h3>
 
@@ -143,6 +159,25 @@
                         @if ($baris['musim'] ?? null)
                             <p class="ct-lencana__musim">{{ $baris['musim'] }}</p>
                         @endif
+
+                        {{-- Bingkai profil: yang terkunci menyebut hadiahnya, yang sudah diraih bisa dipakai. --}}
+                        @if ($lencana->gives_frame)
+                            @if (! $baris['diraih'])
+                                <p class="ct-lencana__hadiah">Hadiah: bingkai profil</p>
+                            @elseif ($bingkaiAktif?->id === $lencana->id)
+                                <form method="POST" action="{{ route('lencana.bingkai.lepas') }}" class="ct-lencana__bingkai">
+                                    @csrf
+                                    @method('DELETE')
+                                    <span class="ct-lencana__hadiah">Sedang dipakai</span>
+                                    <button type="submit" class="ct-tautan-kecil">Lepas bingkai</button>
+                                </form>
+                            @else
+                                <form method="POST" action="{{ route('lencana.bingkai.pakai', $lencana) }}" class="ct-lencana__bingkai">
+                                    @csrf
+                                    <button type="submit" class="ct-tautan-kecil">Pakai sebagai bingkai</button>
+                                </form>
+                            @endif
+                        @endif
                     </li>
                 @endforeach
             </ul>
@@ -157,13 +192,22 @@
             <ul role="list" class="space-y-2">
                 @foreach ($baruDiraih as $lencana)
                     <li class="flex items-center gap-3">
-                        <span class="ct-lencana__cakram ct-lencana__cakram--muncul" style="width: 40px; height: 40px;">
-                            @include('gamifikasi.manajemen-lencana-015._ikon-lencana-015', ['nama' => $lencana->icon])
-                        </span>
-                        <span>
+                        @include('gamifikasi.manajemen-lencana-015._medali-015', [
+                            'lencana' => $lencana, 'ukuran' => 'kecil', 'kelas' => 'ct-medali--muncul',
+                        ])
+                        <span class="flex-1">
                             <strong class="block text-sm">{{ $lencana->name }}</strong>
                             <span class="text-xs" style="color: var(--ct-text-muted);">{{ $lencana->syaratTerbaca() }}</span>
+                            @if ($lencana->gives_frame)
+                                <span class="block text-xs mt-1" style="color: var(--ct-accent);">Bingkai profil baru terbuka.</span>
+                            @endif
                         </span>
+                        @if ($lencana->gives_frame)
+                            <form method="POST" action="{{ route('lencana.bingkai.pakai', $lencana) }}">
+                                @csrf
+                                <x-tombol varian="sekunder" tipe="submit">Pakai sekarang</x-tombol>
+                            </form>
+                        @endif
                     </li>
                 @endforeach
             </ul>
@@ -193,7 +237,7 @@
 
             modal.classList.remove('hidden');
             modal.style.display = 'flex';
-            var tombolTutup = modal.querySelector('button');
+            var tombolTutup = modal.querySelector('[onclick*="modal-lencana-baru"]') || modal.querySelector('button');
             if (tombolTutup) {
                 tombolTutup.focus();
             }

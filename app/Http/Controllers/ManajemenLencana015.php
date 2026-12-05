@@ -176,6 +176,7 @@ class ManajemenLencana015 extends Controller
             'daftar' => $this->pemeriksa->galeri($pengguna),
             'baruDiraih' => $baru,
             'tahapBaru' => $tahapBaru,
+            'bingkaiAktif' => app(BingkaiAvatar015::class)->untuk($pengguna),
         ]);
     }
 }

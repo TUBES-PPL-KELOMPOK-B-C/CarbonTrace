@@ -16,9 +16,7 @@
 
     <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
         <div class="ct-lencana-pengguna__kepala">
-            <span class="ct-lencana__cakram ct-lencana__cakram--kecil" aria-hidden="true">
-                @include('gamifikasi.manajemen-lencana-015._ikon-lencana-015', ['nama' => $lencana->icon])
-            </span>
+            @include('gamifikasi.manajemen-lencana-015._medali-015', ['lencana' => $lencana, 'ukuran' => 'kecil'])
             <div>
                 <h2 class="text-xl font-bold m-0" style="color: var(--ct-text);">{{ $lencana->name }}</h2>
                 <p class="text-sm m-0 mt-1" style="color: var(--ct-text-muted);">

@@ -18,6 +18,15 @@
 <input type="hidden" name="_modal" value="{{ $modalId }}">
 
 <div class="space-y-4">
+    {{-- Pratinjau medali: kelasnya diganti JavaScript setiap kali bentuk, logam, atau ikon dipilih. --}}
+    <div class="ct-pratinjau-medali" data-pratinjau-medali>
+        @include('gamifikasi.manajemen-lencana-015._medali-015', [
+            'lencana' => $lencana ?? new \App\Models\Badge015(['shape' => 'bulat', 'metal' => 'zamrud', 'icon' => 'bintang']),
+            'ukuran' => 'besar',
+        ])
+        <p class="ct-pratinjau-medali__teks">Rupa medali di galeri pengguna.</p>
+    </div>
+
     <x-isian label="Nama lencana" nama="name" :id="$awalan.'name'" wajib
              :nilai="$lencana?->name" placeholder="Tujuh Hari Lurus" maxlength="80" />
 
@@ -75,6 +84,39 @@
         </div>
     </fieldset>
 
+    {{-- Bentuk dan logam medali: pil horizontal, sama seperti jenis syarat. --}}
+    <fieldset class="ct-pilihan" id="{{ $awalan }}shape" @error('shape') aria-invalid="true" @enderror>
+        <legend class="ct-label">Bentuk medali</legend>
+        <div class="ct-pilihan__pil">
+            @foreach (\App\Models\Badge015::BENTUK as $kunci => $label)
+                <label class="ct-pil" for="{{ $awalan }}shape-{{ $kunci }}">
+                    <input type="radio" name="shape" value="{{ $kunci }}" id="{{ $awalan }}shape-{{ $kunci }}"
+                           @checked(old('shape', $lencana?->shape ?? 'bulat') === $kunci)>
+                    <span>{{ $label }}</span>
+                </label>
+            @endforeach
+        </div>
+        @error('shape')
+            <span class="ct-galat" role="alert">{{ $message }}</span>
+        @enderror
+    </fieldset>
+
+    <fieldset class="ct-pilihan" id="{{ $awalan }}metal" @error('metal') aria-invalid="true" @enderror>
+        <legend class="ct-label">Warna logam</legend>
+        <div class="ct-pilihan__pil">
+            @foreach (\App\Models\Badge015::LOGAM as $kunci => $label)
+                <label class="ct-pil ct-pil--logam" for="{{ $awalan }}metal-{{ $kunci }}">
+                    <input type="radio" name="metal" value="{{ $kunci }}" id="{{ $awalan }}metal-{{ $kunci }}"
+                           @checked(old('metal', $lencana?->metal ?? 'zamrud') === $kunci)>
+                    <span><i class="ct-pil__contoh ct-medali--{{ $kunci }}" aria-hidden="true"></i>{{ $label }}</span>
+                </label>
+            @endforeach
+        </div>
+        @error('metal')
+            <span class="ct-galat" role="alert">{{ $message }}</span>
+        @enderror
+    </fieldset>
+
     {{-- Ikon sebagai kisi medali: admin memilih gambarnya, bukan membaca namanya. Namanya tetap
          dibacakan pembaca layar lewat aria-label. --}}
     <fieldset class="ct-pilihan" id="{{ $awalan }}icon" @error('icon') aria-invalid="true" @enderror>
@@ -95,6 +137,18 @@
             <span class="ct-galat" role="alert">{{ $message }}</span>
         @enderror
     </fieldset>
+
+    <label class="flex items-start gap-2 text-sm" for="{{ $awalan }}gives_frame">
+        <input type="hidden" name="gives_frame" value="0">
+        <input type="checkbox" name="gives_frame" id="{{ $awalan }}gives_frame" value="1" class="mt-1"
+               @checked(old('gives_frame', $lencana?->gives_frame ?? false))>
+        <span>
+            Beri bingkai profil kepada peraihnya.
+            <span class="block text-xs" style="color: var(--ct-text-muted);">
+                Pakai untuk lencana yang sulit atau lencana event, supaya bingkainya tetap langka.
+            </span>
+        </span>
+    </label>
 
     <label class="flex items-center gap-2 text-sm" for="{{ $awalan }}is_active">
         <input type="hidden" name="is_active" value="0">
