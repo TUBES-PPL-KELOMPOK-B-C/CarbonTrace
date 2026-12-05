@@ -87,15 +87,32 @@ pengguna berubah.
 **Aturan validasi**
 
 - name wajib, maksimal 80 karakter, unik
-- type wajib, salah satu dari: poin, streak, penurunan_emisi, tantangan
-- required_value wajib, desimal lebih besar dari 0
+- type wajib, salah satu dari: poin, runtutan, aktivitas, emisi, tantangan
+- required_value wajib, desimal lebih besar dari 0, maksimal 1.000.000
 - icon wajib, maksimal 40 karakter
+
+> **Status jenis syarat.** Spesifikasi awal menyebut `streak` dan `penurunan_emisi`. `streak`
+> diterapkan dengan nama `runtutan` (hari berturut-turut mencatat). `penurunan_emisi` belum
+> diterapkan: definisinya (dibanding periode apa, dan berapa lama) masih menunggu jawaban PM.
+> Sebagai gantinya ada `aktivitas` (jumlah catatan) dan `emisi` (total kg CO2e tercatat).
 
 **Logika bisnis yang harus diperhatikan**
 
 - Pemeriksaan syarat diletakkan di satu kelas Service, dipanggil lewat event setelah aktivitas dicatat atau poin bertambah.
 - Satu lencana hanya boleh diraih sekali per pengguna. Tegakkan dengan kunci unik gabungan pada badge_user.
 - Mengubah nilai ambang tidak mencabut lencana yang sudah diraih.
+
+**Penerapan**
+
+- Seluruh pemeriksaan ada di `PemeriksaSyaratLencana015::periksa()`. Lencana ditulis dengan
+  `insertOrIgnore`, jadi dua pemeriksaan yang berjalan bersamaan tidak menghasilkan baris ganda.
+- Pemicunya ada empat:
+  1. aktivitas disimpan (listener `eloquent.saved` di `GamifikasiServiceProvider015`, tanpa menyentuh kode modul Pencatatan);
+  2. poin hadiah tantangan dibayar (PBI-15);
+  3. sapuan harian `lencana:periksa` pukul 01.00 WIB, untuk syarat yang berubah dari modul lain seperti runtutan;
+  4. galeri dibuka.
+- Lencana yang baru terbuka dikabarkan sekali lewat lonceng notifikasi (`LencanaTerbuka015`) dan
+  dirayakan sekali di galeri; setelah itu notifikasinya ditandai terbaca.
 
 #### Skema Migrasi
 
@@ -109,12 +126,16 @@ Schema::create('badges', function (Blueprint $table) {
     $table->decimal('required_value', 12, 4);
     $table->boolean('is_active')->default(true);
     $table->timestamps();
+
+    $table->index(['is_active', 'type']);
 });
 Schema::create('badge_user', function (Blueprint $table) {
     $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
     $table->foreignId('badge_id')->constrained('badges')->cascadeOnDelete();
     $table->timestamp('earned_at')->nullable();
     $table->timestamps();
+
+    $table->unique(['user_id', 'badge_id']);   // satu lencana sekali per pengguna
 });
 ```
 
@@ -176,35 +197,44 @@ Schema::create('badge_user', function (Blueprint $table) {
 
 #### Pengujian yang Wajib Ada
 
-- [ ] Menolak ketika aturan dilanggar: name wajib
-- [ ] Menolak ketika aturan dilanggar: type wajib
-- [ ] Menolak ketika aturan dilanggar: required_value wajib
-- [ ] Menolak ketika aturan dilanggar: icon wajib
-- [ ] Memastikan: lencana otomatis diberikan ketika syaratnya terpenuhi
-- [ ] Memastikan: tidak muncul baris ganda pada badge_user
-- [ ] Memastikan: lencana yang pernah diraih tidak dapat dihapus permanen
+- [x] Menolak ketika aturan dilanggar: name wajib
+- [x] Menolak ketika aturan dilanggar: type wajib
+- [x] Menolak ketika aturan dilanggar: required_value wajib
+- [x] Menolak ketika aturan dilanggar: icon wajib
+- [x] Memastikan: lencana otomatis diberikan ketika syaratnya terpenuhi
+- [x] Memastikan: tidak muncul baris ganda pada badge_user
+- [x] Memastikan: lencana yang pernah diraih tidak dapat dihapus permanen
+
+Seluruhnya ada di `tests/Feature/ManajemenLencanaTest015.php` (28 tes), termasuk kasus batas
+syarat diturunkan/dinaikkan, lencana nonaktif, pemberian otomatis saat aktivitas dicatat dan
+saat tantangan selesai, serta kabar lonceng yang hanya muncul sekali.
 
 **Berkas yang dibuat**
 
 | Jenis | Berkas |
 |---|---|
-| Migration | `database/migrations/2026_01_01_0000_create_badges_table_015.php` |
-| Migration | `database/migrations/2026_01_01_0000_create_badge_user_table_015.php` |
+| Migration | `database/migrations/2026_11_23_000001_create_badges_table_015.php` |
+| Migration | `database/migrations/2026_11_23_000002_create_badge_user_table_015.php` |
 | Model | `app/Models/Badge015.php` |
 | Model | `app/Models/BadgeUser015.php` |
 | Controller | `app/Http/Controllers/ManajemenLencana015.php` |
 | Form Request | `app/Http/Requests/SimpanManajemenLencana015.php` |
 | Policy | `app/Policies/ManajemenLencanaPolicy015.php` |
+| Service | `app/Services/PemeriksaSyaratLencana015.php` |
+| Notification | `app/Notifications/LencanaTerbuka015.php` |
+| Provider | `app/Providers/GamifikasiServiceProvider015.php` |
+| Command | `app/Console/Commands/PeriksaLencana015.php` (`lencana:periksa`) |
 | View daftar | `resources/views/gamifikasi/manajemen-lencana-015/index.blade.php` |
 | View formulir | `resources/views/gamifikasi/manajemen-lencana-015/form.blade.php` |
+| View galeri | `resources/views/gamifikasi/manajemen-lencana-015/galeri.blade.php` |
 | Seeder | `database/seeders/ManajemenLencanaSeeder015.php` |
 | Feature Test | `tests/Feature/ManajemenLencanaTest015.php` |
 
 **Kriteria selesai**
 
-- [ ] Lencana otomatis diberikan ketika syaratnya terpenuhi
-- [ ] Tidak muncul baris ganda pada badge_user
-- [ ] Lencana yang pernah diraih tidak dapat dihapus permanen
+- [x] Lencana otomatis diberikan ketika syaratnya terpenuhi
+- [x] Tidak muncul baris ganda pada badge_user
+- [x] Lencana yang pernah diraih tidak dapat dihapus permanen
 
 ---
 
