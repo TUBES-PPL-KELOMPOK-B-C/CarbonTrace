@@ -19,21 +19,22 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Tamu yang membuka halaman di balik auth dipantulkan ke halaman masuk (KF-01);
-        // pengguna yang sudah masuk tidak bisa membuka halaman masuk/daftar lagi (ke dashboard).
+        // Middleware administrator menggunakan sistem role tim
+        $middleware->alias([
+            'admin' => \App\Http\Middleware\PastikanAdministrator314::class,
+        ]);
+
+        // Pengaturan redirect autentikasi
         $middleware->redirectGuestsTo(fn () => route('auth.masuk'));
         $middleware->redirectUsersTo(fn () => route('dashboard.index'));
 
-        // Memutus sesi pengguna di perangkat lain seketika apabila akun dinonaktifkan (PBI-01).
+        // Pemeriksaan akun aktif dan pencatatan notifikasi
         $middleware->web(append: [
             \App\Http\Middleware\PastikanAkunAktif314::class,
-            // Lonceng notifikasi: setiap simpan/ubah/hapus yang berhasil dicatat (Alvin-111)
             \App\Http\Middleware\CatatNotifikasiPengisian111::class,
         ]);
 
-        // Rute JSON yang bisa dicoba lewat Postman atau curl tanpa token CSRF. Masuk, daftar,
-        // dan keluar hanya menerima badan JSON, yang tidak bisa dikirim formulir situs lain.
-        // Rute api lain sengaja tidak dibebaskan.
+        // Pengecualian CSRF untuk endpoint API
         $middleware->preventRequestForgery(except: [
             'api/masuk',
             'api/daftar',
