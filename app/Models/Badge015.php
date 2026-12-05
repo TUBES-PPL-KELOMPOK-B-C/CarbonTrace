@@ -25,6 +25,15 @@ class Badge015 extends Model
         'tantangan' => 'tantangan selesai',
     ];
 
+    // Satuan pendek untuk kalimat ajakan tahap: "Tinggal 6 aktivitas lagi", "Tinggal 2 hari lagi".
+    public const SATUAN_SINGKAT = [
+        'poin' => 'poin',
+        'runtutan' => 'hari',
+        'aktivitas' => 'aktivitas',
+        'emisi' => 'kg CO2e',
+        'tantangan' => 'tantangan',
+    ];
+
     protected $fillable = [
         'name',
         'description',
@@ -64,6 +73,23 @@ class Badge015 extends Model
     public function kemajuanTerbaca(float $capaian): string
     {
         return $this->angkaTerbaca($capaian).' dari '.$this->syaratTerbaca();
+    }
+
+    // "13 aktivitas", "2,5 kg CO2e": angka tahap beserta satuan pendeknya.
+    public function angkaDenganSatuan(float $angka): string
+    {
+        return $this->angkaTerbaca($angka).' '.(self::SATUAN_SINGKAT[$this->type] ?? $this->type);
+    }
+
+    // Kalimat ajakan di bawah batang tahap. Tahap terakhir adalah lencana itu sendiri, jadi
+    // kalimatnya menyebut lencananya, bukan nomor tahap.
+    public function ajakanTahap(float $sisa, int $tahapBerikut, int $jumlahTahap): string
+    {
+        $jarak = 'Tinggal '.$this->angkaDenganSatuan(max(0.0, $sisa)).' lagi';
+
+        return $tahapBerikut >= $jumlahTahap
+            ? $jarak.' untuk meraih lencana ini'
+            : $jarak.' ke tahap '.$tahapBerikut;
     }
 
     private function angkaTerbaca(float|string $angka): string

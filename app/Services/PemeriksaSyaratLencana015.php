@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Badge015;
+use App\Models\BadgeMilestone015;
+use App\Models\PointLog015;
 use App\Models\User314;
 use App\Notifications\LencanaTerbuka015;
 use Illuminate\Support\Collection;
@@ -42,6 +44,14 @@ class PemeriksaSyaratLencana015
         $capaian = $this->capaian($pengguna);
         $sudahDiraih = $this->idYangSudahDiraih($pengguna);
 
+        // Tahap dicatat lebih dulu. Poin tahap menaikkan users.points, sehingga lencana jenis
+        // "poin" bisa ikut terbuka: capaian dihitung ulang satu kali sebelum lencana diperiksa.
+        // Pengulangannya berhenti di sini, karena tahap lencana jenis poin tidak memberi poin.
+        if ($this->catatTahap($pengguna, $capaian, $sudahDiraih) > 0) {
+            $capaian = $this->capaian($pengguna);
+            $this->catatTahap($pengguna, $capaian, $sudahDiraih);
+        }
+
         $layak = Badge015::aktif()
             ->whereNotIn('id', $sudahDiraih->all() ?: [0])
             ->get()
@@ -69,6 +79,152 @@ class PemeriksaSyaratLencana015
         $diberikan->each(fn (Badge015 $lencana) => $pengguna->notify(new LencanaTerbuka015($lencana)));
 
         return $diberikan;
+    }
+
+    // --- Tahapan lencana --------------------------------------------------------------------
+
+    // Ambang tiap tahap: ceil(syarat x n / 4) untuk n = 1..4, tahap terakhir sama dengan syarat.
+    // Angka kembar dibuang, jadi syarat kecil punya lebih sedikit tahap:
+    // 25 -> [7, 13, 19, 25], 7 -> [2, 4, 6, 7], 2 -> [1, 2], 1 -> [1].
+    public function ambangTahap(Badge015 $lencana): array
+    {
+        $syarat = (float) $lencana->required_value;
+
+        if ($syarat <= 0) {
+            return [];
+        }
+
+        $ambang = [];
+
+        for ($n = 1; $n < BadgeMilestone015::JUMLAH_TAHAP; $n++) {
+            // Pengurang kecil menahan galat pecahan, supaya 12 x 2 / 4 tetap 6, bukan 7.
+            $nilai = (float) ceil($syarat * $n / BadgeMilestone015::JUMLAH_TAHAP - 1e-9);
+
+            if ($nilai > 0 && $nilai < $syarat && ! in_array($nilai, $ambang, true)) {
+                $ambang[] = $nilai;
+            }
+        }
+
+        $ambang[] = $syarat;
+
+        return $ambang;
+    }
+
+    // Berapa tahap yang sudah dilewati untuk satu capaian.
+    public function tahapTercapai(array $ambang, float $capaian): int
+    {
+        return count(array_filter($ambang, fn (float $batas) => $capaian >= $batas));
+    }
+
+    // Mencatat tahap yang baru tercapai dan membayar poinnya. Mengembalikan jumlah poin yang
+    // dibayarkan pada panggilan ini.
+    //
+    // Tahap terakhir tidak dicatat di sini: itu lencana penuh, urusan badge_user. Lencana yang
+    // sudah diraih dilewati seluruhnya, termasuk yang diraih sebelum tahapan ada.
+    public function catatTahap(User314 $pengguna, array $capaian, ?Collection $sudahDiraih = null): int
+    {
+        $sudahDiraih ??= $this->idYangSudahDiraih($pengguna);
+
+        $lencanaTerbuka = Badge015::aktif()
+            ->whereNotIn('id', $sudahDiraih->all() ?: [0])
+            ->get();
+
+        $dibayar = 0;
+        $sekarang = now();
+
+        foreach ($lencanaTerbuka as $lencana) {
+            if (! array_key_exists($lencana->type, $capaian)) {
+                continue;
+            }
+
+            $ambang = $this->ambangTahap($lencana);
+            $sebelumAkhir = count($ambang) - 1;
+            $tercapai = min($this->tahapTercapai($ambang, $capaian[$lencana->type]), $sebelumAkhir);
+            $poin = $lencana->type === 'poin' ? 0 : BadgeMilestone015::POIN_TAHAP;
+
+            for ($tahap = 1; $tahap <= $tercapai; $tahap++) {
+                $dibayar += $this->tulisTahap($pengguna, $lencana, $tahap, $poin, $sekarang);
+            }
+        }
+
+        if ($dibayar > 0) {
+            PointLog015::lupakanPapanPeringkat();
+        }
+
+        return $dibayar;
+    }
+
+    // Satu baris tahap. insertOrIgnore lebih dulu, sama seperti badge_user: hanya permintaan yang
+    // benar-benar menulis barisnya yang membayar poin, jadi tahap tidak pernah dibayar dua kali.
+    private function tulisTahap(User314 $pengguna, Badge015 $lencana, int $tahap, int $poin, $sekarang): int
+    {
+        return DB::transaction(function () use ($pengguna, $lencana, $tahap, $poin, $sekarang) {
+            $tertulis = DB::table('badge_milestones')->insertOrIgnore([
+                'user_id' => $pengguna->id,
+                'badge_id' => $lencana->id,
+                'tahap' => $tahap,
+                'points' => $poin,
+                'reached_at' => $sekarang,
+                'created_at' => $sekarang,
+                'updated_at' => $sekarang,
+            ]) > 0;
+
+            if (! $tertulis || $poin <= 0) {
+                return 0;
+            }
+
+            $alasan = PointLog015::alasanTahap($lencana->id, $tahap);
+
+            // Pengaman kedua, sama seperti hadiah tantangan: baris poin dengan alasan yang sama
+            // berarti tahap ini pernah dibayar (misalnya barisnya dihapus lalu dicatat ulang).
+            if (PointLog015::query()->where('user_id', $pengguna->id)->where('reason', $alasan)->exists()) {
+                return 0;
+            }
+
+            PointLog015::create([
+                'user_id' => $pengguna->id,
+                'points' => $poin,
+                'reason' => $alasan,
+                'created_at' => $sekarang,
+            ]);
+
+            $pengguna->increment('points', $poin);
+
+            return $poin;
+        });
+    }
+
+    // Tahap yang belum dirayakan, diringkas per lencana (tahap tertinggi dan total poinnya), lalu
+    // ditandai sudah dirayakan. Dipanggil sekali per pemuatan galeri, sama seperti
+    // rayakanYangBelumDibaca() untuk lencana penuh.
+    public function rayakanTahapBaru(User314 $pengguna): Collection
+    {
+        $baris = BadgeMilestone015::query()
+            ->with('lencana')
+            ->where('user_id', $pengguna->id)
+            ->belumDirayakan()
+            ->orderBy('badge_id')
+            ->orderBy('tahap')
+            ->get();
+
+        if ($baris->isEmpty()) {
+            return collect();
+        }
+
+        BadgeMilestone015::query()
+            ->whereIn('id', $baris->pluck('id'))
+            ->update(['celebrated_at' => now()]);
+
+        return $baris
+            ->filter(fn (BadgeMilestone015 $tahap) => $tahap->lencana !== null)
+            ->groupBy('badge_id')
+            ->map(fn (Collection $perLencana) => [
+                'lencana' => $perLencana->first()->lencana,
+                'tahap' => (int) $perLencana->max('tahap'),
+                'jumlah' => $perLencana->count(),
+                'poin' => (int) $perLencana->sum('points'),
+            ])
+            ->values();
     }
 
     // Satu lencana memenuhi syarat bila capaian pada jenisnya sudah menyamai required_value.
@@ -103,7 +259,19 @@ class PemeriksaSyaratLencana015
                 $capaianJenis = $capaian[$lencana->type] ?? 0.0;
                 $syarat = (float) $lencana->required_value;
 
+                $ambang = $this->ambangTahap($lencana);
+                $jumlahTahap = count($ambang);
+                $tahap = $diraih ? $jumlahTahap : min($this->tahapTercapai($ambang, $capaianJenis), $jumlahTahap);
+                $berikut = $tahap < $jumlahTahap ? $ambang[$tahap] : null;
+
                 return [
+                    // Tahapan: ambang tiap tahap, berapa yang sudah dilewati, dan jarak ke berikutnya.
+                    'ambang' => $ambang,
+                    'jumlah_tahap' => $jumlahTahap,
+                    'tahap' => $tahap,
+                    'ajakan' => $berikut === null
+                        ? null
+                        : $lencana->ajakanTahap($berikut - $capaianJenis, $tahap + 1, $jumlahTahap),
                     'lencana' => $lencana,
                     'diraih' => $diraih,
                     'earned_at' => $diraih && $tanggalRaih[$lencana->id]

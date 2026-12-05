@@ -4,14 +4,17 @@ namespace Tests\Feature;
 
 use App\Models\Activitie221;
 use App\Models\Badge015;
+use App\Models\BadgeMilestone015;
 use App\Models\Category;
 use App\Models\Challenge015;
 use App\Notifications\LencanaTerbuka015;
 use App\Services\PenghitungKemajuanTantangan015;
 use App\Models\User314;
 use App\Services\PemeriksaSyaratLencana015;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -494,5 +497,210 @@ class ManajemenLencanaTest015 extends TestCase
             ->assertSuccessful();
 
         $this->assertTrue(DB::table('badge_user')->where('user_id', $this->pengguna->id)->where('badge_id', $lencana->id)->exists());
+    }
+
+    // --- Tahapan lencana ---------------------------------------------------------------------
+
+    private function pemeriksa(): PemeriksaSyaratLencana015
+    {
+        return app(PemeriksaSyaratLencana015::class);
+    }
+
+    // Catatan aktivitas langsung ke tabel, tanpa lewat model Pencatatan, supaya listener
+    // eloquent.saved tidak ikut memeriksa: yang diuji di sini adalah periksa() itu sendiri.
+    private function catatAktivitas(int $jumlah): void
+    {
+        $kategori = DB::table('categories')->insertGetId(['name' => 'Listrik '.uniqid(), 'is_active' => true]);
+        $faktor = DB::table('emission_factors')->insertGetId([
+            'category_id' => $kategori, 'name' => 'Listrik PLN', 'unit' => 'kWh',
+            'factor_value' => 0.681, 'is_active' => true,
+        ]);
+
+        for ($i = 0; $i < $jumlah; $i++) {
+            DB::table('activities')->insert([
+                'user_id' => $this->pengguna->id, 'emission_factor_id' => $faktor,
+                'amount' => 1, 'emission' => 1, 'activity_date' => '2026-11-20',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+    }
+
+    private function poinPengguna(): int
+    {
+        return (int) DB::table('users')->where('id', $this->pengguna->id)->value('points');
+    }
+
+    public function test_ambang_tahap_dibulatkan_ke_angka_bersih(): void
+    {
+        $ambang = fn ($syarat, $jenis = 'aktivitas') => $this->pemeriksa()->ambangTahap(
+            new Badge015(['type' => $jenis, 'required_value' => $syarat])
+        );
+
+        $this->assertSame([7.0, 13.0, 19.0, 25.0], $ambang(25));
+        $this->assertSame([2.0, 4.0, 6.0, 7.0], $ambang(7, 'runtutan'));
+        $this->assertSame([3.0, 6.0, 9.0, 12.0], $ambang(12));
+        // Syarat kecil tidak bisa dipecah empat: angka kembar dibuang.
+        $this->assertSame([1.0, 2.0], $ambang(2, 'tantangan'));
+        $this->assertSame([1.0], $ambang(1, 'tantangan'));
+        $this->assertSame([1.0, 2.0, 2.5], $ambang('2.5', 'emisi'));
+    }
+
+    public function test_kunci_unik_menolak_tahap_ganda(): void
+    {
+        $lencana = $this->lencana(['type' => 'aktivitas', 'required_value' => 8]);
+        $baris = ['user_id' => $this->pengguna->id, 'badge_id' => $lencana->id, 'tahap' => 1, 'points' => 5];
+
+        DB::table('badge_milestones')->insert($baris);
+
+        $this->expectException(QueryException::class);
+        DB::table('badge_milestones')->insert($baris);
+    }
+
+    public function test_tahap_dibayar_lima_poin_tepat_sekali(): void
+    {
+        $lencana = $this->lencana(['name' => 'Delapan Catatan', 'type' => 'aktivitas', 'required_value' => 8]);
+        $this->catatAktivitas(4); // ambang 2 . 4 . 6 . 8: tahap 1 dan 2 terlewati
+
+        $this->pemeriksa()->periksa($this->pengguna);
+        $this->pemeriksa()->periksa($this->pengguna->fresh());
+
+        $this->assertSame([1, 2], BadgeMilestone015::where('badge_id', $lencana->id)->orderBy('tahap')->pluck('tahap')->all());
+        $this->assertSame(2, DB::table('point_logs')->where('user_id', $this->pengguna->id)->where('reason', 'like', 'Tahap lencana #'.$lencana->id.' %')->count());
+        $this->assertSame(10, $this->poinPengguna());
+    }
+
+    public function test_tahap_terakhir_adalah_lencana_penuh_bukan_baris_tahap(): void
+    {
+        $lencana = $this->lencana(['name' => 'Empat Catatan', 'type' => 'aktivitas', 'required_value' => 4]);
+        $this->catatAktivitas(4); // ambang 1 . 2 . 3 . 4: seluruhnya terlewati
+
+        $baru = $this->pemeriksa()->periksa($this->pengguna);
+
+        $this->assertTrue($baru->contains('id', $lencana->id));
+        $this->assertSame([1, 2, 3], BadgeMilestone015::where('badge_id', $lencana->id)->orderBy('tahap')->pluck('tahap')->all());
+        $this->assertSame(15, $this->poinPengguna());
+    }
+
+    public function test_lencana_jenis_poin_tidak_memberi_poin_tahap(): void
+    {
+        DB::table('users')->where('id', $this->pengguna->id)->update(['points' => 60]);
+        $lencana = $this->lencana(['name' => 'Seratus Poin', 'type' => 'poin', 'required_value' => 100]);
+
+        $this->pemeriksa()->periksa($this->pengguna->fresh());
+
+        // Tahap tetap tercatat (untuk animasi), tetapi tanpa poin: kalau memberi poin, poin
+        // tahapnya ikut mengisi lencana itu sendiri.
+        $this->assertSame([0, 0], BadgeMilestone015::where('badge_id', $lencana->id)->orderBy('tahap')->pluck('points')->all());
+        $this->assertSame(0, DB::table('point_logs')->where('user_id', $this->pengguna->id)->count());
+        $this->assertSame(60, $this->poinPengguna());
+    }
+
+    public function test_lencana_yang_sudah_diraih_tidak_mendapat_tahap(): void
+    {
+        $lencana = $this->lencana(['type' => 'aktivitas', 'required_value' => 4]);
+        DB::table('badge_user')->insert(['user_id' => $this->pengguna->id, 'badge_id' => $lencana->id, 'earned_at' => now()]);
+        $this->catatAktivitas(3);
+
+        $this->pemeriksa()->periksa($this->pengguna);
+
+        $this->assertSame(0, BadgeMilestone015::count());
+        $this->assertSame(0, $this->poinPengguna());
+    }
+
+    public function test_runtutan_yang_putus_tidak_membayar_tahap_ulang(): void
+    {
+        $lencana = $this->lencana(['name' => 'Delapan Hari', 'type' => 'runtutan', 'required_value' => 8]);
+        $ubahRuntutan = fn (int $hari) => DB::table('users')->where('id', $this->pengguna->id)->update(['streak_count' => $hari]);
+
+        $ubahRuntutan(5);
+        $this->pemeriksa()->periksa($this->pengguna->fresh());
+
+        $ubahRuntutan(0); // runtutan putus
+        $this->pemeriksa()->periksa($this->pengguna->fresh());
+
+        $ubahRuntutan(5); // menyusul lagi ke titik yang sama
+        $this->pemeriksa()->periksa($this->pengguna->fresh());
+
+        $this->assertSame(2, BadgeMilestone015::where('badge_id', $lencana->id)->count());
+        $this->assertSame(10, $this->poinPengguna());
+    }
+
+    public function test_poin_tahap_dapat_membuka_lencana_poin_pada_pemeriksaan_yang_sama(): void
+    {
+        DB::table('users')->where('id', $this->pengguna->id)->update(['points' => 45]);
+        $langkahPertama = $this->lencana(); // jenis poin, syarat 50
+        $this->lencana(['name' => 'Delapan Catatan', 'type' => 'aktivitas', 'required_value' => 8]);
+        $this->catatAktivitas(4); // dua tahap: +10 poin, jadi 55
+
+        $baru = $this->pemeriksa()->periksa($this->pengguna->fresh());
+
+        $this->assertTrue($baru->contains('id', $langkahPertama->id));
+        $this->assertSame(55, $this->poinPengguna());
+    }
+
+    public function test_menurunkan_syarat_mencatat_tahap_yang_terlewati_sekali(): void
+    {
+        $lencana = $this->lencana(['name' => 'Dua Puluh Catatan', 'type' => 'aktivitas', 'required_value' => 20]);
+        $this->catatAktivitas(6); // ambang 5 . 10 . 15 . 20: tahap 1
+
+        $this->pemeriksa()->periksa($this->pengguna);
+        $this->assertSame(5, $this->poinPengguna());
+
+        $lencana->update(['required_value' => 8]); // ambang baru 2 . 4 . 6 . 8: tahap 1-3
+        $this->pemeriksa()->periksa($this->pengguna->fresh());
+        $this->pemeriksa()->periksa($this->pengguna->fresh());
+
+        $this->assertSame([1, 2, 3], BadgeMilestone015::where('badge_id', $lencana->id)->orderBy('tahap')->pluck('tahap')->all());
+        $this->assertSame(15, $this->poinPengguna());
+    }
+
+    public function test_poin_tahap_membersihkan_cache_papan_peringkat(): void
+    {
+        Cache::put('papan_peringkat_minggu_poin', ['lama'], 300);
+        Cache::put('papan_peringkat_semua_streak', ['lama'], 300);
+        $this->lencana(['type' => 'aktivitas', 'required_value' => 8]);
+        $this->catatAktivitas(2);
+
+        $this->pemeriksa()->periksa($this->pengguna);
+
+        $this->assertFalse(Cache::has('papan_peringkat_minggu_poin'));
+        $this->assertFalse(Cache::has('papan_peringkat_semua_streak'));
+    }
+
+    public function test_galeri_mengirim_data_tahap_dan_merayakan_tahap_baru_sekali(): void
+    {
+        $lencana = $this->lencana(['name' => 'Delapan Catatan', 'type' => 'aktivitas', 'required_value' => 8]);
+        $this->catatAktivitas(5); // ambang 2 . 4 . 6 . 8: tahap 2, kurang 1 ke tahap 3
+
+        $jawaban = $this->actingAs($this->pengguna)->get(route('lencana.galeri'))->assertOk();
+
+        $baris = $jawaban->viewData('daftar')->firstWhere('lencana.id', $lencana->id);
+        $this->assertSame([2.0, 4.0, 6.0, 8.0], $baris['ambang']);
+        $this->assertSame(2, $baris['tahap']);
+        $this->assertSame(4, $baris['jumlah_tahap']);
+        $this->assertSame('Tinggal 1 aktivitas lagi ke tahap 3', $baris['ajakan']);
+
+        $rayakan = $jawaban->viewData('tahapBaru');
+        $this->assertCount(1, $rayakan);
+        $this->assertSame(2, $rayakan->first()['tahap']);
+        $this->assertSame(2, $rayakan->first()['jumlah']);
+        $this->assertSame(10, $rayakan->first()['poin']);
+        $this->assertSame(0, BadgeMilestone015::belumDirayakan()->count());
+
+        // Pemuatan kedua: tahapnya tetap, perayaannya tidak muncul lagi.
+        $lagi = $this->actingAs($this->pengguna)->get(route('lencana.galeri'))->assertOk();
+        $this->assertCount(0, $lagi->viewData('tahapBaru'));
+    }
+
+    public function test_ajakan_tahap_terakhir_menyebut_lencananya(): void
+    {
+        $lencana = $this->lencana(['name' => 'Delapan Catatan', 'type' => 'aktivitas', 'required_value' => 8]);
+        $this->catatAktivitas(7);
+
+        $baris = $this->actingAs($this->pengguna)->get(route('lencana.galeri'))
+            ->viewData('daftar')->firstWhere('lencana.id', $lencana->id);
+
+        $this->assertSame(3, $baris['tahap']);
+        $this->assertSame('Tinggal 1 aktivitas lagi untuk meraih lencana ini', $baris['ajakan']);
     }
 }

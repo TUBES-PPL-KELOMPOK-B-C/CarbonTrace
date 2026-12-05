@@ -94,10 +94,14 @@ class ManajemenLencana015 extends Controller
 
         DB::transaction(fn () => $this->pemeriksa->periksa($pengguna));
         $baru = $this->pemeriksa->rayakanYangBelumDibaca($pengguna);
+        // Tahap yang baru tercapai (termasuk yang dicatat di belakang layar saat aktivitas disimpan)
+        // dirayakan sekali di sini, lalu ditandai supaya tidak muncul lagi.
+        $tahapBaru = $this->pemeriksa->rayakanTahapBaru($pengguna);
 
         return view('gamifikasi.manajemen-lencana-015.galeri', [
             'daftar' => $this->pemeriksa->galeri($pengguna),
             'baruDiraih' => $baru,
+            'tahapBaru' => $tahapBaru,
         ]);
     }
 }
