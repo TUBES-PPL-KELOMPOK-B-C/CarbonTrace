@@ -927,20 +927,32 @@ Seluruh teks berbahasa Indonesia, tanpa campuran.
 - Seluruh pemberian poin lewat satu kelas Service, jangan menulis ke point_logs dari banyak
   tempat.
 
+### Riwayat penggabungan dan tinjauan kode
+
+| PR | Isi | Status |
+|---|---|---|
+| #11, #25 | PBI-13, PBI-14, PBI-15 versi pertama | Digabung ke `main` |
+| #28 | 5 commit perbaikan hasil tinjauan: `3db7c4a`, `9a9aa91`, `fc0f139`, `886c7c6`, `12d1fe3` | Digabung ke `main` |
+
+**Masih terbuka:** jenis lencana `penurunan_emisi`, menunggu definisi dari PM.
+
+**Setelah menarik `main`:** jalankan `php artisan migrate`, karena ada dua migrasi perbaikan
+(`2026_12_04_000001` dan `2026_12_04_000002`).
+
 ---
 
 ## 7. Sebelum Mengajukan Permintaan Gabung
 
-- [ ] Seluruh kriteria selesai pada setiap PBI sudah tercentang
+- [x] Seluruh kriteria selesai pada setiap PBI sudah tercentang
 - [ ] Keempat keadaan layar sudah dibuat untuk setiap halaman: kosong, memuat, galat, dan berhasil
 - [ ] Sudah dicoba pada lebar 1440px, 768px, dan 375px
 - [ ] Seluruh alur dapat diselesaikan hanya dengan papan ketik
 - [ ] Seluruh teks antarmuka berbahasa Indonesia dan tanpa istilah teknis
-- [ ] Nama berkas sudah berakhiran `015` dan nama kelas di dalamnya cocok
-- [ ] Setiap model sudah menyebut `protected $table`
-- [ ] Migration dapat dijalankan dari nol tanpa galat (`migrate:fresh --seed`)
-- [ ] Tidak ada perubahan pada tabel milik anggota lain
-- [ ] Feature test untuk setiap PBI sudah lulus
+- [x] Nama berkas sudah berakhiran `015` dan nama kelas di dalamnya cocok
+- [x] Setiap model sudah menyebut `protected $table`
+- [x] Migration dapat dijalankan dari nol tanpa galat (`migrate:fresh --seed`)
+- [x] Tidak ada perubahan pada tabel milik anggota lain
+- [x] Feature test untuk setiap PBI sudah lulus (90 tes)
 - [ ] Sudah diuji Renaya selaku Quality Assurance
-- [ ] Sudah ditinjau Alvin selaku pemegang cabang utama
+- [x] Sudah ditinjau Alvin selaku pemegang cabang utama (PR #25 dan #28)
 
