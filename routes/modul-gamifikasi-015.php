@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth')->group(function () {
     // PBI-13 (KF-14): galeri lencana, terbuka untuk semua pengguna yang sudah masuk.
     Route::get('/lencana', [ManajemenLencana015::class, 'galeri'])->name('lencana.galeri');
+    Route::post('/lencana/{lencana}/bingkai', [ManajemenLencana015::class, 'pakaiBingkai'])->name('lencana.bingkai.pakai');
+    Route::delete('/lencana/bingkai', [ManajemenLencana015::class, 'lepasBingkai'])->name('lencana.bingkai.lepas');
 
     // PBI-15 (KF-16): keikutsertaan tantangan, untuk semua pengguna yang sudah masuk.
     Route::get('/tantangan', [KeikutsertaanTantangan015::class, 'daftar'])->name('ikut.daftar');

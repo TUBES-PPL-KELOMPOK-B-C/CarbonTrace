@@ -1,0 +1,7 @@
+/* ==========================================================================
+   PBI-13 Man-015: bingkai profil hadiah lencana.
+   Dimuat oleh komponen <x-bingkai-avatar> (@once), jadi ikut tampil di halaman
+   modul lain tanpa menyentuh CSS mereka. Gaya lengkapnya diisi di commit tampilan.
+   ========================================================================== */
+
+.ct-bingkai { position: relative; display: inline-flex; }

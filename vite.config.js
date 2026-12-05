@@ -22,6 +22,7 @@ export default defineConfig({
                 'resources/js/target-pengingat-022.js',
                 'resources/css/profil-314.css',
                 'resources/css/gamifikasi-015.css',
+                'resources/css/bingkai-avatar-015.css',
                 'resources/css/rumah-tangga-314.css',
                 'resources/css/papan-peringkat-314.css',
             ],

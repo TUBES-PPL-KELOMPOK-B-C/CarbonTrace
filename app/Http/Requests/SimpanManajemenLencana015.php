@@ -21,6 +21,9 @@ class SimpanManajemenLencana015 extends FormRequest
         if (is_string($this->input('required_value'))) {
             $this->merge(['required_value' => str_replace(',', '.', trim($this->input('required_value')))]);
         }
+
+        // Formulir lama dan klien API yang belum mengirim medali mendapat rupa bawaan.
+        $this->mergeIfMissing(['shape' => 'bulat', 'metal' => 'zamrud']);
     }
 
     public function rules(): array
@@ -36,6 +39,9 @@ class SimpanManajemenLencana015 extends FormRequest
             'type' => ['required', Rule::in(array_keys(Badge015::JENIS))],
             'required_value' => ['required', 'numeric', 'gt:0', 'max:1000000'],
             'is_active' => ['sometimes', 'boolean'],
+            'shape' => ['required', Rule::in(array_keys(Badge015::BENTUK))],
+            'metal' => ['required', Rule::in(array_keys(Badge015::LOGAM))],
+            'gives_frame' => ['sometimes', 'boolean'],
             // Musim berlaku: keduanya kosong (permanen) atau keduanya diisi.
             'starts_at' => ['nullable', 'date', 'required_with:ends_at'],
             'ends_at' => ['nullable', 'date', 'required_with:starts_at', 'after_or_equal:starts_at'],
@@ -57,6 +63,11 @@ class SimpanManajemenLencana015 extends FormRequest
             'required_value.numeric' => 'Angka syarat harus berupa angka.',
             'required_value.gt' => 'Angka syarat harus lebih besar dari 0.',
             'required_value.max' => 'Angka syarat maksimal 1.000.000.',
+            'shape.required' => 'Bentuk medali wajib dipilih.',
+            'shape.in' => 'Bentuk medali belum benar. Pilih bulat, perisai, heksagon, atau bintang.',
+            'metal.required' => 'Warna logam wajib dipilih.',
+            'metal.in' => 'Warna logam belum benar. Pilih perunggu, perak, emas, zamrud, atau obsidian.',
+            'gives_frame.boolean' => 'Pilihan bingkai profil belum benar.',
             'starts_at.date' => 'Tanggal mulai musim belum benar.',
             'starts_at.required_with' => 'Isi juga tanggal mulai musim, atau kosongkan keduanya untuk lencana permanen.',
             'ends_at.date' => 'Tanggal selesai musim belum benar.',

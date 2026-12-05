@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\SimpanManajemenLencana015;
 use App\Models\Badge015;
+use App\Services\BingkaiAvatar015;
 use App\Services\PemeriksaSyaratLencana015;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,7 +54,10 @@ class ManajemenLencana015 extends Controller
     {
         Gate::authorize('create', Badge015::class);
 
-        Badge015::create($request->validated() + ['is_active' => $request->boolean('is_active', true)]);
+        Badge015::create($request->validated() + [
+            'is_active' => $request->boolean('is_active', true),
+            'gives_frame' => $request->boolean('gives_frame'),
+        ]);
 
         return redirect()->route('lencana.index')->with('sukses', 'Lencana ditambahkan.');
     }
@@ -133,6 +137,26 @@ class ManajemenLencana015 extends Controller
         $lencana->delete();
 
         return redirect()->route('lencana.index')->with('sukses', 'Lencana dihapus.');
+    }
+
+    // POST /lencana/{lencana}/bingkai: pengguna memakai bingkai dari lencana yang sudah ia raih.
+    public function pakaiBingkai(Request $request, Badge015 $lencana, BingkaiAvatar015 $bingkai): RedirectResponse
+    {
+        if (! $bingkai->pakai($request->user(), $lencana)) {
+            return redirect()->route('lencana.galeri')
+                ->with('galat', 'Bingkai ini belum bisa dipakai. Raih dulu lencananya.');
+        }
+
+        return redirect()->route('lencana.galeri')
+            ->with('sukses', "Bingkai {$lencana->name} terpasang di fotomu.");
+    }
+
+    // DELETE /lencana/bingkai: melepas bingkai yang sedang dipakai.
+    public function lepasBingkai(Request $request, BingkaiAvatar015 $bingkai): RedirectResponse
+    {
+        $bingkai->lepas($request->user());
+
+        return redirect()->route('lencana.galeri')->with('sukses', 'Bingkai dilepas.');
     }
 
     // GET /lencana: galeri lencana pengguna. Pemeriksaan syarat tetap dijalankan di sini sebagai

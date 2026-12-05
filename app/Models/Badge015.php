@@ -45,10 +45,30 @@ class Badge015 extends Model
 
     public const ZONA = 'Asia/Jakarta';
 
+    // Medali rakitan: admin memilih bentuk dan warna logam, ikonnya dari kolom icon. Warna logam
+    // adalah gaya per lencana, bukan tingkat kemajuan: satu lencana tidak naik dari perunggu ke emas.
+    public const BENTUK = [
+        'bulat' => 'Bulat',
+        'perisai' => 'Perisai',
+        'heksagon' => 'Heksagon',
+        'bintang' => 'Bintang',
+    ];
+
+    public const LOGAM = [
+        'perunggu' => 'Perunggu',
+        'perak' => 'Perak',
+        'emas' => 'Emas',
+        'zamrud' => 'Zamrud',
+        'obsidian' => 'Obsidian',
+    ];
+
     protected $fillable = [
         'name',
         'description',
         'icon',
+        'shape',
+        'metal',
+        'gives_frame',
         'type',
         'required_value',
         'is_active',
@@ -61,6 +81,7 @@ class Badge015 extends Model
         return [
             'required_value' => 'decimal:4',
             'is_active' => 'boolean',
+            'gives_frame' => 'boolean',
             'starts_at' => 'date',
             'ends_at' => 'date',
         ];
@@ -86,6 +107,16 @@ class Badge015 extends Model
                 ->orWhere(fn (Builder $berjalan) => $berjalan
                     ->whereDate('starts_at', '<=', $hariIni)
                     ->whereDate('ends_at', '>=', $hariIni)));
+    }
+
+    // Kelas CSS medali rakitan: "ct-medali--perisai ct-medali--emas". Nilai yang tidak dikenali
+    // jatuh ke bawaan, supaya data lama atau salah ketik tetap tergambar.
+    public function kelasMedali(): string
+    {
+        $bentuk = array_key_exists((string) $this->shape, self::BENTUK) ? $this->shape : 'bulat';
+        $logam = array_key_exists((string) $this->metal, self::LOGAM) ? $this->metal : 'zamrud';
+
+        return "ct-medali--{$bentuk} ct-medali--{$logam}";
     }
 
     // Lencana yang musimnya sudah lewat. Dipakai tab "Selesai" di halaman admin.

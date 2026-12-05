@@ -782,6 +782,142 @@ class ManajemenLencanaTest015 extends TestCase
             ->assertSee('Berakhir 30 Nov, 7 hari lagi');
     }
 
+    // --- Medali rakitan dan bingkai profil ---------------------------------------------------
+
+    private function raih(Badge015 $lencana, ?User314 $pengguna = null): void
+    {
+        DB::table('badge_user')->insert([
+            'user_id' => ($pengguna ?? $this->pengguna)->id, 'badge_id' => $lencana->id, 'earned_at' => now(),
+        ]);
+    }
+
+    private function bingkaiAktif(?User314 $pengguna = null): array
+    {
+        return DB::table('badge_user')->where('user_id', ($pengguna ?? $this->pengguna)->id)
+            ->where('frame_active', true)->pluck('badge_id')->all();
+    }
+
+    public function test_menolak_bentuk_dan_logam_di_luar_daftar(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('lencana.store'), $this->isian(['shape' => 'segitiga', 'metal' => 'plastik']))
+            ->assertSessionHasErrors([
+                'shape' => 'Bentuk medali belum benar. Pilih bulat, perisai, heksagon, atau bintang.',
+                'metal' => 'Warna logam belum benar. Pilih perunggu, perak, emas, zamrud, atau obsidian.',
+            ]);
+
+        $this->assertDatabaseCount('badges', 0);
+    }
+
+    public function test_admin_merakit_medali_dan_menandai_pemberi_bingkai(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('lencana.store'), $this->isian(['shape' => 'perisai', 'metal' => 'emas', 'gives_frame' => '1']))
+            ->assertSessionHasNoErrors();
+        // Tanpa medali di isian: rupa bawaan, sama dengan tampilan sebelum fitur ini.
+        $this->actingAs($this->admin)
+            ->post(route('lencana.store'), $this->isian(['name' => 'Polos']))
+            ->assertSessionHasNoErrors();
+
+        $rakitan = Badge015::where('name', 'Pengumpul Poin')->first();
+        $this->assertSame('ct-medali--perisai ct-medali--emas', $rakitan->kelasMedali());
+        $this->assertTrue($rakitan->gives_frame);
+
+        $polos = Badge015::where('name', 'Polos')->first();
+        $this->assertSame('ct-medali--bulat ct-medali--zamrud', $polos->kelasMedali());
+        $this->assertFalse($polos->gives_frame);
+    }
+
+    public function test_bingkai_hanya_bisa_dipakai_dari_lencana_yang_diraih_dan_memberi_bingkai(): void
+    {
+        $belumDiraih = $this->lencana(['name' => 'Belum', 'gives_frame' => true]);
+        $tanpaBingkai = $this->lencana(['name' => 'Polos']);
+        $this->raih($tanpaBingkai);
+
+        foreach ([$belumDiraih, $tanpaBingkai] as $lencana) {
+            $this->actingAs($this->pengguna)->post(route('lencana.bingkai.pakai', $lencana))
+                ->assertRedirect(route('lencana.galeri'))
+                ->assertSessionHas('galat');
+        }
+
+        $this->assertSame([], $this->bingkaiAktif());
+    }
+
+    public function test_hanya_satu_bingkai_aktif_dan_bisa_dilepas(): void
+    {
+        $emas = $this->lencana(['name' => 'Emas', 'gives_frame' => true, 'metal' => 'emas']);
+        $perak = $this->lencana(['name' => 'Perak', 'gives_frame' => true, 'metal' => 'perak']);
+        $this->raih($emas);
+        $this->raih($perak);
+
+        $this->actingAs($this->pengguna)->post(route('lencana.bingkai.pakai', $emas))
+            ->assertSessionHas('sukses', 'Bingkai Emas terpasang di fotomu.');
+        $this->actingAs($this->pengguna)->post(route('lencana.bingkai.pakai', $perak));
+        $this->assertSame([$perak->id], $this->bingkaiAktif());
+
+        $this->actingAs($this->pengguna)->delete(route('lencana.bingkai.lepas'))
+            ->assertSessionHas('sukses', 'Bingkai dilepas.');
+        $this->assertSame([], $this->bingkaiAktif());
+    }
+
+    public function test_bingkai_berhenti_tampil_saat_admin_mencabut_tanda_bingkai(): void
+    {
+        $lencana = $this->lencana(['gives_frame' => true, 'metal' => 'emas']);
+        $this->raih($lencana);
+        $this->actingAs($this->pengguna)->post(route('lencana.bingkai.pakai', $lencana));
+
+        $this->assertSame($lencana->id, app(\App\Services\BingkaiAvatar015::class)->untuk($this->pengguna)?->id);
+
+        $lencana->update(['gives_frame' => false]);
+        $this->app->forgetScopedInstances();
+
+        $this->assertNull(app(\App\Services\BingkaiAvatar015::class)->untuk($this->pengguna));
+        // Barisnya tidak dihapus: kalau tandanya dinyalakan lagi, bingkainya kembali.
+        $this->assertSame([$lencana->id], $this->bingkaiAktif());
+    }
+
+    public function test_komponen_bingkai_meneruskan_avatar_apa_adanya_tanpa_bingkai(): void
+    {
+        $polos = (string) $this->blade('<x-bingkai-avatar :pengguna="$p"><span class="ap-avatar">M</span></x-bingkai-avatar>',
+            ['p' => $this->pengguna]);
+        $this->assertSame('<span class="ap-avatar">M</span>', trim($polos));
+
+        $lencana = $this->lencana(['name' => 'Juara Musim', 'gives_frame' => true, 'metal' => 'emas', 'shape' => 'perisai']);
+        $this->raih($lencana);
+        app(\App\Services\BingkaiAvatar015::class)->pakai($this->pengguna, $lencana);
+
+        $this->blade('<x-bingkai-avatar :pengguna="$p" ukuran="besar"><span class="ap-avatar">M</span></x-bingkai-avatar>',
+            ['p' => $this->pengguna])
+            ->assertSee('ct-bingkai ct-bingkai--besar ct-bingkai--emas', false)
+            ->assertSee('ct-medali--perisai ct-medali--emas', false)
+            ->assertSee('<span class="ap-avatar">M</span>', false)
+            ->assertSee('Memakai bingkai lencana Juara Musim');
+    }
+
+    public function test_bingkai_banyak_pengguna_dibaca_dengan_satu_kueri(): void
+    {
+        $lencana = $this->lencana(['gives_frame' => true]);
+        $lain = User314::factory()->create(['role_id' => $this->pengguna->role_id]);
+        $tanpa = User314::factory()->create(['role_id' => $this->pengguna->role_id]);
+        foreach ([$this->pengguna, $lain] as $pengguna) {
+            $this->raih($lencana, $pengguna);
+            app(\App\Services\BingkaiAvatar015::class)->pakai($pengguna, $lencana);
+        }
+        $this->app->forgetScopedInstances();
+
+        DB::enableQueryLog();
+        $hasil = app(\App\Services\BingkaiAvatar015::class)->untukBanyak(collect([$this->pengguna->id, $lain->id, $tanpa->id]));
+        $this->assertCount(1, DB::getQueryLog());
+
+        $this->assertSame($lencana->id, $hasil[$this->pengguna->id]->id);
+        $this->assertSame($lencana->id, $hasil[$lain->id]->id);
+        $this->assertNull($hasil[$tanpa->id]);
+
+        // Hasilnya ikut ditembolok untuk untuk() di permintaan yang sama.
+        app(\App\Services\BingkaiAvatar015::class)->untuk($lain);
+        $this->assertCount(1, DB::getQueryLog());
+    }
+
     private function catatAktivitas(int $jumlah, string $tanggal = '2026-11-20'): void
     {
         $kategori = DB::table('categories')->insertGetId(['name' => 'Listrik '.uniqid(), 'is_active' => true]);
