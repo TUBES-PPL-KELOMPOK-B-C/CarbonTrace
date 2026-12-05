@@ -91,6 +91,197 @@
 
 .ct-lencana__gembok svg { width: 12px; height: 12px; }
 
+.ct-lencana__status {
+    font-size: 12px;
+    color: var(--ct-text-muted);
+    margin: 0;
+}
+
+.ct-lencana__ajakan {
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--ct-text);
+    margin: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Jalur tahap: garis jejak dari titik awal menuju medali. Titik tahap berjarak
+   sama; isian di antaranya mengikuti capaian sebenarnya (--isi, dari server).
+   Titik terakhir berbentuk belah ketupat karena itu lencananya sendiri.
+   -------------------------------------------------------------------------- */
+.ct-jalur {
+    position: relative;
+    width: calc(100% - 14px);
+    height: 20px;
+    margin: var(--ct-s1) 7px;
+}
+
+.ct-jalur__garis {
+    position: absolute;
+    inset: 50% 0 auto 0;
+    height: 4px;
+    transform: translateY(-50%);
+    border-radius: var(--ct-r-pill);
+    background: color-mix(in srgb, var(--ct-text-muted) 22%, transparent);
+    overflow: hidden;
+}
+
+.ct-jalur__isi {
+    display: block;
+    width: var(--isi, 0%);
+    height: 100%;
+    border-radius: inherit;
+    background: var(--ct-primary);
+}
+
+.ct-jalur__titik {
+    position: absolute;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    transform: translate(-50%, -50%);
+    border-radius: var(--ct-r-pill);
+    background: var(--ct-surface);
+    border: 2px solid color-mix(in srgb, var(--ct-text-muted) 45%, transparent);
+}
+
+.ct-jalur__titik--akhir {
+    width: 13px;
+    height: 13px;
+    border-radius: 3px;
+    transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.ct-jalur__titik--lewat {
+    background: var(--ct-primary);
+    border-color: var(--ct-primary);
+}
+
+/* Chip poin di atas titik tahap baru. Hanya tampil bersama animasinya; tanpa
+   animasi, ringkasan di atas galeri sudah menyebut poinnya dalam teks. */
+.ct-jalur__chip {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    padding: 1px var(--ct-s2);
+    border-radius: var(--ct-r-pill);
+    background: var(--ct-accent);
+    color: var(--ct-bg);
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.ct-jalur__titik--akhir .ct-jalur__chip { transform: rotate(-45deg); }
+
+/* Pratinjau tahap di formulir admin. */
+.ct-pratinjau-tahap {
+    margin: 0;
+    padding: var(--ct-s2) var(--ct-s3);
+    border-radius: var(--ct-r-ctrl);
+    background: color-mix(in srgb, var(--ct-primary) 10%, transparent);
+    color: var(--ct-text);
+    font-size: 13px;
+}
+
+/* Ringkasan tahap baru di atas galeri: menetap, tidak hilang sendiri. */
+.ct-tahap-ringkas {
+    margin: 0 0 var(--ct-s4);
+    padding: var(--ct-s3) var(--ct-s4);
+    border: 1px solid color-mix(in srgb, var(--ct-accent) 40%, var(--ct-border));
+    border-radius: var(--ct-r-ctrl);
+    background: var(--ct-surface-raised);
+    color: var(--ct-text);
+    font-size: 14px;
+}
+
+.ct-tahap-ringkas strong { color: var(--ct-accent); }
+
+/* --------------------------------------------------------------------------
+   Satu momen gerak: saat tahap baru tercapai, jalur tergambar dari titik tahap
+   lama ke posisi sekarang, titik barunya menyala dengan riak, lalu chip poin
+   naik dan memudar. Lencana penuh mendapat medali yang berputar masuk di
+   modal perayaan. Semuanya hanya untuk yang tidak memilih kurangi gerak.
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+    .ct-lencana--tahap-baru {
+        animation: ct-kartu-sorot 1600ms ease-out 1100ms both;
+    }
+
+    .ct-lencana--tahap-baru .ct-jalur__isi {
+        animation: ct-jalur-gambar 900ms cubic-bezier(.2, .7, .2, 1) 300ms both;
+    }
+
+    .ct-jalur__titik--baru {
+        animation: ct-titik-nyala 520ms ease-out 1150ms both;
+    }
+
+    .ct-jalur__titik--akhir.ct-jalur__titik--baru {
+        animation-name: ct-titik-nyala-akhir;
+    }
+
+    .ct-jalur__titik--baru::after {
+        content: '';
+        position: absolute;
+        inset: -3px;
+        border-radius: inherit;
+        border: 2px solid var(--ct-accent);
+        opacity: 0;
+        animation: ct-riak 900ms ease-out 1200ms both;
+    }
+
+    .ct-jalur__titik--baru .ct-jalur__chip {
+        display: block;
+        animation: ct-chip-naik 2200ms ease-out 1250ms both;
+    }
+
+    .ct-lencana__cakram--muncul {
+        animation: ct-medali-muncul 900ms cubic-bezier(.2, .9, .3, 1.25) 150ms both;
+    }
+}
+
+@keyframes ct-jalur-gambar {
+    from { width: var(--isi-awal, 0%); }
+    to   { width: var(--isi, 0%); }
+}
+
+@keyframes ct-titik-nyala {
+    0%   { transform: translate(-50%, -50%) scale(.6); background: var(--ct-surface); border-color: var(--ct-border); }
+    60%  { transform: translate(-50%, -50%) scale(1.6); background: var(--ct-accent); border-color: var(--ct-accent); }
+    100% { transform: translate(-50%, -50%) scale(1); background: var(--ct-primary); border-color: var(--ct-primary); }
+}
+
+@keyframes ct-titik-nyala-akhir {
+    0%   { transform: translate(-50%, -50%) rotate(45deg) scale(.6); background: var(--ct-surface); }
+    60%  { transform: translate(-50%, -50%) rotate(45deg) scale(1.6); background: var(--ct-accent); }
+    100% { transform: translate(-50%, -50%) rotate(45deg) scale(1); background: var(--ct-primary); }
+}
+
+@keyframes ct-riak {
+    0%   { opacity: .9; transform: scale(1); }
+    100% { opacity: 0; transform: scale(3.2); }
+}
+
+@keyframes ct-chip-naik {
+    0%   { opacity: 0; translate: -50% 4px; }
+    18%  { opacity: 1; translate: -50% -6px; }
+    78%  { opacity: 1; translate: -50% -8px; }
+    100% { opacity: 0; translate: -50% -18px; }
+}
+
+@keyframes ct-kartu-sorot {
+    0%   { border-color: var(--ct-accent); box-shadow: 0 0 0 0 color-mix(in srgb, var(--ct-accent) 45%, transparent); }
+    100% { border-color: var(--ct-border); box-shadow: 0 0 0 12px transparent; }
+}
+
+@keyframes ct-medali-muncul {
+    0%   { opacity: 0; transform: scale(.4) rotate(-200deg); box-shadow: 0 0 0 0 transparent; }
+    70%  { opacity: 1; transform: scale(1.12) rotate(10deg); box-shadow: 0 0 0 6px color-mix(in srgb, var(--ct-accent) 35%, transparent); }
+    100% { opacity: 1; transform: scale(1) rotate(0); box-shadow: 0 0 0 0 transparent; }
+}
+
 /* Keadaan nonaktif, hanya terlihat di kisi admin. */
 .ct-lencana--nonaktif { opacity: 0.6; }
 

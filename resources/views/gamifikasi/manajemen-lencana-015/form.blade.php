@@ -43,6 +43,13 @@
     <x-isian label="Angka syarat" nama="required_value" :id="$awalan.'required_value'" wajib
              :nilai="$nilaiSyarat" placeholder="1000" inputmode="decimal" />
 
+    {{-- Pratinjau tahap: dihitung ulang di peramban setiap kali jenis atau angka syarat diubah,
+         dengan rumus yang sama dengan Badge015::ambangTahap(). --}}
+    <p class="ct-pratinjau-tahap" data-pratinjau-tahap aria-live="polite"
+       data-jenis="#{{ $awalan }}type" data-syarat="#{{ $awalan }}required_value">
+        {{ $lencana ? 'Dibagi menjadi tahap '.$lencana->tahapTerbaca().'.' : 'Isi angka syarat untuk melihat pembagian tahapnya.' }}
+    </p>
+
     <div class="ct-isian-grup">
         <label for="{{ $awalan }}icon" class="ct-label">Ikon <span class="text-rose-500">*</span></label>
         <select name="icon" id="{{ $awalan }}icon" class="ct-isian" required

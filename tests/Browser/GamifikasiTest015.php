@@ -94,6 +94,69 @@ class GamifikasiTest015 extends DuskTestCase
         });
     }
 
+    private function catatAktivitas(int $penggunaId, int $jumlah): void
+    {
+        $kategori = DB::table('categories')->insertGetId(['name' => 'Listrik '.uniqid(), 'is_active' => true]);
+        $faktor = DB::table('emission_factors')->insertGetId([
+            'category_id' => $kategori, 'name' => 'Listrik PLN', 'unit' => 'kWh',
+            'factor_value' => 0.681, 'is_active' => true,
+        ]);
+
+        for ($i = 0; $i < $jumlah; $i++) {
+            DB::table('activities')->insert([
+                'user_id' => $penggunaId, 'emission_factor_id' => $faktor,
+                'amount' => 1, 'emission' => 1, 'activity_date' => $this->hariIni()->toDateString(),
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+    }
+
+    public function test_tahap_baru_dianimasikan_sekali_di_galeri(): void
+    {
+        $pengguna = $this->buatPengguna();
+        Badge015::create(['name' => 'Pencatat Rajin', 'icon' => 'buku', 'type' => 'aktivitas', 'required_value' => 8, 'is_active' => true]);
+        $this->catatAktivitas($pengguna->id, 4);
+
+        $this->browse(function (Browser $browser) use ($pengguna) {
+            $browser->loginAs($pengguna)->visit('/lencana')
+                ->waitFor('[data-tahap-baru]')
+                ->assertSeeIn('[data-tahap-ringkas]', 'Pencatat Rajin sampai tahap 2.')
+                ->assertSeeIn('[data-tahap-ringkas]', '+10 poin')
+                ->assertPresent('.ct-jalur__titik--baru .ct-jalur__chip');
+
+            // Animasinya benar-benar terpasang di Chrome, bukan hanya kelasnya. Chip poin sengaja
+            // muncul lalu memudar, jadi yang diperiksa gayanya, bukan kelihatan-tidaknya saat ini.
+            [$isi, $chip] = $browser->script([
+                "return getComputedStyle(document.querySelector('[data-tahap-baru] .ct-jalur__isi')).animationName;",
+                "return getComputedStyle(document.querySelector('.ct-jalur__titik--baru .ct-jalur__chip')).animationName;",
+            ]);
+            $this->assertSame('ct-jalur-gambar', $isi);
+            $this->assertSame('ct-chip-naik', $chip);
+
+            // Pemuatan kedua: tahapnya tetap terlihat, perayaannya tidak diulang.
+            $browser->visit('/lencana')
+                ->waitForText('Terkunci di tahap 2 dari 4')
+                ->assertMissing('[data-tahap-baru]')
+                ->assertMissing('[data-tahap-ringkas]');
+        });
+    }
+
+    public function test_pratinjau_tahap_admin_ikut_berubah_saat_syarat_diketik(): void
+    {
+        $admin = $this->buatAdmin();
+
+        $this->browse(function (Browser $browser) use ($admin) {
+            $browser->loginAs($admin)->visit('/admin/lencana')
+                ->click('[data-buka-modal="modal-lencana-tambah"]')
+                ->waitFor('#tambah-required_value')
+                ->select('#tambah-type', 'aktivitas')
+                ->type('#tambah-required_value', '25')
+                ->waitForTextIn('#modal-lencana-tambah [data-pratinjau-tahap]', 'Dibagi menjadi tahap 7, 13, 19, lalu 25 aktivitas.')
+                ->select('#tambah-type', 'poin')
+                ->waitForTextIn('#modal-lencana-tambah [data-pratinjau-tahap]', 'tidak memberi poin tambahan');
+        });
+    }
+
     // --- PBI-14 -------------------------------------------------------------------------------
 
     public function test_admin_membuat_tantangan_lalu_masuk_tab_akan_datang(): void

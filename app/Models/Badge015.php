@@ -75,6 +75,44 @@ class Badge015 extends Model
         return $this->angkaTerbaca($capaian).' dari '.$this->syaratTerbaca();
     }
 
+    // Ambang tiap tahap: ceil(syarat x n / 4) untuk n = 1..3, ditutup syarat itu sendiri. Angka
+    // kembar dibuang, jadi syarat kecil punya lebih sedikit tahap:
+    // 25 -> [7, 13, 19, 25], 7 -> [2, 4, 6, 7], 2 -> [1, 2], 1 -> [1].
+    // Rumus yang sama dipakai pratinjau JavaScript di formulir admin.
+    public function ambangTahap(): array
+    {
+        $syarat = (float) $this->required_value;
+
+        if ($syarat <= 0) {
+            return [];
+        }
+
+        $ambang = [];
+
+        for ($n = 1; $n < BadgeMilestone015::JUMLAH_TAHAP; $n++) {
+            // Pengurang kecil menahan galat pecahan, supaya 12 x 2 / 4 tetap 6, bukan 7.
+            $nilai = (float) ceil($syarat * $n / BadgeMilestone015::JUMLAH_TAHAP - 1e-9);
+
+            if ($nilai > 0 && $nilai < $syarat && ! in_array($nilai, $ambang, true)) {
+                $ambang[] = $nilai;
+            }
+        }
+
+        $ambang[] = $syarat;
+
+        return $ambang;
+    }
+
+    // "7, 13, 19, lalu 25 aktivitas" untuk kartu admin dan pratinjau formulir.
+    public function tahapTerbaca(): string
+    {
+        $angka = array_map(fn (float $nilai) => $this->angkaTerbaca($nilai), $this->ambangTahap());
+        $akhir = array_pop($angka);
+        $satuan = self::SATUAN_SINGKAT[$this->type] ?? $this->type;
+
+        return ($angka ? implode(', ', $angka).', lalu ' : '').$akhir.' '.$satuan;
+    }
+
     // "13 aktivitas", "2,5 kg CO2e": angka tahap beserta satuan pendeknya.
     public function angkaDenganSatuan(float $angka): string
     {

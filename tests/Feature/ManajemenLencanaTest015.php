@@ -324,10 +324,40 @@ class ManajemenLencanaTest015 extends TestCase
             ->assertOk()
             ->assertSee('Langkah Pertama')
             ->assertSee('Tujuh Hari Lurus')
-            ->assertSee('Terkunci — 50 poin')
-            ->assertSee('0 dari 50 poin');
+            ->assertSee('Terkunci, belum ada tahap')
+            ->assertSee('0 dari 50 poin')
+            ->assertSee('Tinggal 13 poin lagi ke tahap 1');
 
         $this->assertDatabaseCount('badge_user', 0);
+    }
+
+    public function test_galeri_menampilkan_jalur_tahap_dan_perayaannya_hanya_sekali(): void
+    {
+        $this->lencana(['name' => 'Pencatat Rajin', 'type' => 'aktivitas', 'required_value' => 8, 'icon' => 'buku']);
+        $this->catatAktivitas(4);
+
+        $pertama = $this->actingAs($this->pengguna)->get(route('lencana.galeri'))->assertOk();
+        $pertama->assertSee('Terkunci di tahap 2 dari 4')
+            ->assertSee('data-tahap-baru', false)
+            ->assertSee('ct-jalur__titik--baru', false)
+            ->assertSee('Pencatat Rajin sampai tahap 2.')
+            ->assertSee('<strong>+10 poin</strong> masuk ke akunmu.', false);
+
+        // Muat ulang: tahapnya tetap terlihat, perayaannya tidak diulang.
+        $this->actingAs($this->pengguna)->get(route('lencana.galeri'))->assertOk()
+            ->assertSee('Terkunci di tahap 2 dari 4')
+            ->assertDontSee('data-tahap-baru', false)
+            ->assertDontSee('ct-jalur__titik--baru', false);
+    }
+
+    public function test_kartu_admin_dan_formulir_menampilkan_pembagian_tahap(): void
+    {
+        $this->lencana(['name' => 'Pencatat Rajin', 'type' => 'aktivitas', 'required_value' => 25, 'icon' => 'buku']);
+
+        $this->actingAs($this->admin)->get(route('lencana.index'))->assertOk()
+            ->assertSee('Tahap 7, 13, 19, lalu 25 aktivitas')
+            ->assertSee('data-pratinjau-tahap', false)
+            ->assertSee('Dibagi menjadi tahap 7, 13, 19, lalu 25 aktivitas.');
     }
 
     public function test_kemajuan_dihitung_dari_aktivitas_dan_emisi_yang_tercatat(): void

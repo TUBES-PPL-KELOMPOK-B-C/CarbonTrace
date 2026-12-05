@@ -83,31 +83,11 @@ class PemeriksaSyaratLencana015
 
     // --- Tahapan lencana --------------------------------------------------------------------
 
-    // Ambang tiap tahap: ceil(syarat x n / 4) untuk n = 1..4, tahap terakhir sama dengan syarat.
-    // Angka kembar dibuang, jadi syarat kecil punya lebih sedikit tahap:
-    // 25 -> [7, 13, 19, 25], 7 -> [2, 4, 6, 7], 2 -> [1, 2], 1 -> [1].
+    // Ambang tiap tahap. Rumusnya tinggal di Badge015, supaya kartu admin dan galeri memakai
+    // hitungan yang sama dengan pemeriksaan ini.
     public function ambangTahap(Badge015 $lencana): array
     {
-        $syarat = (float) $lencana->required_value;
-
-        if ($syarat <= 0) {
-            return [];
-        }
-
-        $ambang = [];
-
-        for ($n = 1; $n < BadgeMilestone015::JUMLAH_TAHAP; $n++) {
-            // Pengurang kecil menahan galat pecahan, supaya 12 x 2 / 4 tetap 6, bukan 7.
-            $nilai = (float) ceil($syarat * $n / BadgeMilestone015::JUMLAH_TAHAP - 1e-9);
-
-            if ($nilai > 0 && $nilai < $syarat && ! in_array($nilai, $ambang, true)) {
-                $ambang[] = $nilai;
-            }
-        }
-
-        $ambang[] = $syarat;
-
-        return $ambang;
+        return $lencana->ambangTahap();
     }
 
     // Berapa tahap yang sudah dilewati untuk satu capaian.
@@ -194,6 +174,31 @@ class PemeriksaSyaratLencana015
         });
     }
 
+    // Posisi capaian di jalur tahap, sebagai persen panjang jalur. Jalur dimulai dari 0 dan tiap
+    // titik tahap berjarak sama; di antara dua titik, posisinya sebanding dengan capaian.
+    public function posisiJalur(array $ambang, float $capaian): float
+    {
+        $jumlah = count($ambang);
+
+        if ($jumlah === 0) {
+            return 0.0;
+        }
+
+        $sebelumnya = 0.0;
+
+        foreach ($ambang as $i => $batas) {
+            if ($capaian < $batas) {
+                $bagian = ($capaian - $sebelumnya) / max($batas - $sebelumnya, 1e-9);
+
+                return round(($i + max(0.0, $bagian)) / $jumlah * 100, 2);
+            }
+
+            $sebelumnya = $batas;
+        }
+
+        return 100.0;
+    }
+
     // Tahap yang belum dirayakan, diringkas per lencana (tahap tertinggi dan total poinnya), lalu
     // ditandai sudah dirayakan. Dipanggil sekali per pemuatan galeri, sama seperti
     // rayakanYangBelumDibaca() untuk lencana penuh.
@@ -265,6 +270,10 @@ class PemeriksaSyaratLencana015
                 $berikut = $tahap < $jumlahTahap ? $ambang[$tahap] : null;
 
                 return [
+                    // Posisi isian jalur, 0..100. Titik tahap berjarak sama (25, 50, 75, 100), dan
+                    // isian di antara dua titik mengikuti capaian sebenarnya, jadi jalurnya jujur
+                    // tentang seberapa dekat tahap berikutnya.
+                    'isi' => $diraih ? 100.0 : $this->posisiJalur($ambang, $capaianJenis),
                     // Tahapan: ambang tiap tahap, berapa yang sudah dilewati, dan jarak ke berikutnya.
                     'ambang' => $ambang,
                     'jumlah_tahap' => $jumlahTahap,

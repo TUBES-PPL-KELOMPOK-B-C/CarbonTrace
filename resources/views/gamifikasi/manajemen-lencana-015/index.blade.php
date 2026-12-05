@@ -54,10 +54,8 @@
 
                         <h3 class="ct-lencana__nama">{{ $lencana->name }}</h3>
                         <p class="ct-lencana__syarat">{{ $lencana->syaratTerbaca() }}</p>
-
-                        @if ($lencana->description)
-                            <p class="ct-lencana__syarat">{{ $lencana->description }}</p>
-                        @endif
+                        {{-- Baris tahap menggantikan uraian yang hanya mengulang syarat. --}}
+                        <p class="ct-lencana__syarat">Tahap {{ $lencana->tahapTerbaca() }}</p>
 
                         <x-pelat :varian="$lencana->is_active ? 'aman' : 'netral'">
                             {{ $lencana->is_active ? 'Aktif' : 'Nonaktif' }}
@@ -180,6 +178,51 @@
                 form.addEventListener('submit', function (e) {
                     if (!window.confirm(form.dataset.konfirmasi)) { e.preventDefault(); }
                 });
+            });
+
+            // Pratinjau tahap di formulir tambah dan ubah. Rumusnya sama dengan
+            // Badge015::ambangTahap(): ceil(syarat x n / 4) untuk n = 1..3, angka kembar dibuang,
+            // ditutup syarat itu sendiri.
+            var satuan = @json(\App\Models\Badge015::SATUAN_SINGKAT);
+            var poinTahap = {{ \App\Models\BadgeMilestone015::POIN_TAHAP }};
+            var angka = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
+
+            function ambangTahap(syarat) {
+                var hasil = [];
+                for (var n = 1; n < 4; n++) {
+                    var nilai = Math.ceil(syarat * n / 4 - 1e-9);
+                    if (nilai > 0 && nilai < syarat && hasil.indexOf(nilai) === -1) { hasil.push(nilai); }
+                }
+                hasil.push(syarat);
+                return hasil;
+            }
+
+            document.querySelectorAll('[data-pratinjau-tahap]').forEach(function (teks) {
+                var jenis = document.querySelector(teks.dataset.jenis);
+                var syarat = document.querySelector(teks.dataset.syarat);
+                if (!jenis || !syarat) { return; }
+
+                function perbarui() {
+                    var nilai = parseFloat(String(syarat.value).replace(',', '.'));
+                    if (!(nilai > 0)) {
+                        teks.textContent = 'Isi angka syarat untuk melihat pembagian tahapnya.';
+                        return;
+                    }
+                    var daftar = ambangTahap(nilai).map(function (n) { return angka.format(n); });
+                    var akhir = daftar.pop();
+                    var kalimat = 'Dibagi menjadi tahap ' + (daftar.length ? daftar.join(', ') + ', lalu ' : '')
+                        + akhir + ' ' + (satuan[jenis.value] || jenis.value) + '.';
+                    if (daftar.length) {
+                        kalimat += jenis.value === 'poin'
+                            ? ' Tahap lencana poin tidak memberi poin tambahan.'
+                            : ' Tiap tahap sebelum lencana memberi ' + poinTahap + ' poin.';
+                    }
+                    teks.textContent = kalimat;
+                }
+
+                jenis.addEventListener('change', perbarui);
+                syarat.addEventListener('input', perbarui);
+                perbarui();
             });
 
             var modalGalat = @json($modalGalat);

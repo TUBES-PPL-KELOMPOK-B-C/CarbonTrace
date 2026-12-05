@@ -34,16 +34,48 @@
         @else
             @php
                 $diraih = $daftar->where('diraih', true)->count();
+                // Tahap yang baru tercapai sejak galeri terakhir dibuka, per lencana.
+                $tahapBaruPer = $tahapBaru->keyBy(fn ($baris) => $baris['lencana']->id);
+                $poinTahapBaru = $tahapBaru->sum('poin');
+                $jumlahTahapBaru = $tahapBaru->sum('jumlah');
             @endphp
 
             <p class="text-sm mb-4" style="color: var(--ct-text-muted);">
                 Terbuka <strong style="color: var(--ct-text);">{{ $diraih }}</strong> dari {{ $daftar->count() }} lencana.
+                Tiap lencana dibagi beberapa tahap; setiap tahap yang kamu lewati memberi
+                {{ \App\Models\BadgeMilestone015::POIN_TAHAP }} poin.
             </p>
+
+            {{-- Ringkasan tahap baru: teks yang menetap (bukan notifikasi yang hilang), supaya tetap
+                 terbaca saat animasi dimatikan dan diumumkan pembaca layar lewat role="status". --}}
+            @if ($tahapBaru->isNotEmpty())
+                <p class="ct-tahap-ringkas" role="status" data-tahap-ringkas>
+                    @if ($tahapBaru->count() === 1)
+                        @php $satu = $tahapBaru->first(); @endphp
+                        {{ $satu['lencana']->name }} sampai tahap {{ $satu['tahap'] }}.
+                    @else
+                        {{ $jumlahTahapBaru }} tahap baru tercapai di {{ $tahapBaru->count() }} lencana.
+                    @endif
+                    @if ($poinTahapBaru > 0)
+                        <strong>+{{ number_format($poinTahapBaru, 0, ',', '.') }} poin</strong> masuk ke akunmu.
+                    @endif
+                </p>
+            @endif
 
             <ul class="ct-lencana-kisi" role="list">
                 @foreach ($daftar as $baris)
-                    @php $lencana = $baris['lencana']; @endphp
-                    <li class="ct-lencana @unless ($baris['diraih']) ct-lencana--terkunci @endunless">
+                    @php
+                        $lencana = $baris['lencana'];
+                        $baru = $baris['diraih'] ? null : $tahapBaruPer->get($lencana->id);
+                        $jumlahTahap = $baris['jumlah_tahap'];
+                        // Posisi titik tahap di jalur: berjarak sama, titik terakhir di ujung.
+                        $posisiTitik = fn (int $i) => $jumlahTahap > 0 ? ($i + 1) / $jumlahTahap * 100 : 100;
+                        // Untuk animasi: jalur mulai tergambar dari titik tahap sebelum tahap baru.
+                        $isiAwal = $baru ? max(0, $baru['tahap'] - $baru['jumlah']) / max(1, $jumlahTahap) * 100 : null;
+                        $kemajuanTeks = $lencana->kemajuanTerbaca($baris['capaian']);
+                    @endphp
+                    <li class="ct-lencana @unless ($baris['diraih']) ct-lencana--terkunci @endunless @if ($baru) ct-lencana--tahap-baru @endif"
+                        @if ($baru) data-tahap-baru="{{ $baru['tahap'] }}" @endif>
                         <span class="ct-lencana__cakram">
                             @include('gamifikasi.manajemen-lencana-015._ikon-lencana-015', ['nama' => $lencana->icon])
                             @unless ($baris['diraih'])
@@ -63,17 +95,48 @@
                             <p class="ct-lencana__tanggal">
                                 Terbuka
                                 @if ($baris['earned_at'])
-                                    — {{ $baris['earned_at']->locale('id')->translatedFormat('j M Y') }}
+                                    {{ $baris['earned_at']->locale('id')->translatedFormat('j M Y') }}
                                 @endif
                             </p>
+                        @elseif ($jumlahTahap <= 1)
+                            <p class="ct-lencana__status">Terkunci</p>
+                        @elseif ($baris['tahap'] === 0)
+                            <p class="ct-lencana__status">Terkunci, belum ada tahap</p>
                         @else
-                            <p class="ct-lencana__syarat">Terkunci — {{ $lencana->syaratTerbaca() }}</p>
-                            <div class="ct-kemajuan" role="progressbar" aria-valuemin="0" aria-valuemax="100"
-                                 aria-valuenow="{{ $baris['persen'] }}"
-                                 aria-label="Kemajuan {{ $lencana->name }}: {{ $lencana->kemajuanTerbaca($baris['capaian']) }}">
-                                <span class="ct-kemajuan__batang" style="width: {{ $baris['persen'] }}%"></span>
-                            </div>
-                            <p class="ct-lencana__syarat">{{ $lencana->kemajuanTerbaca($baris['capaian']) }}</p>
+                            <p class="ct-lencana__status">Terkunci di tahap {{ $baris['tahap'] }} dari {{ $jumlahTahap }}</p>
+                        @endif
+
+                        {{-- Jalur tahap: garis dari titik awal menuju medali, satu titik per tahap. --}}
+                        <div class="ct-jalur" role="img"
+                             aria-label="{{ $baris['diraih'] ? 'Seluruh tahap selesai' : 'Tahap '.$baris['tahap'].' dari '.$jumlahTahap }}: {{ $kemajuanTeks }}"
+                             style="--isi: {{ $baris['isi'] }}%; @if ($isiAwal !== null) --isi-awal: {{ $isiAwal }}%; @endif">
+                            <span class="ct-jalur__garis" aria-hidden="true">
+                                <span class="ct-jalur__isi"></span>
+                            </span>
+                            @foreach ($baris['ambang'] as $i => $batas)
+                                @php
+                                    $lewat = $i < $baris['tahap'];
+                                    $akhir = $i === $jumlahTahap - 1;
+                                    $titikBaru = $baru && $i === $baru['tahap'] - 1;
+                                @endphp
+                                <span @class([
+                                        'ct-jalur__titik',
+                                        'ct-jalur__titik--lewat' => $lewat,
+                                        'ct-jalur__titik--akhir' => $akhir,
+                                        'ct-jalur__titik--baru' => $titikBaru,
+                                    ])
+                                      style="left: {{ $posisiTitik($i) }}%"
+                                      title="{{ $akhir ? 'Lencana' : 'Tahap '.($i + 1) }}: {{ $lencana->angkaDenganSatuan($batas) }}"
+                                      aria-hidden="true">
+                                    @if ($titikBaru && $baru['poin'] > 0)
+                                        <span class="ct-jalur__chip">+{{ $baru['poin'] }} poin</span>
+                                    @endif
+                                </span>
+                            @endforeach
+                        </div>
+
+                        @if (! $baris['diraih'] && $baris['ajakan'])
+                            <p class="ct-lencana__ajakan">{{ $baris['ajakan'] }}</p>
                         @endif
                     </li>
                 @endforeach
@@ -89,7 +152,7 @@
             <ul role="list" class="space-y-2">
                 @foreach ($baruDiraih as $lencana)
                     <li class="flex items-center gap-3">
-                        <span class="ct-lencana__cakram" style="width: 40px; height: 40px;">
+                        <span class="ct-lencana__cakram ct-lencana__cakram--muncul" style="width: 40px; height: 40px;">
                             @include('gamifikasi.manajemen-lencana-015._ikon-lencana-015', ['nama' => $lencana->icon])
                         </span>
                         <span>

@@ -186,10 +186,50 @@ Schema::create('badge_user', function (Blueprint $table) {
 
 **Komponen dan kelas CSS yang dipakai**
 
-`.ct-lencana`, `.ct-lencana--terkunci`, `.ct-kemajuan`, `<x-modal>`, `<x-kerangka jenis="kartu">`
+`.ct-lencana`, `.ct-lencana--terkunci`, `.ct-lencana--tahap-baru`, `.ct-jalur` (jalur tahap),
+`.ct-tahap-ringkas`, `.ct-pratinjau-tahap`, `<x-modal>`, `<x-kerangka jenis="kartu">`
+
+#### Tahapan Lencana
+
+Satu lencana dipecah menjadi paling banyak 4 tahap supaya pengguna mendapat apresiasi sebelum
+target penuhnya tercapai.
+
+- **Ambang:** `ceil(syarat × n / 4)` untuk n = 1..3, lalu syarat itu sendiri; angka kembar
+  dibuang. Contoh: 25 aktivitas → 7, 13, 19, 25. Syarat 2 → 1, 2. Syarat 1 → satu tahap saja.
+  Rumusnya ada di `Badge015::ambangTahap()` dan disalin ke JS pratinjau admin.
+- **Tahap terakhir = lencana penuh**, tetap dicatat di `badge_user` dan dirayakan dengan modal
+  serta lonceng. Tahap sebelumnya dicatat di `badge_milestones`.
+- **Poin:** 5 poin per tahap (`BadgeMilestone015::POIN_TAHAP`), ditulis ke `point_logs` dengan
+  alasan `Tahap lencana #<id> ke-<n>`. Papan peringkat PBI-20 ikut menghitungnya.
+- **Lencana jenis `poin`** mencatat tahap tanpa poin, supaya tidak mengisi dirinya sendiri.
+- **Tidak dibayar ulang:** kunci unik `(user_id, badge_id, tahap)` plus cek alasan di
+  `point_logs`. Runtutan yang turun tidak mencabut tahap. Lencana yang sudah diraih tidak
+  mendapat tahap mundur.
+- **Rantai poin:** setelah poin tahap dibayar, `periksa()` menghitung ulang capaian sekali, jadi
+  lencana jenis poin bisa terbuka pada pemeriksaan yang sama.
+- **Perayaan:** di galeri, tahap yang belum dirayakan (`celebrated_at` null) dianimasikan sekali:
+  jalur terisi dari posisi lama, titik tahap menyala, chip "+N poin" naik lalu memudar, dan
+  ringkasan `role="status"` dibacakan pembaca layar. Semua gerak hanya di dalam
+  `prefers-reduced-motion: no-preference`.
+
+```php
+Schema::create('badge_milestones', function (Blueprint $table) {
+    $table->id();
+    $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+    $table->foreignId('badge_id')->constrained('badges')->cascadeOnDelete();
+    $table->unsignedTinyInteger('tahap');
+    $table->integer('points')->default(0);
+    $table->timestamp('reached_at')->nullable();
+    $table->timestamp('celebrated_at')->nullable();
+    $table->timestamps();
+    $table->unique(['user_id', 'badge_id', 'tahap']);
+    $table->index(['user_id', 'celebrated_at']);
+});
+```
 
 #### Kasus Batas
 
+- Syarat diturunkan admin sampai beberapa tahap langsung terlampaui: tiap tahap dibayar sekali dan dirayakan sebagai satu ringkasan.
 - Syarat lencana diturunkan admin: pengguna yang sebelumnya belum memenuhi syarat langsung meraihnya pada pemeriksaan berikutnya, dan itu benar.
 - Syarat dinaikkan: lencana yang sudah diraih tidak dicabut.
 - Dua aktivitas tercatat hampir bersamaan dan keduanya memicu lencana yang sama: kunci unik pada badge_user mencegah baris ganda.
@@ -204,10 +244,14 @@ Schema::create('badge_user', function (Blueprint $table) {
 - [x] Memastikan: lencana otomatis diberikan ketika syaratnya terpenuhi
 - [x] Memastikan: tidak muncul baris ganda pada badge_user
 - [x] Memastikan: lencana yang pernah diraih tidak dapat dihapus permanen
+- [x] Memastikan: ambang tahap 25 → 7/13/19/25, 2 → 1/2, 1 → satu tahap
+- [x] Memastikan: tiap tahap dibayar 5 poin tepat sekali, termasuk saat runtutan turun
+- [x] Memastikan: lencana jenis poin dan lencana yang sudah diraih tidak memberi poin tahap
+- [x] Memastikan: galeri dan admin menampilkan tahap, perayaannya hanya sekali
 
-Seluruhnya ada di `tests/Feature/ManajemenLencanaTest015.php` (28 tes), termasuk kasus batas
+Seluruhnya ada di `tests/Feature/ManajemenLencanaTest015.php` (42 tes), termasuk kasus batas
 syarat diturunkan/dinaikkan, lencana nonaktif, pemberian otomatis saat aktivitas dicatat dan
-saat tantangan selesai, serta kabar lonceng yang hanya muncul sekali.
+saat tantangan selesai, kabar lonceng yang hanya muncul sekali, serta seluruh aturan tahapan.
 
 **Berkas yang dibuat**
 
@@ -215,8 +259,10 @@ saat tantangan selesai, serta kabar lonceng yang hanya muncul sekali.
 |---|---|
 | Migration | `database/migrations/2026_11_23_000001_create_badges_table_015.php` |
 | Migration | `database/migrations/2026_11_23_000002_create_badge_user_table_015.php` |
+| Migration | `database/migrations/2026_12_05_000001_create_badge_milestones_table_015.php` |
 | Model | `app/Models/Badge015.php` |
 | Model | `app/Models/BadgeUser015.php` |
+| Model | `app/Models/BadgeMilestone015.php` |
 | Controller | `app/Http/Controllers/ManajemenLencana015.php` |
 | Form Request | `app/Http/Requests/SimpanManajemenLencana015.php` |
 | Policy | `app/Policies/ManajemenLencanaPolicy015.php` |
@@ -934,13 +980,15 @@ Seluruh teks berbahasa Indonesia, tanpa campuran.
 | #11, #25 | PBI-13, PBI-14, PBI-15 versi pertama | Digabung ke `main` |
 | #28 | 5 commit perbaikan hasil tinjauan: `3db7c4a`, `9a9aa91`, `fc0f139`, `886c7c6`, `12d1fe3` | Digabung ke `main` |
 
-**Tes browser:** `tests/Browser/GamifikasiTest015.php`, 10 tes Dusk (alur utama ketiga PBI,
-responsif tiga lebar, dan papan ketik). Jalankan dengan `npm run build` lalu `php artisan dusk`.
+**Tes browser:** `tests/Browser/GamifikasiTest015.php`, 12 tes Dusk (alur utama ketiga PBI,
+animasi tahap lencana yang muncul sekali, pratinjau tahap admin, responsif tiga lebar, dan
+papan ketik). Jalankan dengan `npm run build` lalu `php artisan dusk`.
 
 **Masih terbuka:** jenis lencana `penurunan_emisi`, menunggu definisi dari PM.
 
 **Setelah menarik `main`:** jalankan `php artisan migrate`, karena ada dua migrasi perbaikan
-(`2026_12_04_000001` dan `2026_12_04_000002`).
+(`2026_12_04_000001` dan `2026_12_04_000002`) dan satu migrasi tahapan lencana
+(`2026_12_05_000001`).
 
 ---
 
