@@ -68,8 +68,9 @@ pengguna berubah.
 
 **Tabel yang dimiliki PBI ini**
 
-- `badges` — id, name, description, icon, type, required_value, is_active
+- `badges` — id, name, description, icon, type, required_value, is_active, starts_at, ends_at
 - `badge_user` — user_id, badge_id, earned_at
+- `badge_milestones` — user_id, badge_id, tahap, points, reached_at, celebrated_at
 
 **Tabel yang hanya dibaca (milik anggota lain, jangan diubah strukturnya)**
 
@@ -80,8 +81,8 @@ pengguna berubah.
 | Operasi | Yang dilakukan |
 |---|---|
 | **Create** | Menambah lencana beserta jenis syarat dan nilai ambang perolehannya. |
-| **Read** | Galeri lencana beserta jumlah pengguna yang sudah meraihnya; bagi pengguna, galeri miliknya sendiri beserta status terkunci atau terbuka. |
-| **Update** | Mengubah nama, gambar, jenis syarat, atau nilai ambang. |
+| **Read** | Bagi admin, tabel lencana dalam dua tab (Berjalan, Selesai) beserta musim dan jumlah pengguna yang meraih dan sedang menuju; bagi pengguna, galeri miliknya sendiri beserta status terkunci atau terbuka. |
+| **Update** | Mengubah nama, gambar, jenis syarat, nilai ambang, atau musim. Lencana yang musimnya selesai hanya bisa diperpanjang. |
 | **Delete** | Menonaktifkan lencana. Lencana yang sudah diraih tidak boleh dihapus permanen karena badge_user merujuk padanya. |
 
 **Aturan validasi**
@@ -90,6 +91,7 @@ pengguna berubah.
 - type wajib, salah satu dari: poin, runtutan, aktivitas, emisi, tantangan
 - required_value wajib, desimal lebih besar dari 0, maksimal 1.000.000
 - icon wajib, maksimal 40 karakter
+- starts_at dan ends_at opsional: keduanya diisi atau keduanya kosong (permanen), ends_at tidak boleh sebelum starts_at
 
 > **Status jenis syarat.** Spesifikasi awal menyebut `streak` dan `penurunan_emisi`. `streak`
 > diterapkan dengan nama `runtutan` (hari berturut-turut mencatat). `penurunan_emisi` belum
@@ -125,6 +127,8 @@ Schema::create('badges', function (Blueprint $table) {
     $table->string('type');
     $table->decimal('required_value', 12, 4);
     $table->boolean('is_active')->default(true);
+    $table->date('starts_at')->nullable();   // 2026_12_05_000002: musim berlaku
+    $table->date('ends_at')->nullable();
     $table->timestamps();
 
     $table->index(['is_active', 'type']);
@@ -144,7 +148,9 @@ Schema::create('badge_user', function (Blueprint $table) {
 | Metode | URI | Nama Rute | Aksi | Akses |
 |---|---|---|---|---|
 | `GET` | `/lencana` | `lencana.galeri` | Galeri lencana pengguna | auth |
-| `GET` | `/admin/lencana` | `lencana.index` | Kisi kartu admin | auth + admin |
+| `GET` | `/admin/lencana` | `lencana.index` | Tabel admin, tab Berjalan (`?tab=selesai` untuk tab Selesai) | auth + admin |
+| `GET` | `/admin/lencana/{lencana}/pengguna` | `lencana.pengguna` | Daftar yang meraih dan yang sedang menuju | auth + admin |
+| `PATCH` | `/admin/lencana/{lencana}/musim` | `lencana.perpanjang` | Perpanjang musim lencana yang selesai | auth + admin |
 | `POST` | `/admin/lencana` | `lencana.store` | Tambah lencana | auth + admin |
 | `PUT` | `/admin/lencana/{lencana}` | `lencana.update` | Ubah syarat | auth + admin |
 | `PATCH` | `/admin/lencana/{lencana}/status` | `lencana.status` | Aktif / nonaktif | auth + admin |
@@ -154,8 +160,20 @@ Schema::create('badge_user', function (Blueprint $table) {
 
 **Layar yang dibuat**
 
-- `/admin/lencana` — kisi kartu lencana bagi admin
+- `/admin/lencana` — tabel lencana bagi admin, dengan tab Berjalan dan Selesai
+- `/admin/lencana/{lencana}/pengguna` — siapa yang sudah meraih dan siapa yang sedang menuju
 - `/lencana` — galeri lencana bagi pengguna
+
+**Kolom tabel admin**
+
+| Kolom | Isi |
+|---|---|
+| Lencana | medali kecil, nama, keterangan |
+| Syarat | syarat dan pembagian tahapnya |
+| Musim | pelat status dan rentang tanggal |
+| Pengguna | "N meraih" dan "M menuju", menaut ke halaman pengguna |
+| Aktif | saklar (`role="switch"`) |
+| Aksi | Ubah dan Hapus; di tab Selesai hanya "Perpanjang musim" |
 
 **Komponen antarmuka**
 
@@ -169,15 +187,15 @@ Schema::create('badge_user', function (Blueprint $table) {
 | Keadaan | Perilaku dan teks yang dilihat pengguna |
 |---|---|
 | **Kosong** | Galeri pengguna baru menampilkan seluruh lencana dalam keadaan terkunci beserta syaratnya, bukan halaman kosong. |
-| **Memuat** | Kisi dua belas kartu kerangka. |
+| **Memuat** | Galeri: kartu kerangka. Admin: baris kerangka tabel. |
 | **Galat** | Menghapus lencana yang sudah diraih: "Lencana ini sudah diraih 24 pengguna. Nonaktifkan saja." |
 | **Berhasil** | Modal perayaan muncul sekali, dapat ditutup, dan tidak muncul lagi untuk lencana yang sama. |
 
 **Perilaku responsif**
 
-- 1440px: kisi enam kolom
-- 768px: empat kolom
-- 375px: tiga kolom
+- Galeri: 1440px enam kolom, 768px empat kolom, 375px tiga kolom
+- Tabel admin: 768px menyembunyikan keterangan lencana; 640px ke bawah tiap baris menjadi satu
+  kartu dengan label kolom di atas isinya
 
 **Aksesibilitas**
 
@@ -187,7 +205,8 @@ Schema::create('badge_user', function (Blueprint $table) {
 **Komponen dan kelas CSS yang dipakai**
 
 `.ct-lencana`, `.ct-lencana--terkunci`, `.ct-lencana--tahap-baru`, `.ct-jalur` (jalur tahap),
-`.ct-tahap-ringkas`, `.ct-pratinjau-tahap`, `<x-modal>`, `<x-kerangka jenis="kartu">`
+`.ct-tahap-ringkas`, `.ct-pratinjau-tahap`, `.ct-tabel-lencana`, `.ct-saklar`, `.ct-sel-pengguna`,
+`<x-tab>`, `<x-tabel>`, `<x-modal>`, `<x-kerangka jenis="kartu">`, `<x-kerangka jenis="tabel">`
 
 #### Tahapan Lencana
 
@@ -227,6 +246,29 @@ Schema::create('badge_milestones', function (Blueprint $table) {
 });
 ```
 
+#### Musim Berlaku
+
+Lencana boleh diberi rentang tanggal untuk event, misalnya "Desember Hijau". Kosong berarti
+**permanen**, jadi lencana lama tetap berlaku tanpa diisi ulang.
+
+- **Status musim** dihitung dari tanggal terhadap tengah malam Asia/Jakarta, tidak disimpan:
+  Permanen, Akan datang, Berjalan, Selesai (`Badge015::statusMusim()`).
+- **Hanya bisa diraih selama berjalan.** `Badge015::scopeAktif()` mensyaratkan `is_active` dan
+  musim berjalan (atau permanen), sehingga `periksa()`, `catatTahap()`, dan `lencana:periksa`
+  ikut tanpa kode terpisah. Saklar Aktif tetap keputusan admin yang terpisah dari musim.
+- **Capaian dihitung di dalam musim** (`capaianDalamRentang()`), supaya pengguna lama tidak
+  langsung meraih lencana event begitu musimnya dibuka:
+  - aktivitas dan emisi: `activities.activity_date` di dalam rentang;
+  - tantangan: tantangan selesai yang `end_date`-nya di dalam rentang (`challenge_user` tidak
+    mencatat kapan selesai);
+  - poin: `point_logs.created_at` di dalam rentang, batas harinya WIB;
+  - runtutan: runtutan saat ini.
+- **Selesai = dibekukan.** Lencana pindah ke tab Selesai sehari setelah `ends_at`. Syaratnya
+  tidak bisa diubah lagi; admin hanya bisa memperpanjang musim
+  (`PATCH /admin/lencana/{lencana}/musim`), dan lencananya kembali ke tab Berjalan.
+- **Galeri:** lencana yang akan datang tidak tampil, yang berjalan menyebut tenggatnya
+  ("Berakhir 31 Des, 12 hari lagi"), yang selesai hanya tampil bagi peraihnya.
+
 #### Kasus Batas
 
 - Syarat diturunkan admin sampai beberapa tahap langsung terlampaui: tiap tahap dibayar sekali dan dirayakan sebagai satu ringkasan.
@@ -248,10 +290,15 @@ Schema::create('badge_milestones', function (Blueprint $table) {
 - [x] Memastikan: tiap tahap dibayar 5 poin tepat sekali, termasuk saat runtutan turun
 - [x] Memastikan: lencana jenis poin dan lencana yang sudah diraih tidak memberi poin tahap
 - [x] Memastikan: galeri dan admin menampilkan tahap, perayaannya hanya sekali
+- [x] Memastikan: musim yang belum mulai atau sudah selesai tidak memberi lencana maupun tahap
+- [x] Memastikan: capaian lencana bermusim hanya menghitung yang terjadi di dalam musimnya
+- [x] Memastikan: lencana selesai dibekukan sampai musimnya diperpanjang
+- [x] Memastikan: jumlah peraih dan yang sedang menuju per lencana, tanpa id HTML kembar
 
-Seluruhnya ada di `tests/Feature/ManajemenLencanaTest015.php` (42 tes), termasuk kasus batas
+Seluruhnya ada di `tests/Feature/ManajemenLencanaTest015.php` (57 tes), termasuk kasus batas
 syarat diturunkan/dinaikkan, lencana nonaktif, pemberian otomatis saat aktivitas dicatat dan
-saat tantangan selesai, kabar lonceng yang hanya muncul sekali, serta seluruh aturan tahapan.
+saat tantangan selesai, kabar lonceng yang hanya muncul sekali, seluruh aturan tahapan, dan
+musim berlaku.
 
 **Berkas yang dibuat**
 
@@ -260,6 +307,7 @@ saat tantangan selesai, kabar lonceng yang hanya muncul sekali, serta seluruh at
 | Migration | `database/migrations/2026_11_23_000001_create_badges_table_015.php` |
 | Migration | `database/migrations/2026_11_23_000002_create_badge_user_table_015.php` |
 | Migration | `database/migrations/2026_12_05_000001_create_badge_milestones_table_015.php` |
+| Migration | `database/migrations/2026_12_05_000002_tambah_musim_badges_table_015.php` |
 | Model | `app/Models/Badge015.php` |
 | Model | `app/Models/BadgeUser015.php` |
 | Model | `app/Models/BadgeMilestone015.php` |
@@ -270,9 +318,11 @@ saat tantangan selesai, kabar lonceng yang hanya muncul sekali, serta seluruh at
 | Notification | `app/Notifications/LencanaTerbuka015.php` |
 | Provider | `app/Providers/GamifikasiServiceProvider015.php` |
 | Command | `app/Console/Commands/PeriksaLencana015.php` (`lencana:periksa`) |
-| View daftar | `resources/views/gamifikasi/manajemen-lencana-015/index.blade.php` |
+| View daftar (tabel) | `resources/views/gamifikasi/manajemen-lencana-015/index.blade.php` |
 | View formulir | `resources/views/gamifikasi/manajemen-lencana-015/form.blade.php` |
 | View galeri | `resources/views/gamifikasi/manajemen-lencana-015/galeri.blade.php` |
+| View pengguna | `resources/views/gamifikasi/manajemen-lencana-015/pengguna.blade.php` |
+| Partial | `resources/views/gamifikasi/manajemen-lencana-015/_sel-pengguna-015.blade.php` |
 | Seeder | `database/seeders/ManajemenLencanaSeeder015.php` |
 | Feature Test | `tests/Feature/ManajemenLencanaTest015.php` |
 
@@ -980,15 +1030,15 @@ Seluruh teks berbahasa Indonesia, tanpa campuran.
 | #11, #25 | PBI-13, PBI-14, PBI-15 versi pertama | Digabung ke `main` |
 | #28 | 5 commit perbaikan hasil tinjauan: `3db7c4a`, `9a9aa91`, `fc0f139`, `886c7c6`, `12d1fe3` | Digabung ke `main` |
 
-**Tes browser:** `tests/Browser/GamifikasiTest015.php`, 12 tes Dusk (alur utama ketiga PBI,
-animasi tahap lencana yang muncul sekali, pratinjau tahap admin, responsif tiga lebar, dan
-papan ketik). Jalankan dengan `npm run build` lalu `php artisan dusk`.
+**Tes browser:** `tests/Browser/GamifikasiTest015.php`, 14 tes Dusk (alur utama ketiga PBI,
+animasi tahap lencana yang muncul sekali, pratinjau tahap admin, lencana bermusim di tabel admin,
+tab Selesai dengan tombol panah lalu perpanjang musim, responsif tiga lebar, dan papan ketik). Jalankan dengan `npm run build` lalu `php artisan dusk`.
 
 **Masih terbuka:** jenis lencana `penurunan_emisi`, menunggu definisi dari PM.
 
 **Setelah menarik `main`:** jalankan `php artisan migrate`, karena ada dua migrasi perbaikan
-(`2026_12_04_000001` dan `2026_12_04_000002`) dan satu migrasi tahapan lencana
-(`2026_12_05_000001`).
+(`2026_12_04_000001` dan `2026_12_04_000002`) dan dua migrasi lencana
+(`2026_12_05_000001` tahapan, `2026_12_05_000002` musim).
 
 ---
 

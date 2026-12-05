@@ -138,6 +138,11 @@
                         @if (! $baris['diraih'] && $baris['ajakan'])
                             <p class="ct-lencana__ajakan">{{ $baris['ajakan'] }}</p>
                         @endif
+
+                        {{-- Lencana bermusim: tenggatnya disebut supaya pengguna tahu kapan kesempatannya habis. --}}
+                        @if ($baris['musim'] ?? null)
+                            <p class="ct-lencana__musim">{{ $baris['musim'] }}</p>
+                        @endif
                     </li>
                 @endforeach
             </ul>

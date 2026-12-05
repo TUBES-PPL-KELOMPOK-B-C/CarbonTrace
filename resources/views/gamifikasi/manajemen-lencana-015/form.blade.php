@@ -50,6 +50,21 @@
         {{ $lencana ? 'Dibagi menjadi tahap '.$lencana->tahapTerbaca().'.' : 'Isi angka syarat untuk melihat pembagian tahapnya.' }}
     </p>
 
+    {{-- Musim berlaku: kosongkan keduanya untuk lencana permanen. Lencana bermusim hanya bisa
+         diraih selama musimnya berjalan, dan kemajuannya dihitung di dalam musim itu saja. --}}
+    <fieldset class="ct-musim-isian" aria-describedby="{{ $awalan }}musim-petunjuk">
+        <legend class="ct-label">Musim berlaku</legend>
+        <p id="{{ $awalan }}musim-petunjuk" class="ct-musim-isian__petunjuk">
+            Kosongkan keduanya untuk lencana permanen.
+        </p>
+        <div class="ct-musim-isian__baris">
+            <x-isian label="Mulai" nama="starts_at" tipe="date" :id="$awalan.'starts_at'"
+                     :nilai="$lencana?->starts_at?->toDateString()" />
+            <x-isian label="Selesai" nama="ends_at" tipe="date" :id="$awalan.'ends_at'"
+                     :nilai="$lencana?->ends_at?->toDateString()" />
+        </div>
+    </fieldset>
+
     <div class="ct-isian-grup">
         <label for="{{ $awalan }}icon" class="ct-label">Ikon <span class="text-rose-500">*</span></label>
         <select name="icon" id="{{ $awalan }}icon" class="ct-isian" required

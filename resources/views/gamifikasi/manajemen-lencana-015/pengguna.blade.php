@@ -72,7 +72,7 @@
                             <span class="ct-tantangan__judul">{{ $baris->name }}</span>
                             <span class="ct-tantangan__kategori">{{ $baris->email }}</span>
                         </td>
-                        <td data-kolom="Tahap" class="angka">{{ $baris->tahap }} dari {{ $jumlahTahap }}</td>
+                        <td data-kolom="Tahap">{{ $baris->tahap }} dari {{ $jumlahTahap }}</td>
                         <td data-kolom="Terakhir naik">
                             {{ $baris->terakhir
                                 ? \Illuminate\Support\Carbon::parse($baris->terakhir)->timezone(\App\Models\Badge015::ZONA)->format('d/m/Y')

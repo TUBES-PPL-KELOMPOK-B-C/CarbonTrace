@@ -16,17 +16,6 @@
     .ct-lencana-kisi { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
-/* Kisi admin memuat tombol aksi, jadi kartunya lebih lebar daripada kartu galeri. */
-.ct-lencana-kisi--admin { grid-template-columns: repeat(1, minmax(0, 1fr)); }
-
-@media (min-width: 768px) {
-    .ct-lencana-kisi--admin { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-@media (min-width: 1280px) {
-    .ct-lencana-kisi--admin { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
 .ct-lencana {
     display: flex;
     flex-direction: column;
@@ -300,12 +289,180 @@
     background: var(--ct-primary);
 }
 
-.ct-lencana__aksi {
+/* Tenggat lencana bermusim di kartu galeri. */
+.ct-lencana__musim {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ct-warning);
+}
+
+/* ==========================================================================
+   PBI-13 Kelola Lencana (/admin/lencana): tabel, saklar, sel pengguna
+   ========================================================================== */
+
+/* Medali kecil di sel nama, ukuran yang sama di tabel dan halaman pengguna. */
+.ct-lencana__cakram--kecil {
+    flex: none;
+    width: 40px;
+    height: 40px;
+}
+
+.ct-lencana__cakram--kecil svg { width: 20px; height: 20px; }
+
+.ct-tabel-lencana td { vertical-align: top; }
+
+/* Ubah dan Hapus berdampingan, tidak bertumpuk. */
+.ct-tabel-lencana .ct-tantangan__aksi { flex-wrap: nowrap; }
+
+.ct-tabel-lencana__nama {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
+    align-items: flex-start;
+    gap: var(--ct-s3);
+    min-width: 220px;
+}
+
+.ct-tabel-lencana__syarat {
+    display: block;
+    color: var(--ct-text);
+    font-weight: 500;
+}
+
+.ct-tabel-lencana td .ct-tantangan__kategori { margin-top: 2px; }
+
+/* Lencana nonaktif tetap terbaca, hanya diredam, supaya admin masih bisa menyalakannya lagi. */
+.ct-tabel-lencana__baris--nonaktif td:not([data-kolom="Aktif"]):not([data-kolom="Aksi"]) { opacity: 0.55; }
+
+/* Saklar Aktif: tombol kirim biasa dengan role="switch". Fokus papan ketik tetap terlihat. */
+.ct-saklar {
+    display: inline-flex;
+    align-items: center;
     gap: var(--ct-s2);
-    margin-top: var(--ct-s2);
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: var(--ct-text);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.ct-saklar:focus-visible { outline: 2px solid var(--ct-primary); outline-offset: 3px; border-radius: var(--ct-r-pill); }
+
+.ct-saklar__jalur {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: 34px;
+    height: 20px;
+    border-radius: var(--ct-r-pill);
+    background: var(--ct-border);
+    transition: background-color 150ms ease;
+}
+
+.ct-saklar__kenop {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--ct-text);
+    transition: transform 150ms ease;
+}
+
+.ct-saklar[aria-checked="true"] .ct-saklar__jalur { background: var(--ct-primary); }
+.ct-saklar[aria-checked="true"] .ct-saklar__kenop { transform: translateX(14px); background: var(--ct-bg); }
+.ct-saklar[aria-checked="false"] .ct-saklar__teks { color: var(--ct-text-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+    .ct-saklar__jalur, .ct-saklar__kenop { transition: none; }
+}
+
+/* Sel pengguna: dua angka bertumpuk, satu tautan ke daftar nama. */
+.ct-sel-pengguna {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+    color: var(--ct-text);
+    text-decoration: none;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.ct-tabel-lencana td[data-kolom="Pengguna"],
+.ct-tabel-lencana td[data-kolom="Hasil akhir"] { white-space: nowrap; }
+
+.ct-sel-pengguna strong { font-size: 15px; color: var(--ct-primary); }
+.ct-sel-pengguna__angka--menuju strong { color: var(--ct-accent); }
+.ct-sel-pengguna:hover .ct-sel-pengguna__angka { text-decoration: underline; }
+.ct-sel-pengguna:focus-visible { outline: 2px solid var(--ct-primary); outline-offset: 3px; border-radius: 4px; }
+
+/* Isian musim di formulir. */
+.ct-musim-isian {
+    margin: var(--ct-s2) 0 0;
+    padding: 0;
+    border: 0;
+}
+
+.ct-musim-isian__petunjuk {
+    margin: 2px 0 var(--ct-s2);
+    font-size: 13px;
+    color: var(--ct-text-muted);
+}
+
+.ct-musim-isian__baris {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ct-s3);
+}
+
+/* Halaman pengguna satu lencana. */
+.ct-lencana-pengguna__kepala {
+    display: flex;
+    align-items: center;
+    gap: var(--ct-s3);
+}
+
+.ct-lencana-pengguna__judul {
+    margin: 0 0 var(--ct-s3);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ct-text);
+}
+
+/* 768px: keterangan lencana disembunyikan supaya enam kolom muat tanpa gulir samping. */
+@media (max-width: 1024px) {
+    .ct-tabel-lencana .ct-tabel-lencana__nama { min-width: 0; }
+    .ct-tabel-lencana td[data-kolom="Lencana"] .ct-tantangan__kategori { display: none; }
+}
+
+/* 640px ke bawah: satu baris tabel menjadi satu kartu, label kolomnya tercetak di atas isinya.
+   Titik hentinya sama dengan .ct-tabel bersama di app.css, dan pemilihnya dua kelas supaya
+   menang atas aturan bersama itu (sel flex rata kanan, label dari data-label). */
+@media (max-width: 640px) {
+    .ct-tabel.ct-tabel-lencana tr { padding: var(--ct-s2) 0; }
+
+    .ct-tabel.ct-tabel-lencana td {
+        display: block;
+        padding: var(--ct-s2) var(--ct-s4);
+    }
+
+    .ct-tabel.ct-tabel-lencana td::before { content: none; }
+
+    .ct-tabel.ct-tabel-lencana td[data-kolom]:not([data-kolom="Lencana"]):not([data-kolom="Aksi"])::before {
+        content: attr(data-kolom);
+        display: block;
+        margin-bottom: 2px;
+        color: var(--ct-text-muted);
+        font-size: 12px;
+    }
+
+    .ct-tabel.ct-tabel-lencana .ct-tantangan__kategori { display: block; }
+    .ct-tabel.ct-tabel-lencana td[data-kolom="Lencana"] .ct-tantangan__kategori { display: none; }
+    .ct-tabel.ct-tabel-lencana td[data-kolom="Musim"] .ct-pelat { margin-bottom: 4px; }
+
+    .ct-musim-isian__baris { grid-template-columns: 1fr; }
 }
 
 /* Perayaan lencana baru. Dimatikan sepenuhnya kalau pengguna memilih kurangi gerak. */

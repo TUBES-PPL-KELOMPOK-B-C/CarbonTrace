@@ -159,6 +159,69 @@ class GamifikasiTest015 extends DuskTestCase
 
     // --- PBI-14 -------------------------------------------------------------------------------
 
+    // Isian tanggal diisi lewat skrip: format ketik <input type="date"> mengikuti bahasa Chrome
+    // (mm/dd/yyyy atau dd/mm/yyyy), sedangkan nilainya selalu yyyy-mm-dd.
+    private function isiTanggal(Browser $browser, string $pemilih, string $tanggal): void
+    {
+        $browser->script("var i = document.querySelector('{$pemilih}'); i.value = '{$tanggal}'; i.dispatchEvent(new Event('input', {bubbles: true}));");
+    }
+
+    public function test_admin_menambah_lencana_bermusim_lalu_tampil_akan_datang_di_tabel(): void
+    {
+        $admin = $this->buatAdmin();
+        $mulai = $this->hariIni()->addDays(3);
+        $selesai = $this->hariIni()->addDays(30);
+
+        $this->browse(function (Browser $browser) use ($admin, $mulai, $selesai) {
+            $browser->loginAs($admin)->visit('/admin/lencana')
+                ->click('[data-buka-modal="modal-lencana-tambah"]')
+                ->waitFor('#tambah-name')
+                ->type('#tambah-name', 'Desember Hijau')
+                ->select('#tambah-type', 'aktivitas')
+                ->type('#tambah-required_value', '20')
+                ->select('#tambah-icon', 'bumi');
+            $this->isiTanggal($browser, '#tambah-starts_at', $mulai->toDateString());
+            $this->isiTanggal($browser, '#tambah-ends_at', $selesai->toDateString());
+
+            $browser->within('#modal-lencana-tambah', fn (Browser $modal) => $modal->press('Simpan'))
+                ->waitForText('Lencana ditambahkan.')
+                ->assertSeeIn('.ct-tabel-lencana', 'Desember Hijau')
+                ->assertSeeIn('.ct-tabel-lencana', 'Akan datang')
+                ->assertSeeIn('[role="tab"][aria-selected="true"]', 'Berjalan (1)');
+        });
+
+        $this->assertSame($mulai->toDateString(), Badge015::where('name', 'Desember Hijau')->first()->starts_at->toDateString());
+    }
+
+    public function test_tab_selesai_dibuka_dengan_panah_lalu_musim_diperpanjang(): void
+    {
+        $admin = $this->buatAdmin();
+        Badge015::create([
+            'name' => 'November Hemat', 'icon' => 'daun', 'type' => 'aktivitas', 'required_value' => 10, 'is_active' => true,
+            'starts_at' => $this->hariIni()->subDays(30)->toDateString(),
+            'ends_at' => $this->hariIni()->subDays(2)->toDateString(),
+        ]);
+        $baru = $this->hariIni()->addDays(14)->toDateString();
+
+        $this->browse(function (Browser $browser) use ($admin, $baru) {
+            $browser->loginAs($admin)->visit('/admin/lencana')
+                ->waitFor('[data-tablist] [role="tab"][aria-selected="true"]')
+                ->keys('[data-tablist] [role="tab"][aria-selected="true"]', '{arrow_right}')
+                ->waitFor('[data-panel-tab="selesai"]:not([hidden])')
+                ->assertSeeIn('[data-panel-tab="selesai"]', 'November Hemat')
+                ->within('[data-panel-tab="selesai"]', fn (Browser $tab) => $tab->press('Perpanjang musim'))
+                ->waitFor('#perpanjang-'.Badge015::first()->id.'-ends_at');
+            $this->isiTanggal($browser, '#perpanjang-'.Badge015::first()->id.'-ends_at', $baru);
+
+            $browser->within('#modal-lencana-perpanjang-'.Badge015::first()->id, fn (Browser $modal) => $modal->press('Perpanjang'))
+                ->waitForText('Musim lencana diperpanjang.')
+                ->assertSeeIn('[data-panel-tab="berjalan"]', 'November Hemat')
+                ->assertSeeIn('[data-panel-tab="berjalan"]', 'Berjalan');
+        });
+
+        $this->assertSame($baru, Badge015::first()->ends_at->toDateString());
+    }
+
     public function test_admin_membuat_tantangan_lalu_masuk_tab_akan_datang(): void
     {
         $faktor = $this->siapkanMasterEmisi();
@@ -284,6 +347,11 @@ class GamifikasiTest015 extends DuskTestCase
     public function test_tampilan_responsif_di_tiga_lebar(): void
     {
         $this->seed(\Database\Seeders\ManajemenLencanaSeeder015::class);
+        Badge015::create([
+            'name' => 'Desember Hijau Bersama Kampus', 'icon' => 'bumi', 'type' => 'aktivitas', 'required_value' => 30, 'is_active' => true,
+            'description' => 'Catat aktivitas harian selama musim Desember Hijau.',
+            'starts_at' => $this->hariIni()->subDays(2)->toDateString(), 'ends_at' => $this->hariIni()->addDays(20)->toDateString(),
+        ]);
         $faktor = $this->siapkanMasterEmisi();
         $admin = $this->buatAdmin();
         $pengguna = $this->buatPengguna();

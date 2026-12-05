@@ -730,6 +730,58 @@ class ManajemenLencanaTest015 extends TestCase
             ->assertViewHas('selesai', fn ($daftar) => $daftar->pluck('name')->all() === ['Lewat Baru', 'Lewat Lama']);
     }
 
+    public function test_tabel_pengelolaan_menampilkan_kolom_musim_pengguna_dan_saklar(): void
+    {
+        $lencana = $this->lencanaMusim('2026-11-20', '2026-11-30', ['name' => 'Sedang Jalan']);
+        $this->lencana(['name' => 'Selamanya', 'is_active' => false]);
+        DB::table('badge_user')->insert(['user_id' => $this->pengguna->id, 'badge_id' => $lencana->id, 'earned_at' => now()]);
+
+        $this->actingAs($this->admin)->get(route('lencana.index'))->assertOk()
+            ->assertSeeInOrder(['Lencana', 'Syarat', 'Musim', 'Pengguna', 'Aktif', 'Aksi'])
+            ->assertSee('Berjalan (2)')
+            ->assertSee('Selesai (0)')
+            ->assertSee('20 Nov–30 Nov 2026')
+            ->assertSee('Permanen')
+            ->assertSee(route('lencana.pengguna', $lencana), false)
+            ->assertSee('<strong>1</strong> meraih', false)
+            ->assertSee('role="switch"', false)
+            ->assertSee('aria-checked="false"', false)
+            ->assertSee('Nonaktifkan Sedang Jalan');
+    }
+
+    public function test_tab_selesai_hanya_menawarkan_perpanjang_musim(): void
+    {
+        $lencana = $this->lencanaMusim('2026-11-01', '2026-11-22', ['name' => 'Sudah Lewat']);
+
+        $this->actingAs($this->admin)->get(route('lencana.index', ['tab' => 'selesai']))->assertOk()
+            ->assertSee('Selesai (1)')
+            ->assertSee('Perpanjang musim')
+            ->assertSee(route('lencana.perpanjang', $lencana), false)
+            // Modal ubah syarat tidak dibuat untuk lencana yang dibekukan.
+            ->assertDontSee('modal-lencana-ubah-'.$lencana->id, false);
+    }
+
+    public function test_halaman_pengelolaan_lencana_tidak_punya_id_kembar(): void
+    {
+        $this->lencana(['name' => 'Satu']);
+        $this->lencana(['name' => 'Dua', 'type' => 'aktivitas']);
+        $this->lencanaMusim('2026-11-01', '2026-11-22', ['name' => 'Tiga']);
+
+        $html = $this->actingAs($this->admin)->get(route('lencana.index'))->assertOk()->getContent();
+        preg_match_all('/\sid="([^"]+)"/', $html, $cocok);
+        $kembar = array_keys(array_filter(array_count_values($cocok[1]), fn (int $n) => $n > 1));
+
+        $this->assertSame([], $kembar);
+    }
+
+    public function test_galeri_menyebut_tenggat_lencana_bermusim(): void
+    {
+        $this->lencanaMusim('2026-11-20', '2026-11-30', ['name' => 'Sedang Jalan']);
+
+        $this->actingAs($this->pengguna)->get(route('lencana.galeri'))->assertOk()
+            ->assertSee('Berakhir 30 Nov, 7 hari lagi');
+    }
+
     private function catatAktivitas(int $jumlah, string $tanggal = '2026-11-20'): void
     {
         $kategori = DB::table('categories')->insertGetId(['name' => 'Listrik '.uniqid(), 'is_active' => true]);
