@@ -316,7 +316,95 @@
 .ct-tabel-lencana td .ct-tantangan__kategori { margin-top: 2px; }
 
 /* Lencana nonaktif tetap terbaca, hanya diredam, supaya admin masih bisa menyalakannya lagi. */
-.ct-tabel-lencana__baris--nonaktif td:not([data-kolom="Aktif"]):not([data-kolom="Aksi"]) { opacity: 0.55; }
+.ct-tabel-lencana__baris--nonaktif td:not([data-kolom="Status"]):not([data-kolom="Aksi"]) { opacity: 0.55; }
+
+/* Kolom Status dan Aksi tidak boleh terlipat: tanpa ini teks saklar ("Tayang") menabrak tombol
+   Ubah dan baris melebar keluar tabel. */
+.ct-tabel-lencana td[data-kolom="Status"],
+.ct-tabel-lencana td[data-kolom="Aksi"] { white-space: nowrap; width: 1%; }
+
+.ct-tabel-lencana .ct-saklar { white-space: nowrap; }
+
+.ct-tabel.ct-tabel-lencana td[data-kolom="Status"] { padding-right: var(--ct-s6); }
+.ct-tabel-lencana td[data-kolom="Musim"] .ct-pelat { white-space: nowrap; }
+
+/* Tombol di dalam tabel dibuat ringkas (tombol bersama 48px terlalu besar untuk baris tabel).
+   Hanya di tabel ini; komponen <x-tombol> tidak diubah. Di layar 640px ke bawah aturan bersama
+   (tombol selebar layar) tetap berlaku. */
+@media (min-width: 641px) {
+    .ct-tabel-lencana .ct-tantangan__aksi .ct-tombol {
+        height: 36px;
+        padding: 0 var(--ct-s3);
+        font-size: 13px;
+    }
+}
+
+/* Laptop: keterangan lencana disembunyikan supaya enam kolom tetap muat. */
+@media (max-width: 1280px) {
+    .ct-tabel-lencana .ct-tabel-lencana__nama { min-width: 0; }
+    .ct-tabel-lencana td[data-kolom="Lencana"] .ct-tantangan__kategori { display: none; }
+}
+
+/* 1180px ke bawah (bersama sidebar, ruang isi tinggal sekitar 900px): enam kolom tidak muat lagi,
+   jadi tiap baris menjadi satu kartu. Lencana di atas, Syarat/Musim/Pengguna/Status dalam kisi
+   2 x 2 dengan label kolomnya, tombol di bawah. Pemilihnya dua kelas supaya menang atas aturan
+   .ct-tabel bersama di app.css (yang baru berubah menjadi kartu di 640px). */
+@media (max-width: 1180px) {
+    .ct-tabel-wadah:has(> .ct-tabel-lencana) { overflow-x: visible; }
+
+    .ct-tabel.ct-tabel-lencana,
+    .ct-tabel.ct-tabel-lencana tbody { display: block; width: 100%; }
+
+    .ct-tabel.ct-tabel-lencana thead { display: none; }
+
+    .ct-tabel.ct-tabel-lencana tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--ct-s3) var(--ct-s4);
+        width: 100%;
+        margin-bottom: var(--ct-s3);
+        padding: var(--ct-s4);
+        border: 1px solid var(--ct-border);
+        border-radius: var(--ct-r-card);
+    }
+
+    .ct-tabel.ct-tabel-lencana td {
+        display: block;
+        width: auto;
+        padding: 0;
+        border: 0;
+        white-space: normal;
+    }
+
+    .ct-tabel.ct-tabel-lencana td::before { content: none; }
+
+    .ct-tabel.ct-tabel-lencana td[data-kolom]:not([data-kolom="Lencana"]):not([data-kolom="Aksi"])::before {
+        content: attr(data-kolom);
+        display: block;
+        margin-bottom: 4px;
+        color: var(--ct-text-muted);
+        font-size: 12px;
+    }
+
+    .ct-tabel.ct-tabel-lencana td[data-kolom="Lencana"],
+    .ct-tabel.ct-tabel-lencana td[data-kolom="Aksi"] { grid-column: 1 / -1; }
+
+    .ct-tabel.ct-tabel-lencana td[data-kolom="Lencana"] .ct-tantangan__kategori { display: block; }
+    .ct-tabel.ct-tabel-lencana td[data-kolom="Musim"] .ct-pelat { margin-bottom: 4px; }
+
+    .ct-tabel.ct-tabel-lencana td[data-kolom="Aksi"] {
+        padding-top: var(--ct-s3);
+        border-top: 1px solid var(--ct-border);
+    }
+
+    .ct-tabel.ct-tabel-lencana .ct-tantangan__aksi { justify-content: flex-end; }
+}
+
+@media (max-width: 480px) {
+    .ct-tabel.ct-tabel-lencana tr { grid-template-columns: minmax(0, 1fr); }
+    .ct-tabel.ct-tabel-lencana .ct-tantangan__aksi { flex-wrap: wrap; }
+    .ct-tabel.ct-tabel-lencana .ct-tantangan__aksi > * { flex: 1 1 auto; }
+}
 
 /* Saklar Aktif: tombol kirim biasa dengan role="switch". Fokus papan ketik tetap terlihat. */
 .ct-saklar {
@@ -528,37 +616,8 @@
     color: var(--ct-text);
 }
 
-/* 768px: keterangan lencana disembunyikan supaya enam kolom muat tanpa gulir samping. */
-@media (max-width: 1024px) {
-    .ct-tabel-lencana .ct-tabel-lencana__nama { min-width: 0; }
-    .ct-tabel-lencana td[data-kolom="Lencana"] .ct-tantangan__kategori { display: none; }
-}
 
-/* 640px ke bawah: satu baris tabel menjadi satu kartu, label kolomnya tercetak di atas isinya.
-   Titik hentinya sama dengan .ct-tabel bersama di app.css, dan pemilihnya dua kelas supaya
-   menang atas aturan bersama itu (sel flex rata kanan, label dari data-label). */
 @media (max-width: 640px) {
-    .ct-tabel.ct-tabel-lencana tr { padding: var(--ct-s2) 0; }
-
-    .ct-tabel.ct-tabel-lencana td {
-        display: block;
-        padding: var(--ct-s2) var(--ct-s4);
-    }
-
-    .ct-tabel.ct-tabel-lencana td::before { content: none; }
-
-    .ct-tabel.ct-tabel-lencana td[data-kolom]:not([data-kolom="Lencana"]):not([data-kolom="Aksi"])::before {
-        content: attr(data-kolom);
-        display: block;
-        margin-bottom: 2px;
-        color: var(--ct-text-muted);
-        font-size: 12px;
-    }
-
-    .ct-tabel.ct-tabel-lencana .ct-tantangan__kategori { display: block; }
-    .ct-tabel.ct-tabel-lencana td[data-kolom="Lencana"] .ct-tantangan__kategori { display: none; }
-    .ct-tabel.ct-tabel-lencana td[data-kolom="Musim"] .ct-pelat { margin-bottom: 4px; }
-
     .ct-musim-isian__baris { grid-template-columns: 1fr; }
 }
 

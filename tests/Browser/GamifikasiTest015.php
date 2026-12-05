@@ -225,13 +225,13 @@ class GamifikasiTest015 extends DuskTestCase
                 ->waitForText('Lencana ditambahkan.')
                 ->assertSeeIn('.ct-tabel-lencana', 'Desember Hijau')
                 ->assertSeeIn('.ct-tabel-lencana', 'Akan datang')
-                ->assertSeeIn('[role="tab"][aria-selected="true"]', 'Berjalan (1)');
+                ->assertSeeIn('[role="tab"][aria-selected="true"]', 'Tayang (1)');
         });
 
         $this->assertSame($mulai->toDateString(), Badge015::where('name', 'Desember Hijau')->first()->starts_at->toDateString());
     }
 
-    public function test_tab_selesai_dibuka_dengan_panah_lalu_musim_diperpanjang(): void
+    public function test_musim_selesai_diperpanjang_lalu_tab_draf_dibuka_dengan_panah(): void
     {
         $admin = $this->buatAdmin();
         Badge015::create([
@@ -239,22 +239,26 @@ class GamifikasiTest015 extends DuskTestCase
             'starts_at' => $this->hariIni()->subDays(30)->toDateString(),
             'ends_at' => $this->hariIni()->subDays(2)->toDateString(),
         ]);
+        Badge015::create(['name' => 'Arsip Lama', 'icon' => 'buku', 'type' => 'aktivitas', 'required_value' => 5, 'is_active' => false]);
         $baru = $this->hariIni()->addDays(14)->toDateString();
 
         $this->browse(function (Browser $browser) use ($admin, $baru) {
+            // Musim yang sudah lewat tetap di tab Tayang, ditandai pelat dan tombol Perpanjang.
             $browser->loginAs($admin)->visit('/admin/lencana')
-                ->waitFor('[data-tablist] [role="tab"][aria-selected="true"]')
-                ->keys('[data-tablist] [role="tab"][aria-selected="true"]', '{arrow_right}')
-                ->waitFor('[data-panel-tab="selesai"]:not([hidden])')
-                ->assertSeeIn('[data-panel-tab="selesai"]', 'November Hemat')
-                ->within('[data-panel-tab="selesai"]', fn (Browser $tab) => $tab->press('Perpanjang musim'))
+                ->waitFor('[data-panel-tab="tayang"]:not([hidden])')
+                ->assertSeeIn('[data-panel-tab="tayang"]', 'Musim selesai')
+                ->within('[data-panel-tab="tayang"]', fn (Browser $tab) => $tab->press('Perpanjang musim'))
                 ->waitFor('#perpanjang-'.Badge015::first()->id.'-ends_at');
             $this->isiTanggal($browser, '#perpanjang-'.Badge015::first()->id.'-ends_at', $baru);
 
             $browser->within('#modal-lencana-perpanjang-'.Badge015::first()->id, fn (Browser $modal) => $modal->press('Perpanjang'))
                 ->waitForText('Musim lencana diperpanjang.')
-                ->assertSeeIn('[data-panel-tab="berjalan"]', 'November Hemat')
-                ->assertSeeIn('[data-panel-tab="berjalan"]', 'Berjalan');
+                ->assertSeeIn('[data-panel-tab="tayang"]', 'Berjalan')
+                ->assertDontSeeIn('[data-panel-tab="tayang"]', 'Musim selesai')
+                // Panah kanan membuka tab Draf.
+                ->keys('[data-tablist] [role="tab"][aria-selected="true"]', '{arrow_right}')
+                ->waitFor('[data-panel-tab="draf"]:not([hidden])')
+                ->assertSeeIn('[data-panel-tab="draf"]', 'Arsip Lama');
         });
 
         $this->assertSame($baru, Badge015::first()->ends_at->toDateString());

@@ -8,7 +8,7 @@
 
 @php
     $jumlahTahap = count($lencana->ambangTahap());
-    $kembali = route('lencana.index', $lencana->statusMusim() === 'selesai' ? ['tab' => 'selesai'] : []);
+    $kembali = route('lencana.index', $lencana->is_active ? [] : ['tab' => 'draf']);
 @endphp
 
 @section('isi')

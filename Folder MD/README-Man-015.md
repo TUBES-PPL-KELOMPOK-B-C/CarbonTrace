@@ -81,7 +81,7 @@ pengguna berubah.
 | Operasi | Yang dilakukan |
 |---|---|
 | **Create** | Menambah lencana beserta jenis syarat dan nilai ambang perolehannya. |
-| **Read** | Bagi admin, tabel lencana dalam dua tab (Berjalan, Selesai) beserta musim dan jumlah pengguna yang meraih dan sedang menuju; bagi pengguna, galeri miliknya sendiri beserta status terkunci atau terbuka. |
+| **Read** | Bagi admin, tabel lencana dalam dua tab (Tayang, Draf) beserta musim dan jumlah pengguna yang meraih dan sedang menuju; bagi pengguna, galeri miliknya sendiri beserta status terkunci atau terbuka. |
 | **Update** | Mengubah nama, gambar, jenis syarat, nilai ambang, atau musim. Lencana yang musimnya selesai hanya bisa diperpanjang. |
 | **Delete** | Menonaktifkan lencana. Lencana yang sudah diraih tidak boleh dihapus permanen karena badge_user merujuk padanya. |
 
@@ -148,7 +148,7 @@ Schema::create('badge_user', function (Blueprint $table) {
 | Metode | URI | Nama Rute | Aksi | Akses |
 |---|---|---|---|---|
 | `GET` | `/lencana` | `lencana.galeri` | Galeri lencana pengguna | auth |
-| `GET` | `/admin/lencana` | `lencana.index` | Tabel admin, tab Berjalan (`?tab=selesai` untuk tab Selesai) | auth + admin |
+| `GET` | `/admin/lencana` | `lencana.index` | Tabel admin, tab Tayang (`?tab=draf` untuk tab Draf) | auth + admin |
 | `GET` | `/admin/lencana/{lencana}/pengguna` | `lencana.pengguna` | Daftar yang meraih dan yang sedang menuju | auth + admin |
 | `PATCH` | `/admin/lencana/{lencana}/musim` | `lencana.perpanjang` | Perpanjang musim lencana yang selesai | auth + admin |
 | `POST` | `/lencana/{lencana}/bingkai` | `lencana.bingkai.pakai` | Pakai bingkai dari lencana yang diraih | auth |
@@ -162,7 +162,7 @@ Schema::create('badge_user', function (Blueprint $table) {
 
 **Layar yang dibuat**
 
-- `/admin/lencana` — tabel lencana bagi admin, dengan tab Berjalan dan Selesai
+- `/admin/lencana` — tabel lencana bagi admin, dengan tab Tayang dan Draf
 - `/admin/lencana/{lencana}/pengguna` — siapa yang sudah meraih dan siapa yang sedang menuju
 - `/lencana` — galeri lencana bagi pengguna
 
@@ -175,7 +175,7 @@ Schema::create('badge_user', function (Blueprint $table) {
 | Musim | pelat status dan rentang tanggal |
 | Pengguna | "N meraih" dan "M menuju", menaut ke halaman pengguna |
 | Status | saklar Tayang/Draf (`role="switch"`) |
-| Aksi | Ubah dan Hapus; di tab Selesai hanya "Perpanjang musim" |
+| Aksi | Ubah dan Hapus; lencana yang musimnya selesai mendapat "Perpanjang musim" sebagai ganti Ubah |
 
 **Komponen antarmuka**
 
@@ -197,8 +197,9 @@ Schema::create('badge_user', function (Blueprint $table) {
 **Perilaku responsif**
 
 - Galeri: 1440px enam kolom, 768px empat kolom, 375px tiga kolom
-- Tabel admin: 768px menyembunyikan keterangan lencana; 640px ke bawah tiap baris menjadi satu
-  kartu dengan label kolom di atas isinya
+- Tabel admin: 1280px menyembunyikan keterangan lencana; 1180px ke bawah tiap baris menjadi satu
+  kartu (lencana di atas, empat kolom dalam kisi 2 x 2 berlabel, tombol di bawah); 480px ke bawah
+  kisinya satu kolom
 
 **Aksesibilitas**
 
@@ -275,9 +276,9 @@ Lencana boleh diberi rentang tanggal untuk event, misalnya "Desember Hijau". Kos
     mencatat kapan selesai);
   - poin: `point_logs.created_at` di dalam rentang, batas harinya WIB;
   - runtutan: runtutan saat ini.
-- **Selesai = dibekukan.** Lencana pindah ke tab Selesai sehari setelah `ends_at`. Syaratnya
-  tidak bisa diubah lagi; admin hanya bisa memperpanjang musim
-  (`PATCH /admin/lencana/{lencana}/musim`), dan lencananya kembali ke tab Berjalan.
+- **Selesai = dibekukan.** Sehari setelah `ends_at`, lencana tetap di tab Tayang atau Draf sesuai
+  statusnya, dengan pelat "Musim selesai". Syaratnya tidak bisa diubah lagi; tombol Ubah diganti
+  "Perpanjang musim" (`PATCH /admin/lencana/{lencana}/musim`).
 - **Galeri:** lencana yang akan datang tidak tampil, yang berjalan menyebut tenggatnya
   ("Berakhir 31 Des, 12 hari lagi"), yang selesai hanya tampil bagi peraihnya.
 
@@ -1089,7 +1090,7 @@ Seluruh teks berbahasa Indonesia, tanpa campuran.
 **Tes browser:** `tests/Browser/GamifikasiTest015.php`, 16 tes Dusk (alur utama ketiga PBI,
 medali rakitan dengan pratinjau langsung, memakai lalu melepas bingkai,
 animasi tahap lencana yang muncul sekali, pratinjau tahap admin, lencana bermusim di tabel admin,
-tab Selesai dengan tombol panah lalu perpanjang musim, responsif tiga lebar, dan papan ketik). Jalankan dengan `npm run build` lalu
+perpanjang musim yang selesai lalu tab Draf dibuka dengan tombol panah, responsif tiga lebar, dan papan ketik). Jalankan dengan `npm run build` lalu
 `php artisan dusk tests/Browser/GamifikasiTest015.php`. Path-nya wajib ditulis: suite Dusk hanya
 mengambil berkas berakhiran `Test.php`, sedangkan berkas ini berakhiran `015`, jadi
 `php artisan dusk` tanpa path melewatinya.

@@ -17,8 +17,8 @@
     // Keadaan galat: setelah validasi gagal, modal yang tadi dikirim dibuka lagi supaya pesan
     // galatnya terlihat, bukan tersembunyi di balik modal yang sudah tertutup.
     $modalGalat = $errors->any() ? old('_modal') : null;
-    $semua = $berjalan->concat($selesai);
-    $tabLencana = ['berjalan' => 'Berjalan', 'selesai' => 'Selesai'];
+    $semua = $tayang->concat($draf);
+    $tabLencana = ['tayang' => 'Tayang', 'draf' => 'Draf'];
 @endphp
 
 @section('isi')
@@ -33,9 +33,8 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
             <p class="text-sm m-0" style="color: var(--ct-text-muted); max-width: 60ch;">
                 Lencana diberikan otomatis begitu syaratnya terpenuhi, dipecah menjadi tahap kecil yang
-                masing-masing memberi {{ \App\Models\BadgeMilestone015::POIN_TAHAP }} poin. Lencana bermusim
-                hanya bisa diraih selama musimnya berjalan, dan kemajuannya dihitung dari aktivitas di
-                dalam musim itu saja.
+                masing-masing memberi {{ \App\Models\BadgeMilestone015::POIN_TAHAP }} poin. Tab Tayang berisi
+                lencana yang terlihat di galeri pengguna, tab Draf berisi yang masih disembunyikan.
             </p>
             <x-tombol varian="utama" data-buka-modal="modal-lencana-tambah">Tambah Lencana</x-tombol>
         </div>
@@ -51,132 +50,36 @@
             <x-tab
                 :item="collect($tabLencana)->map(fn ($label, $id) => [
                     'id' => $id,
-                    'label' => $label.' ('.($id === 'selesai' ? $selesai : $berjalan)->count().')',
+                    'label' => $label.' ('.($id === 'draf' ? $draf : $tayang)->count().')',
                 ])->values()->all()"
                 :aktif="$tabTerbuka"
                 data-tablist
                 class="mb-4"
             />
 
-            {{-- Tab Berjalan: lencana permanen dan lencana musim yang belum selesai. --}}
-            <div data-panel-tab="berjalan" role="tabpanel" aria-label="Berjalan"
-                 @unless ($tabTerbuka === 'berjalan') hidden @endunless>
-                @if ($berjalan->isEmpty())
-                    <x-kosong pesan="Semua lencana sudah selesai musimnya"
-                              subpesan="Tambah lencana baru, atau perpanjang musim lencana di tab Selesai." />
+            {{-- Tab Tayang: lencana yang terlihat dan bisa diraih pengguna (selama musimnya berjalan). --}}
+            <div data-panel-tab="tayang" role="tabpanel" aria-label="Tayang"
+                 @unless ($tabTerbuka === 'tayang') hidden @endunless>
+                @if ($tayang->isEmpty())
+                    <x-kosong pesan="Belum ada lencana yang tayang"
+                              subpesan="Tayangkan lencana dari tab Draf, atau tambah lencana baru." />
                 @else
-                    <x-tabel :kepala="['Lencana', 'Syarat dan tahap', 'Musim', 'Pengguna', 'Status', 'Aksi']" class="ct-tabel-lencana">
-                        @foreach ($berjalan as $lencana)
-                            @php $ringkas = $pengguna[$lencana->id] ?? ['meraih' => 0, 'menuju' => 0]; @endphp
-                            <tr @class(['ct-tabel-lencana__baris--nonaktif' => ! $lencana->is_active])>
-                                <td data-kolom="Lencana">
-                                    <div class="ct-tabel-lencana__nama">
-                                        @include('gamifikasi.manajemen-lencana-015._medali-015', ['lencana' => $lencana, 'ukuran' => 'kecil'])
-                                        <span>
-                                            <span class="ct-tantangan__judul">
-                                                {{ $lencana->name }}
-                                                @if ($lencana->memberiBingkai())
-                                                    <x-pelat varian="hampir" class="ct-pelat-bingkai">{{ $lencana->bingkaiTerbaca() }}</x-pelat>
-                                                @endif
-                                            </span>
-                                            @if ($lencana->description)
-                                                <span class="ct-tantangan__kategori">{{ $lencana->description }}</span>
-                                            @endif
-                                        </span>
-                                    </div>
-                                </td>
-                                <td data-kolom="Syarat dan tahap">
-                                    <span class="ct-tabel-lencana__syarat">{{ $lencana->syaratTerbaca() }}</span>
-                                    @include('gamifikasi.manajemen-lencana-015._deret-tahap-015', ['lencana' => $lencana])
-                                </td>
-                                <td data-kolom="Musim">
-                                    <x-pelat :varian="$lencana->varianPelatMusim()">{{ $lencana->statusMusimTerbaca() }}</x-pelat>
-                                    @if ($lencana->bermusim())
-                                        <span class="ct-tantangan__kategori">{{ $lencana->musimTerbaca() }}</span>
-                                    @endif
-                                </td>
-                                <td data-kolom="Pengguna">
-                                    @include('gamifikasi.manajemen-lencana-015._sel-pengguna-015', ['lencana' => $lencana, 'ringkas' => $ringkas])
-                                </td>
-                                <td data-kolom="Status">
-                                    {{-- Saklar: satu tombol kirim, keadaannya dibacakan lewat aria-checked. --}}
-                                    <form method="POST" action="{{ route('lencana.status', $lencana) }}">
-                                        @csrf
-                                        @method('PATCH')
-                                        <button type="submit" role="switch" class="ct-saklar"
-                                                aria-checked="{{ $lencana->is_active ? 'true' : 'false' }}"
-                                                aria-label="{{ $lencana->is_active ? 'Jadikan draf' : 'Tayangkan' }} {{ $lencana->name }}">
-                                            <span class="ct-saklar__jalur" aria-hidden="true"><span class="ct-saklar__kenop"></span></span>
-                                            <span class="ct-saklar__teks">{{ $lencana->is_active ? 'Tayang' : 'Draf' }}</span>
-                                        </button>
-                                    </form>
-                                </td>
-                                <td data-kolom="Aksi">
-                                    <div class="ct-tantangan__aksi">
-                                        <x-tombol varian="sekunder" data-buka-modal="modal-lencana-ubah-{{ $lencana->id }}">
-                                            Ubah
-                                        </x-tombol>
-
-                                        {{-- Lencana yang sudah diraih tidak bisa dihapus permanen. Tombolnya tetap
-                                             ada supaya admin melihat alasannya, bukan hilang tanpa penjelasan. --}}
-                                        <form method="POST" action="{{ route('lencana.destroy', $lencana) }}"
-                                              data-konfirmasi="Hapus lencana {{ $lencana->name }} secara permanen?">
-                                            @csrf
-                                            @method('DELETE')
-                                            <x-tombol varian="bahaya" tipe="submit"
-                                                      title="{{ $ringkas['meraih'] > 0
-                                                          ? 'Sudah diraih '.$ringkas['meraih'].' pengguna, jadikan draf saja'
-                                                          : 'Hapus lencana ini' }}">
-                                                Hapus
-                                            </x-tombol>
-                                        </form>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </x-tabel>
+                    @include('gamifikasi.manajemen-lencana-015._tabel-lencana-015', ['daftar' => $tayang])
                 @endif
             </div>
 
-            {{-- Tab Selesai: lencana yang musimnya sudah lewat, dibekukan bersama hasil akhirnya. --}}
-            <div data-panel-tab="selesai" role="tabpanel" aria-label="Selesai"
-                 @unless ($tabTerbuka === 'selesai') hidden @endunless>
-                @if ($selesai->isEmpty())
-                    <x-kosong pesan="Belum ada musim yang selesai"
-                              subpesan="Lencana bermusim pindah ke sini sehari setelah tanggal selesainya." />
+            {{-- Tab Draf: lencana yang disembunyikan admin. Peraihnya tetap melihatnya di galeri. --}}
+            <div data-panel-tab="draf" role="tabpanel" aria-label="Draf"
+                 @unless ($tabTerbuka === 'draf') hidden @endunless>
+                @if ($draf->isEmpty())
+                    <x-kosong pesan="Tidak ada draf"
+                              subpesan="Lencana yang dijadikan draf disimpan di sini dan tidak terlihat pengguna." />
                 @else
                     <p class="text-sm m-0 mb-3" style="color: var(--ct-text-muted); max-width: 60ch;">
-                        Syarat lencana di sini dibekukan supaya hasil akhirnya tidak berubah. Perpanjang
-                        musimnya untuk membukanya lagi.
+                        Lencana di sini tidak muncul di galeri dan tidak bisa diraih. Pengguna yang sudah
+                        meraihnya tetap melihatnya.
                     </p>
-                    <x-tabel :kepala="['Lencana', 'Musim', 'Hasil akhir', 'Aksi']" class="ct-tabel-lencana ct-tabel-lencana--selesai">
-                        @foreach ($selesai as $lencana)
-                            @php $ringkas = $pengguna[$lencana->id] ?? ['meraih' => 0, 'menuju' => 0]; @endphp
-                            <tr>
-                                <td data-kolom="Lencana">
-                                    <div class="ct-tabel-lencana__nama">
-                                        @include('gamifikasi.manajemen-lencana-015._medali-015', ['lencana' => $lencana, 'ukuran' => 'kecil'])
-                                        <span>
-                                            <span class="ct-tantangan__judul">{{ $lencana->name }}</span>
-                                            <span class="ct-tantangan__kategori">{{ $lencana->syaratTerbaca() }}</span>
-                                        </span>
-                                    </div>
-                                </td>
-                                <td data-kolom="Musim">
-                                    <x-pelat varian="netral">Selesai</x-pelat>
-                                    <span class="ct-tantangan__kategori">{{ $lencana->musimTerbaca() }}</span>
-                                </td>
-                                <td data-kolom="Hasil akhir">
-                                    @include('gamifikasi.manajemen-lencana-015._sel-pengguna-015', ['lencana' => $lencana, 'ringkas' => $ringkas])
-                                </td>
-                                <td data-kolom="Aksi">
-                                    <x-tombol varian="sekunder" data-buka-modal="modal-lencana-perpanjang-{{ $lencana->id }}">
-                                        Perpanjang musim
-                                    </x-tombol>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </x-tabel>
+                    @include('gamifikasi.manajemen-lencana-015._tabel-lencana-015', ['daftar' => $draf])
                 @endif
             </div>
         @endif
@@ -198,8 +101,8 @@
         </x-slot:tombol>
     </x-modal>
 
-    {{-- Modal ubah, satu per lencana yang masih berjalan --}}
-    @foreach ($berjalan as $lencana)
+    {{-- Modal ubah, satu per lencana yang musimnya belum selesai. Yang selesai dibekukan. --}}
+    @foreach ($semua->reject(fn ($l) => $l->statusMusim() === 'selesai') as $lencana)
         <x-modal id="modal-lencana-ubah-{{ $lencana->id }}" judul="Ubah {{ $lencana->name }}">
             <form method="POST" action="{{ route('lencana.update', $lencana) }}"
                   id="form-lencana-ubah-{{ $lencana->id }}">
@@ -221,7 +124,7 @@
     @endforeach
 
     {{-- Modal perpanjang musim, satu per lencana yang sudah selesai. Hanya tanggal selesainya. --}}
-    @foreach ($selesai as $lencana)
+    @foreach ($semua->filter(fn ($l) => $l->statusMusim() === 'selesai') as $lencana)
         @php $idPerpanjang = 'modal-lencana-perpanjang-'.$lencana->id; @endphp
         <x-modal :id="$idPerpanjang" judul="Perpanjang {{ $lencana->name }}">
             <form method="POST" action="{{ route('lencana.perpanjang', $lencana) }}" id="form-{{ $idPerpanjang }}">

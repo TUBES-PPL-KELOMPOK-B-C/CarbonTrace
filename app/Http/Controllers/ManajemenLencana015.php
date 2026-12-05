@@ -17,8 +17,9 @@ class ManajemenLencana015 extends Controller
 {
     public function __construct(private readonly PemeriksaSyaratLencana015 $pemeriksa) {}
 
-    // GET /admin/lencana: tabel lencana dalam dua tab. "Berjalan" berisi lencana permanen dan
-    // lencana musim yang belum selesai; "Selesai" berisi lencana yang musimnya sudah lewat.
+    // GET /admin/lencana: tabel lencana dalam dua tab menurut statusnya. "Tayang" berisi lencana
+    // yang terlihat di galeri pengguna; "Draf" berisi yang disembunyikan admin. Lencana bermusim
+    // yang musimnya sudah lewat tetap di tab-nya, ditandai pelat "Musim selesai".
     public function index(Request $request): View
     {
         Gate::authorize('viewAny', Badge015::class);
@@ -28,15 +29,14 @@ class ManajemenLencana015 extends Controller
             ->orderBy('required_value')
             ->get();
 
-        [$selesai, $berjalan] = $lencana->partition(fn (Badge015 $l) => $l->statusMusim() === 'selesai');
+        [$tayang, $draf] = $lencana->partition(fn (Badge015 $l) => $l->is_active);
 
         return view('gamifikasi.manajemen-lencana-015.index', [
-            'berjalan' => $berjalan->values(),
-            // Lencana yang paling baru selesai paling atas.
-            'selesai' => $selesai->sortByDesc(fn (Badge015 $l) => $l->ends_at)->values(),
+            'tayang' => $tayang->values(),
+            'draf' => $draf->values(),
             'pengguna' => $this->pemeriksa->ringkasanPengguna($lencana),
             'jenis' => Badge015::JENIS,
-            'tabTerbuka' => $request->query('tab') === 'selesai' ? 'selesai' : 'berjalan',
+            'tabTerbuka' => $request->query('tab') === 'draf' ? 'draf' : 'tayang',
         ]);
     }
 
@@ -54,11 +54,11 @@ class ManajemenLencana015 extends Controller
     {
         Gate::authorize('create', Badge015::class);
 
-        Badge015::create($request->dataLencana() + [
+        $lencana = Badge015::create($request->dataLencana() + [
             'is_active' => $request->boolean('is_active', true),
         ]);
 
-        return redirect()->route('lencana.index')->with('sukses', 'Lencana ditambahkan.');
+        return redirect()->route('lencana.index', $this->tabUntuk($lencana))->with('sukses', 'Lencana ditambahkan.');
     }
 
     public function update(SimpanManajemenLencana015 $request, Badge015 $lencana): RedirectResponse
@@ -71,7 +71,7 @@ class ManajemenLencana015 extends Controller
             $selesaiBaru = $request->validated('ends_at');
 
             if ($selesaiBaru === null || $selesaiBaru < Badge015::hariIni()->toDateString()) {
-                return redirect()->route('lencana.index', ['tab' => 'selesai'])
+                return redirect()->route('lencana.index', $this->tabUntuk($lencana))
                     ->with('galat', 'Musim lencana ini sudah selesai. Perpanjang tanggal selesainya dulu.');
             }
         }
@@ -84,7 +84,7 @@ class ManajemenLencana015 extends Controller
         $ambangBaru = array_column($data['tiers'], 'ambang');
 
         if ($ambangBaru !== $lencana->ambangTahap() && $this->pemeriksa->sudahAdaKemajuan($lencana)) {
-            return redirect()->route('lencana.index')
+            return redirect()->route('lencana.index', $this->tabUntuk($lencana))
                 ->withInput()
                 ->withErrors(['tiers' => 'Tahap lencana ini sudah dicapai pengguna, jadi angka dan jumlah tahapnya dikunci. Warna logamnya masih bisa diganti.'])
                 ->with('galat', 'Tahap lencana ini sudah dicapai pengguna, jadi angka dan jumlah tahapnya tidak bisa diubah.');
@@ -93,7 +93,7 @@ class ManajemenLencana015 extends Controller
         // Selama belum ada yang mencapai satu tahap pun, syarat boleh diturunkan maupun dinaikkan.
         $lencana->update($data);
 
-        return redirect()->route('lencana.index')->with('sukses', 'Syarat lencana diperbarui.');
+        return redirect()->route('lencana.index', $this->tabUntuk($lencana))->with('sukses', 'Syarat lencana diperbarui.');
     }
 
     // PATCH /admin/lencana/{lencana}/musim: memperpanjang musim lencana dari tab Selesai. Hanya
@@ -111,12 +111,12 @@ class ManajemenLencana015 extends Controller
         ]);
 
         if (! $lencana->bermusim()) {
-            return redirect()->route('lencana.index')->with('galat', 'Lencana ini permanen, tidak punya musim.');
+            return redirect()->route('lencana.index', $this->tabUntuk($lencana))->with('galat', 'Lencana ini permanen, tidak punya musim.');
         }
 
         $lencana->update(['ends_at' => $data['ends_at']]);
 
-        return redirect()->route('lencana.index')->with('sukses', 'Musim lencana diperpanjang.');
+        return redirect()->route('lencana.index', $this->tabUntuk($lencana))->with('sukses', 'Musim lencana diperpanjang.');
     }
 
     // PATCH /admin/lencana/{lencana}/status: Tayang <-> Draf, tanpa menghapus. Lencana draf hilang
@@ -127,8 +127,15 @@ class ManajemenLencana015 extends Controller
 
         $lencana->update(['is_active' => ! $lencana->is_active]);
 
-        return redirect()->route('lencana.index')
+        // Kembali ke tab asal lencana (sebelum statusnya dibalik), bukan ke tab barunya.
+        return redirect()->route('lencana.index', $lencana->is_active ? ['tab' => 'draf'] : [])
             ->with('sukses', $lencana->is_active ? 'Lencana ditayangkan.' : 'Lencana dijadikan draf.');
+    }
+
+    // Parameter tab tempat lencana ini tampil: tanpa parameter untuk Tayang, ?tab=draf untuk Draf.
+    private function tabUntuk(Badge015 $lencana): array
+    {
+        return $lencana->is_active ? [] : ['tab' => 'draf'];
     }
 
     public function destroy(Badge015 $lencana): RedirectResponse
@@ -140,13 +147,14 @@ class ManajemenLencana015 extends Controller
         $peraih = $this->pemeriksa->jumlahPeraih($lencana);
 
         if ($peraih > 0) {
-            return redirect()->route('lencana.index')
+            return redirect()->route('lencana.index', $this->tabUntuk($lencana))
                 ->with('galat', "Lencana ini sudah diraih {$peraih} pengguna. Jadikan draf saja.");
         }
 
+        $tab = $this->tabUntuk($lencana);
         $lencana->delete();
 
-        return redirect()->route('lencana.index')->with('sukses', 'Lencana dihapus.');
+        return redirect()->route('lencana.index', $tab)->with('sukses', 'Lencana dihapus.');
     }
 
     // POST /lencana/{lencana}/bingkai: pengguna memakai bingkai dari lencana yang sudah ia raih.

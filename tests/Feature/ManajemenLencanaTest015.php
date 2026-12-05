@@ -703,7 +703,7 @@ class ManajemenLencanaTest015 extends TestCase
             ->put(route('lencana.update', $lencana), $this->isian([
                 'name' => 'Sudah Lewat', 'required_value' => '1', 'starts_at' => '2026-11-01', 'ends_at' => '2026-11-22',
             ]))
-            ->assertRedirect(route('lencana.index', ['tab' => 'selesai']))
+            ->assertRedirect(route('lencana.index'))
             ->assertSessionHas('galat');
         $this->assertSame(4.0, (float) $lencana->fresh()->required_value);
 
@@ -719,17 +719,23 @@ class ManajemenLencanaTest015 extends TestCase
         $this->assertSame(4.0, (float) $lencana->fresh()->required_value);
     }
 
-    public function test_pengelolaan_memisahkan_lencana_berjalan_dan_selesai(): void
+    public function test_pengelolaan_memisahkan_lencana_tayang_dan_draf(): void
     {
         $this->lencana(['name' => 'Permanen Satu']);
         $this->lencanaMusim('2026-12-01', '2026-12-31', ['name' => 'Akan Datang']);
-        $this->lencanaMusim('2026-11-01', '2026-11-10', ['name' => 'Lewat Lama']);
+        // Musim yang sudah lewat tetap di tab statusnya, tidak punya tab sendiri.
         $this->lencanaMusim('2026-11-01', '2026-11-22', ['name' => 'Lewat Baru']);
+        $this->lencana(['name' => 'Masih Draf', 'is_active' => false]);
 
-        $this->actingAs($this->admin)->get(route('lencana.index', ['tab' => 'selesai']))->assertOk()
-            ->assertViewHas('tabTerbuka', 'selesai')
-            ->assertViewHas('berjalan', fn ($daftar) => $daftar->pluck('name')->sort()->values()->all() === ['Akan Datang', 'Permanen Satu'])
-            ->assertViewHas('selesai', fn ($daftar) => $daftar->pluck('name')->all() === ['Lewat Baru', 'Lewat Lama']);
+        $this->actingAs($this->admin)->get(route('lencana.index', ['tab' => 'draf']))->assertOk()
+            ->assertViewHas('tabTerbuka', 'draf')
+            ->assertViewHas('tayang', fn ($daftar) => $daftar->pluck('name')->sort()->values()->all() === ['Akan Datang', 'Lewat Baru', 'Permanen Satu'])
+            ->assertViewHas('draf', fn ($daftar) => $daftar->pluck('name')->all() === ['Masih Draf']);
+
+        // Membalik status kembali ke tab asal lencananya.
+        $draf = Badge015::where('name', 'Masih Draf')->first();
+        $this->actingAs($this->admin)->patch(route('lencana.status', $draf))
+            ->assertRedirect(route('lencana.index', ['tab' => 'draf']));
     }
 
     public function test_tabel_pengelolaan_menampilkan_kolom_musim_pengguna_dan_saklar(): void
@@ -740,8 +746,8 @@ class ManajemenLencanaTest015 extends TestCase
 
         $this->actingAs($this->admin)->get(route('lencana.index'))->assertOk()
             ->assertSeeInOrder(['Lencana', 'Syarat dan tahap', 'Musim', 'Pengguna', 'Status', 'Aksi'])
-            ->assertSee('Berjalan (2)')
-            ->assertSee('Selesai (0)')
+            ->assertSee('Tayang (1)')
+            ->assertSee('Draf (1)')
             ->assertSee('20 Nov–30 Nov 2026')
             ->assertSee('Permanen')
             ->assertSee(route('lencana.pengguna', $lencana), false)
@@ -751,12 +757,13 @@ class ManajemenLencanaTest015 extends TestCase
             ->assertSee('Jadikan draf Sedang Jalan');
     }
 
-    public function test_tab_selesai_hanya_menawarkan_perpanjang_musim(): void
+    public function test_lencana_musim_selesai_hanya_menawarkan_perpanjang_musim(): void
     {
         $lencana = $this->lencanaMusim('2026-11-01', '2026-11-22', ['name' => 'Sudah Lewat']);
 
-        $this->actingAs($this->admin)->get(route('lencana.index', ['tab' => 'selesai']))->assertOk()
-            ->assertSee('Selesai (1)')
+        $this->actingAs($this->admin)->get(route('lencana.index'))->assertOk()
+            ->assertSee('Tayang (1)')
+            ->assertSee('Musim selesai')
             ->assertSee('Perpanjang musim')
             ->assertSee(route('lencana.perpanjang', $lencana), false)
             // Modal ubah syarat tidak dibuat untuk lencana yang dibekukan.
