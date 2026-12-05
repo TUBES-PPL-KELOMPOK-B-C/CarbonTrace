@@ -22,6 +22,7 @@
 <x-isian
     label="Judul tantangan"
     nama="title"
+    :id="$panelId.'-title'"
     :nilai="$tantangan?->title"
     placeholder="Pekan Transportasi Hijau"
     maxlength="120"
@@ -49,6 +50,7 @@
 <x-isian
     label="Uraian"
     nama="description"
+    :id="$panelId.'-description'"
     tipe="textarea"
     rows="3"
     :nilai="$tantangan?->description"
@@ -58,6 +60,7 @@
     <x-isian
         label="Mulai"
         nama="start_date"
+        :id="$panelId.'-start_date'"
         tipe="date"
         :nilai="$tantangan?->start_date?->toDateString()"
         :readonly="$periodeTerkunci"
@@ -66,6 +69,7 @@
     <x-isian
         label="Berakhir"
         nama="end_date"
+        :id="$panelId.'-end_date'"
         tipe="date"
         :nilai="$tantangan?->end_date?->toDateString()"
         :readonly="$periodeTerkunci"
@@ -79,6 +83,7 @@
 <x-isian
     label="Target penurunan"
     nama="reduction_target"
+    :id="$panelId.'-reduction_target'"
     satuan="%"
     :nilai="$tantangan ? rtrim(rtrim(number_format((float) $tantangan->reduction_target, 2, '.', ''), '0'), '.') : null"
     placeholder="20"
@@ -88,6 +93,7 @@
 <x-isian
     label="Poin hadiah"
     nama="reward_points"
+    :id="$panelId.'-reward_points'"
     tipe="number"
     min="10"
     max="1000"
