@@ -57,7 +57,7 @@ flowchart TD
 1. **Coba dulu.** Pengunjung menghitung satu aktivitas lewat kalkulator publik tanpa membuat akun.
 2. **Daftar dan atur.** Pengguna membuat akun, mengisi kuis awal sebagai garis dasar emisi, lalu mengatur jumlah penghuni rumah supaya emisi listrik dibagi dengan tepat.
 3. **Catat.** Pilih kategori, isi jumlahnya, dan sistem menghitung emisinya. Aktivitas rutin bisa disimpan sebagai template.
-4. **Pantau.** Dashboard menampilkan emisi hari ini, bulan ini, garis dasar kuis awal, dan sisa kuota target.
+4. **Pantau.** Dashboard menampilkan emisi hari ini, bulan ini, garis dasar kuis awal, grafik tren harian, dan sisa kuota target.
 5. **Tetapkan target.** Batas bulanan diberi status Aman, Hampir, atau Terlampaui.
 6. **Evaluasi & konsisten.** Susun serta unduh laporan PDF per periode, ikuti tantangan pengurangan emisi, raih lencana, dan pantau posisi di papan peringkat.
 
@@ -101,12 +101,13 @@ Keterangan: 🟩 done · 🟨 masih setengah pekerjaan · ⬜ belum dikerjakan �
 | | Pengingat pencatatan harian lewat email dan lonceng notifikasi | 🟩 |
 | | Laporan jejak karbon dengan pratinjau, grafik SVG, dan unduhan PDF | 🟩 |
 | **Dashboard** | Ringkasan angka, garis dasar kuis awal, aktivitas terbaru, dan lonceng notifikasi | 🟩 |
-| | Grafik tren dan rincian per kategori | ⬜ |
+| | Grafik tren emisi (7 hari, 30 hari, dan periode target) | 🟩 |
+| | Rincian emisi per kategori (grafik donat) | 🟩 |
 | **Gamifikasi** | Papan peringkat komunitas | 🟩 |
 | | Lencana, tantangan berjangka, dan keikutsertaan tantangan | 🟩 |
 | **Edukasi** | Artikel edukasi | 🟨 |
 | | Rekomendasi aksi, pengumuman, dan balasan artikel | ⬜ |
-| | Statistik dampak komunitas | ⬜ |
+| | Statistik dampak komunitas | 🟩 |
 
 ## Cara Emisi Dihitung
 
@@ -197,6 +198,7 @@ Semua jawaban berbentuk JSON. Selain kalkulator, daftar, dan masuk, pengguna har
 | `POST` | `/api/kalkulator` | Menghitung emisi tanpa akun |
 | `POST` | `/api/daftar`, `/api/masuk`, `/api/keluar` | Autentikasi |
 | `GET` | `/api/saya` | Data pengguna yang sedang masuk |
+| `GET` | `/api/dashboard/tren` | Data grafik tren emisi harian (`?rentang=7\|30\|target`) |
 | `POST` | `/api/aktivitas/pratinjau` | Menghitung emisi sebelum dicatat |
 | `GET` | `/api/target/berjalan` | Sisa kuota target berjalan |
 | `POST` | `/api/laporan/pratinjau` | Angka laporan tanpa menyimpan |
@@ -249,13 +251,13 @@ Ketua, Project Manager, Scrum Master, Fullstack Developer, Quality Assurance, Fr
 | KF-01 | Registrasi, login, logout, dan lupa kata sandi | 🟩 | Termasuk pilihan masuk Pengguna/Administrator |
 | KF-04 | Manajemen Pengguna dan Peran | 🟩 | Kode awal oleh Rosi Rahmawati; aturan 1 admin dengan serah terima |
 | KF-20 | Perhitungan Emisi Otomatis | 🟩 | |
-| KF-21 | Dashboard Jejak Karbon | 🟩 | |
-| KF-22 | Grafik Tren Emisi | ⬜ | Target Sprint 2 berikutnya |
-| KF-23 | Rincian Emisi per Kategori | ⬜ | Target Sprint 2 berikutnya |
+| KF-21 | Dashboard Jejak Karbon | 🟩 | Tampilan kaca mengilap, sidebar melayang, logo baru, dan animasi pembuka |
+| KF-22 | Grafik Tren Emisi | 🟩 | Grafik SVG 7/30 hari & periode target, garis pembanding, API `/api/dashboard/tren` (PR #31) |
+| KF-23 | Rincian Emisi per Kategori | 🟩 | Donat SVG per kategori, legenda tertaut ke Riwayat, persen sama dengan PDF, API `/api/dashboard/kategori` |
 | KF-24 | Kalkulator Jejak Karbon Publik | 🟩 | |
 | KF-25 | Kuis Awal dan Garis Dasar | 🟩 | Ditambah halaman Hasil Kuis Awal untuk admin |
-| KF-27 | Statistik Dampak Komunitas | ⬜ | Target Sprint 2 berikutnya |
-| Pendukung | Lonceng Notifikasi & Tes Browser Laravel Dusk | 🟩 | Pengingat otomatis 24 jam + 26 tes browser Dusk |
+| KF-27 | Statistik Dampak Komunitas | 🟩 | Halaman publik `/komunitas`, empat angka gabungan juga di beranda, cache 1 jam, API `/api/komunitas/statistik` |
+| Pendukung | Lonceng Notifikasi & Tes Browser Laravel Dusk | 🟩 | Pengingat otomatis 24 jam, sapaan masuk, dan tes browser Dusk (alur utama, grafik tren, responsif 1440/768/375px) |
 
 ### Hadi Dwi Pranoto
 
@@ -273,7 +275,7 @@ Fullstack Developer. Modul Data Master Emisi.
 
 | Kode | Pekerjaan | Status | Catatan |
 |---|---|:---:|---|
-| PBI-07 | Manajemen Kategori Emisi | 🟥 | Belum ada proteksi admin (user biasa bisa akses/ubah/hapus), rute `/admin/kategori-emisi` `404`, belum ada feature test |
+| PBI-07 | Manajemen Kategori Emisi | 🟥 | Di `main` belum ada proteksi admin, `/admin/kategori-emisi` `404`, & 0 tes *(perbaikan SCRUM-8 sedang berjalan di branch `renaya-emisi_branch`, belum digabung)* |
 | PBI-08 | Manajemen Faktor Emisi | 🟥 | Belum ada proteksi admin, hapus faktor terpakai error `500` (FK), `/api/faktor-emisi` & arsip `404`, belum ada feature test |
 | PBI-09 | Manajemen Acuan Konversi Satuan | 🟥 | Belum ada proteksi admin, validasi kategori porsi/perangkat belum dibatasi, belum ada feature test |
 
@@ -293,9 +295,9 @@ Fullstack Developer. Modul Gamifikasi.
 
 | Kode | Pekerjaan | Status | Catatan |
 |---|---|:---:|---|
-| PBI-13 | Manajemen Lencana | 🟩 | Galeri lencana & pengelolaan admin (PR #11); perbaikan tinjauan di branch `Mann` |
-| PBI-14 | Manajemen Tantangan | 🟩 | CRUD tantangan berjangka, 3 tab status, daftar peserta (PR #25); perbaikan tinjauan di branch `Mann` |
-| PBI-15 | Keikutsertaan Tantangan | 🟩 | Ikut serta, kemajuan terjadwal harian, poin hadiah (PR #25); perbaikan tinjauan di branch `Mann` |
+| PBI-13 | Manajemen Lencana | 🟩 | Galeri lencana, kelola admin, jenis lencana tantangan & notifikasi otomatis (PR #11, PR #28); lanjutan tahapan lencana & medali rakitan di branch `Mann` |
+| PBI-14 | Manajemen Tantangan | 🟩 | CRUD tantangan berjangka, 3 tab status, `closed_at`, `nullOnDelete`, daftar peserta (PR #25, PR #28); tes Dusk di branch `Mann` |
+| PBI-15 | Keikutsertaan Tantangan | 🟩 | Ikut serta, filter kategori, kemajuan terjadwal harian, garis dasar tersimpan, poin hadiah (PR #25, PR #28); tes Dusk di branch `Mann` |
 
 ### Tio Maria Anggita Sinaga
 
@@ -303,7 +305,7 @@ Fullstack Developer. Modul Edukasi dan Komunitas.
 
 | Kode | Pekerjaan | Status | Catatan |
 |---|---|:---:|---|
-| PBI-16 | Manajemen Artikel Edukasi | 🟨 | Baru backend/rute, tampilan Blade belum ada (`GET` masih `500`) dan belum ada proteksi admin |
+| PBI-16 | Manajemen Artikel Edukasi | 🟨 | Di `main` baru backend/rute (`GET` masih `500`, tanpa proteksi admin); pengerjaan tampilan Blade sedang berjalan di branch `tio_manajemenartikel` (belum digabung) |
 | PBI-17 | Manajemen Rekomendasi Aksi | ⬜ | |
 | PBI-18 | Manajemen Pengumuman | ⬜ | |
 | PBI-19 | Manajemen Balasan Artikel | ⬜ | |

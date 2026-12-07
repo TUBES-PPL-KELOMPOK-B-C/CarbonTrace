@@ -757,9 +757,9 @@ tetap di kode.
 
 **Kriteria selesai**
 
-- [ ] Jumlah seluruh persentase tepat 100
-- [ ] Warna donat berubah jika admin mengubah warna kategori
-- [ ] Kategori tanpa catatan tetap muncul di legenda
+- [x] Jumlah seluruh persentase tepat 100
+- [x] Warna donat berubah jika admin mengubah warna kategori
+- [x] Kategori tanpa catatan tetap muncul di legenda
 
 ---
 
@@ -1134,9 +1134,9 @@ disimpan di cache selama satu jam.
 
 **Kriteria selesai**
 
-- [ ] Angka cocok dengan penjumlahan manual pada data uji
-- [ ] Halaman tetap terbuka saat basis data masih kosong
-- [ ] Tidak ada nama pengguna yang bocor di halaman ini
+- [x] Angka cocok dengan penjumlahan manual pada data uji
+- [x] Halaman tetap terbuka saat basis data masih kosong
+- [x] Tidak ada nama pengguna yang bocor di halaman ini
 
 ---
 
@@ -1445,7 +1445,7 @@ dan baru masuk akal dikerjakan setelah ada data nyata untuk ditampilkan.
 - [ ] Tidak ada rumus emisi yang ditulis di luar kelas Service KF-20
 - [ ] Seluruh rute yang perlu akun berada di balik middleware auth
 - [ ] Seluruh rute panel admin berada di balik middleware peran
-- [ ] Tidak ada data pribadi yang bocor pada halaman komunitas
+- [x] Tidak ada data pribadi yang bocor pada halaman komunitas
 - [ ] Sudah diuji Renaya selaku Quality Assurance
 - [ ] Sudah ditinjau Alvin selaku pemegang cabang utama
 
