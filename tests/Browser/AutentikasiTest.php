@@ -3,6 +3,7 @@
 namespace Tests\Browser;
 
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Facades\DB;
 use Laravel\Dusk\Browser;
 use Tests\Browser\Concerns\SiapkanData;
 use Tests\DuskTestCase;
@@ -127,9 +128,18 @@ class AutentikasiTest extends DuskTestCase
                 ->type('#email', 'tidak.ada@contoh.com')
                 ->press('Kirim Tautan')
                 ->waitForText('Email tersebut belum terdaftar di CarbonTrace.')
-                ->type('#email', $pengguna->email)
+                ->assertSee('Email tersebut belum terdaftar di CarbonTrace.');
+
+            // Email yang tidak terdaftar tidak boleh menghasilkan token apa pun
+            $this->assertSame(0, DB::table('password_reset_tokens')->count());
+
+            $browser->type('#email', $pengguna->email)
                 ->press('Kirim Tautan')
-                ->waitForText('Tautan untuk membuat kata sandi baru telah dikirim ke email Anda.');
+                ->waitForText('Tautan untuk membuat kata sandi baru telah dikirim ke email Anda.')
+                ->assertSee('Tautan untuk membuat kata sandi baru telah dikirim ke email Anda.');
         });
+
+        // Tepat satu token untuk pemilik email itu
+        $this->assertSame([$pengguna->email], DB::table('password_reset_tokens')->pluck('email')->all());
     }
 }
