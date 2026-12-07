@@ -74,13 +74,23 @@ class RingkasanLaporan022
         ];
     }
 
-    private function rincianKategori(array $perKategori, array $lingkup, float $total): array
+    // Nama, warna, dan status aktif setiap kategori, urut id. Warna dari kolom color milik Renaya bila
+    // kolomnya sudah ada dan terisi; kalau belum, palet tetap menurut urutan. Dipakai juga oleh grafik
+    // donat dashboard (KF-23) supaya warna di layar sama dengan warna di PDF.
+    /** @return array<int, array{0: string, 1: string, 2: bool}> */
+    public static function infoKategori(): array
     {
         $info = [];
         foreach (self::kategori()->values() as $i => $k) {
-            // Kolom color ada di skema Renaya, belum ada di tabel sementara.
-            $info[$k->id] = [$k->name, ($k->color ?? null) ?: self::PALET[$i % count(self::PALET)]];
+            $info[$k->id] = [$k->name, ($k->color ?? null) ?: self::PALET[$i % count(self::PALET)], (bool) ($k->is_active ?? true)];
         }
+
+        return $info;
+    }
+
+    private function rincianKategori(array $perKategori, array $lingkup, float $total): array
+    {
+        $info = self::infoKategori();
 
         // Kategori dalam lingkup yang sudah dihapus admin tetap disebut, dengan angka nol.
         foreach (array_diff($lingkup, array_keys($info)) as $hilang) {

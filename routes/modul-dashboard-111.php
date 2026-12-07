@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Dashboard111;
 use App\Http\Controllers\GrafikTrenEmisi111;
+use App\Http\Controllers\RincianPerKategori111;
 use Illuminate\Support\Facades\Route;
 
 // KF-21 Dashboard Jejak Karbon. Hanya untuk pengguna yang sudah masuk.
@@ -17,3 +18,8 @@ Route::get('/dashboard-alt', [Dashboard111::class, 'index'])
 Route::get('/api/dashboard/tren', GrafikTrenEmisi111::class)
     ->middleware(['auth', 'throttle:60,1,dashboard-tren'])
     ->name('dashboard.tren');
+
+// KF-23 Rincian Emisi per Kategori (JSON) untuk grafik donat dashboard
+Route::get('/api/dashboard/kategori', RincianPerKategori111::class)
+    ->middleware(['auth', 'throttle:60,1,dashboard-kategori'])
+    ->name('dashboard.kategori');

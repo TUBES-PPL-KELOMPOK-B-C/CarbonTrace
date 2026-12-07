@@ -6,6 +6,7 @@
     // Di halaman selain beranda, tautan bagian (#fitur dan lainnya) diarahkan kembali ke beranda.
     $dasar = request()->routeIs('beranda') ? '' : route('beranda');
     $diKalkulator = request()->routeIs('kalkulator.*');
+    $diKomunitas = request()->routeIs('komunitas.*');
 @endphp
 
 <header class="lp-nav" data-nav>
@@ -24,6 +25,7 @@
                 <li><a href="{{ $dasar }}#fitur">Fitur</a></li>
                 <li><a href="{{ $dasar }}#cara-kerja">Cara Kerja</a></li>
                 <li><a href="{{ Route::has('kalkulator.index') ? route('kalkulator.index') : $dasar.'#pratinjau' }}" @if ($diKalkulator) aria-current="page" @endif>Kalkulator</a></li>
+                <li><a href="{{ Route::has('komunitas.index') ? route('komunitas.index') : $dasar.'#angka' }}" @if ($diKomunitas) aria-current="page" @endif>Komunitas</a></li>
                 <li><a href="{{ $dasar }}#edukasi">Edukasi</a></li>
                 <li><a href="{{ $dasar }}#tentang">Tentang</a></li>
             </ul>

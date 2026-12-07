@@ -20,6 +20,7 @@
                     <li><a href="{{ $dasar }}#fitur">Fitur</a></li>
                     <li><a href="{{ Route::has('kalkulator.index') ? route('kalkulator.index') : $dasar.'#pratinjau' }}">Kalkulator</a></li>
                     <li><a href="{{ $dasar }}#cara-kerja">Cara Kerja</a></li>
+                    <li><a href="{{ Route::has('komunitas.index') ? route('komunitas.index') : $dasar.'#angka' }}">Dampak Komunitas</a></li>
                     <li><a href="{{ route('auth.masuk') }}">Masuk</a></li>
                 </ul>
             </nav>

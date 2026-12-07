@@ -3,7 +3,7 @@
 @section('judul', 'Dashboard')
 
 @push('aset')
-    @vite(['resources/css/dashboard-111.css', 'resources/js/grafik-tren-111.js'])
+    @vite(['resources/css/dashboard-111.css', 'resources/js/grafik-tren-111.js', 'resources/js/grafik-donat-111.js'])
 @endpush
 
 @use('App\Services\PerhitunganEmisi111')
@@ -154,20 +154,8 @@
     <section class="ds-grafik" aria-label="Grafik">
         <x-grafik-tren-111 :ada-target="$adaTarget" />
 
-        {{-- TODO: ganti isi kartu ini dengan grafik donat KF-23 setelah dibuat --}}
-        <article class="ds-kartu">
-            <h2 class="ds-kartu__judul">Rincian per kategori</h2>
-            <div class="ds-kosong">
-                <svg class="ds-kosong__gambar" viewBox="0 0 160 64" aria-hidden="true" focusable="false">
-                    <polyline points="4,52 34,40 58,46 86,24 112,32 156,10"/>
-                </svg>
-                <p>
-                    {{ $ringkasan['adaCatatan']
-                        ? 'Grafik porsi tiap kategori sedang disiapkan.'
-                        : 'Grafik porsi tiap kategori muncul setelah kamu mencatat aktivitas.' }}
-                </p>
-            </div>
-        </article>
+        {{-- KF-23: donat porsi emisi per kategori, datanya dimuat lewat API --}}
+        <x-grafik-donat-111 :rentang="$rentangKategori" />
     </section>
 
     {{-- Baris 3: lima aktivitas terbaru --}}
