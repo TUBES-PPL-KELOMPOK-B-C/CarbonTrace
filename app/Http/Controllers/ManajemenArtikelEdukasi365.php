@@ -18,17 +18,14 @@ class ManajemenArtikelEdukasi365 extends Controller
     {
         $query = Article365::with('category');
 
-        // Pencarian berdasarkan judul artikel
         if ($request->filled('search')) {
             $query->where('title', 'like', '%' . $request->search . '%');
         }
 
-        // Filter berdasarkan kategori
         if ($request->filled('category')) {
             $query->where('article_category_id', $request->category);
         }
 
-        // Filter berdasarkan status
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
@@ -84,13 +81,15 @@ class ManajemenArtikelEdukasi365 extends Controller
 
         if ($validated['status'] === 'terbit') {
             $validated['published_at'] = now();
+        } else {
+            $validated['published_at'] = null;
         }
 
         Article365::create($validated);
 
         return redirect()
             ->route('artikel-edukasi.index')
-            ->with('success', 'Artikel berhasil ditambahkan.');
+            ->with('sukses', 'Artikel berhasil ditambahkan.');
     }
 
     /**
@@ -120,9 +119,13 @@ class ManajemenArtikelEdukasi365 extends Controller
             'status' => 'required|in:draf,terbit,dicabut',
         ]);
 
-        $validated['slug'] = Str::slug($validated['title'])
-            . '-' . Str::lower(Str::random(6));
+        // Slug hanya berubah jika judul artikel berubah.
+        if ($article->title !== $validated['title']) {
+            $validated['slug'] = Str::slug($validated['title'])
+                . '-' . Str::lower(Str::random(6));
+        }
 
+        // Mengganti gambar sampul jika ada gambar baru.
         if ($request->hasFile('cover_image')) {
             if ($article->cover_image) {
                 Storage::disk('public')->delete($article->cover_image);
@@ -132,20 +135,18 @@ class ManajemenArtikelEdukasi365 extends Controller
                 ->store('artikel', 'public');
         }
 
-        // Mengatur tanggal publikasi
+        // Mengatur tanggal publikasi berdasarkan status.
         if ($validated['status'] === 'terbit' && !$article->published_at) {
             $validated['published_at'] = now();
         } elseif ($validated['status'] !== 'terbit') {
             $validated['published_at'] = null;
-        } else {
-            unset($validated['published_at']);
         }
 
         $article->update($validated);
 
         return redirect()
             ->route('artikel-edukasi.index')
-            ->with('success', 'Artikel berhasil diperbarui.');
+            ->with('sukses', 'Artikel berhasil diperbarui.');
     }
 
     /**
@@ -161,6 +162,6 @@ class ManajemenArtikelEdukasi365 extends Controller
 
         return redirect()
             ->route('artikel-edukasi.index')
-            ->with('success', 'Artikel berhasil dihapus.');
+            ->with('sukses', 'Artikel berhasil dihapus.');
     }
 }

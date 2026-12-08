@@ -17,6 +17,7 @@ Route::middleware(['auth', PastikanAdministrator314::class])
             ->name('store');
 
         // Nama parameter harus sama dengan argumen controller ($article) supaya route model binding berjalan.
+        // Menampilkan form edit artikel
         Route::get('/{article}/edit', [ManajemenArtikelEdukasi365::class, 'edit'])
             ->name('edit');
 

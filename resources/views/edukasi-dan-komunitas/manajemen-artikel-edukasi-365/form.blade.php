@@ -1,75 +1,97 @@
+@extends('layouts.aplikasi-111')
 
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ isset($article) ? 'Edit Artikel' : 'Tambah Artikel' }} | CarbonTrace</title>
-    <style>
-        * { box-sizing: border-box; }
-        body {
-            font-family: Arial, sans-serif;
-            background: #f3f6f4;
-            padding: 30px;
-            margin: 0;
-            color: #26352d;
+@section('title', isset($article) ? 'Edit Artikel' : 'Tambah Artikel')
+
+@push('styles')
+<style>
+    .artikel-form-container {
+        max-width: 760px;
+        margin: 0 auto;
+        color: #26352d;
+    }
+
+    .artikel-form-container label {
+        display: block;
+        font-weight: bold;
+        margin: 18px 0 7px;
+    }
+
+    .artikel-form-container input,
+    .artikel-form-container select,
+    .artikel-form-container textarea {
+        width: 100%;
+        padding: 11px;
+        border: 1px solid #d5ded8;
+        border-radius: 7px;
+        font-size: 14px;
+    }
+
+    .artikel-form-container textarea {
+        min-height: 160px;
+        resize: vertical;
+    }
+
+    .artikel-hint {
+        color: #68776e;
+        font-size: 12px;
+    }
+
+    .artikel-form-btn {
+        padding: 11px 17px;
+        border: 0;
+        border-radius: 7px;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 14px;
+    }
+
+    .artikel-form-primary {
+        background: #168653;
+        color: white;
+    }
+
+    .artikel-form-secondary {
+        background: #e9eeeb;
+        color: #26352d;
+    }
+
+    .artikel-form-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 25px;
+    }
+
+    .artikel-form-errors {
+        background: #fde9e7;
+        color: #b42318;
+        padding: 13px;
+        border-radius: 7px;
+        margin-bottom: 18px;
+    }
+
+    .artikel-current-image {
+        max-width: 180px;
+        display: block;
+        margin-top: 10px;
+        border-radius: 8px;
+    }
+
+    @media (max-width: 600px) {
+        .artikel-form-actions {
+            flex-wrap: wrap;
         }
-        .container {
-            max-width: 760px;
-            margin: auto;
-            background: white;
-            padding: 30px;
-            border-radius: 12px;
-            box-shadow: 0 3px 15px #0000000d;
-        }
-        h1 { margin-top: 0; }
-        label {
-            display: block;
-            font-weight: bold;
-            margin: 18px 0 7px;
-        }
-        input, select, textarea {
-            width: 100%;
-            padding: 11px;
-            border: 1px solid #d5ded8;
-            border-radius: 7px;
-            font-size: 14px;
-        }
-        textarea { min-height: 160px; resize: vertical; }
-        .hint { color: #68776e; font-size: 12px; }
-        .btn {
-            padding: 11px 17px;
-            border: 0;
-            border-radius: 7px;
-            cursor: pointer;
-            text-decoration: none;
-            font-size: 14px;
-        }
-        .btn-primary { background: #168653; color: white; }
-        .btn-secondary { background: #e9eeeb; color: #26352d; }
-        .actions { display: flex; gap: 10px; margin-top: 25px; }
-        .errors {
-            background: #fde9e7;
-            color: #b42318;
-            padding: 13px;
-            border-radius: 7px;
-        }
-        .current-image {
-            max-width: 180px;
-            display: block;
-            margin-top: 10px;
-            border-radius: 8px;
-        }
-    </style>
-</head>
-<body>
-<div class="container">
+    }
+</style>
+@endpush
+
+@section('content')
+<div class="artikel-form-container">
 
     <h1>{{ isset($article) ? 'Edit Artikel' : 'Tambah Artikel Baru' }}</h1>
     <p>Lengkapi informasi artikel edukasi CarbonTrace.</p>
 
     @if($errors->any())
-        <div class="errors">
+        <div class="artikel-form-errors">
             <strong>Periksa kembali data berikut:</strong>
             <ul>
                 @foreach($errors->all() as $error)
@@ -129,7 +151,8 @@
             minlength="200"
             required
             placeholder="Tuliskan isi artikel minimal 200 karakter">{{ old('content', $article->content ?? '') }}</textarea>
-        <p class="hint">Isi artikel minimal 200 karakter.</p>
+
+        <p class="artikel-hint">Isi artikel minimal 200 karakter.</p>
 
         <label for="cover_image">Gambar Sampul</label>
         <input
@@ -138,14 +161,14 @@
             id="cover_image"
             accept=".jpg,.jpeg,.png">
 
-        <p class="hint">Format JPG, JPEG, atau PNG. Maksimal 2 MB.</p>
+        <p class="artikel-hint">Format JPG, JPEG, atau PNG. Maksimal 2 MB.</p>
 
         @if(isset($article) && $article->cover_image)
             <p>Gambar saat ini:</p>
             <img
                 src="{{ asset('storage/' . $article->cover_image) }}"
                 alt="Gambar sampul artikel"
-                class="current-image">
+                class="artikel-current-image">
         @endif
 
         <label for="status">Status Artikel</label>
@@ -166,18 +189,17 @@
             </option>
         </select>
 
-        <div class="actions">
-            <button type="submit" class="btn btn-primary">
+        <div class="artikel-form-actions">
+            <button type="submit" class="artikel-form-btn artikel-form-primary">
                 {{ isset($article) ? 'Simpan Perubahan' : 'Simpan Artikel' }}
             </button>
 
             <a href="{{ route('artikel-edukasi.index') }}"
-               class="btn btn-secondary">
+               class="artikel-form-btn artikel-form-secondary">
                 Kembali
             </a>
         </div>
 
     </form>
 </div>
-</body>
-</html>
+@endsection
