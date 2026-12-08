@@ -727,6 +727,41 @@
     line-height: 1.5;
 }
 
+/* Laporan dampak tantangan berakhir: ringkasan di tabel admin dan kartu di halaman peserta. */
+.ct-dampak-ringkas {
+    display: block;
+    margin-top: var(--ct-s1);
+    font-size: 13px;
+    color: var(--ct-text-muted);
+    white-space: nowrap;
+}
+
+.ct-dampak { margin-bottom: var(--ct-s5); }
+
+.ct-dampak__judul {
+    margin: 0 0 var(--ct-s3);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ct-text);
+}
+
+.ct-dampak__kisi {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--ct-s4);
+    margin-bottom: var(--ct-s4);
+}
+
+@media (max-width: 1024px) {
+    .ct-dampak__kisi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* 560px, sama dengan .ct-tantangan-kisi: kartu ditumpuk satu kolom. */
+@media (max-width: 560px) {
+    .ct-dampak__kisi { grid-template-columns: minmax(0, 1fr); }
+    .ct-dampak-ringkas { white-space: normal; }
+}
+
 /* 768px: garis waktu disembunyikan, tabel tinggal enam kolom. */
 @media (max-width: 768px) {
     .ct-tabel-tantangan .ct-kolom-garis-waktu,

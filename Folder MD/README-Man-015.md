@@ -440,6 +440,27 @@ perlu perhatian pada peralihan status.
 - Tantangan yang sudah berakhir tidak bisa diubah lagi; tombol ubah dan tutupnya disembunyikan.
 - Jumlah peserta dan kunci periode hanya menghitung peserta yang tidak mundur.
 
+#### Laporan Dampak Tantangan Berakhir
+
+Admin bisa melihat hasil tantangan setelah berakhir: lulus atau tidak, seberapa banyak emisi
+benar-benar turun, dan berapa poin yang keluar. Seluruh angka dibaca dari `challenge_user`
+(ditulis penjadwal PBI-15) dan `point_logs`, tanpa tabel baru. Logikanya ada di
+`DampakTantangan015` (`untuk()` satu tantangan, `untukBanyak()` untuk tabel admin dalam dua kueri).
+
+| Angka | Aturan |
+|---|---|
+| Lulus / dinilai | status `selesai` dibanding `selesai` + `gagal`; yang `mundur` tidak dinilai |
+| kg CO2e | (garis dasar harian − rata-rata harian selama tantangan) × hari ikut (tanggal masuk s.d. `end_date`), dijumlah **bersih**: peserta yang emisinya naik mengurangi total |
+| Tidak dijumlah ke kg | peserta dengan garis dasar pengganti dan peserta tanpa catatan selama tantangan; keduanya disebut terpisah di layar |
+| Poin dibayar | jumlah `point_logs` beralasan `Hadiah tantangan #<id>` |
+| Tantangan ditutup admin | "Tidak dinilai"; hanya poin yang sudah dibayar yang disebut |
+
+- **Tab Berakhir:** di bawah jumlah peserta tampil ringkasan "N lulus · X kg CO2e terpangkas"
+  (atau "bertambah" kalau totalnya naik).
+- **Halaman peserta:** bagian "Hasil tantangan" berisi empat kartu (lulus, emisi, poin, mundur)
+  dan catatan cara menghitung emisi. Kartu empat kolom, dua di 1024px, satu di 560px.
+- Tantangan yang belum berakhir tidak punya laporan.
+
 #### Skema Migrasi
 
 ```php
@@ -533,9 +554,12 @@ Schema::table('challenges', function (Blueprint $table) {
 - [x] Memastikan: status berganti sendiri saat tanggal terlewat
 - [x] Memastikan: poin hadiah tersalurkan hanya satu kali per peserta
 
-Seluruhnya ada di `tests/Feature/ManajemenTantanganTest015.php` (30 tes), termasuk peralihan
+- [x] Memastikan: dampak dihitung bersih, peserta tanpa pembanding atau tanpa catatan dipisahkan
+- [x] Memastikan: tantangan belum berakhir tanpa laporan, tantangan ditutup "Tidak dinilai"
+
+Seluruhnya ada di `tests/Feature/ManajemenTantanganTest015.php` (36 tes), termasuk peralihan
 status tengah malam Asia/Jakarta, kategori dihapus, penutupan tantangan yang mulai hari ini atau
-akan datang, dan peserta tantangan yang ditutup tidak dinilai.
+akan datang, peserta tantangan yang ditutup tidak dinilai, dan laporan dampak.
 
 **Berkas yang dibuat**
 
@@ -545,6 +569,7 @@ akan datang, dan peserta tantangan yang ditutup tidak dinilai.
 | Migration | `database/migrations/2026_12_04_000001_ubah_kategori_dan_penutupan_challenges_table_015.php` |
 | Model | `app/Models/Challenge015.php` |
 | Controller | `app/Http/Controllers/ManajemenTantangan015.php` |
+| Service | `app/Services/DampakTantangan015.php` (laporan dampak) |
 | Form Request | `app/Http/Requests/SimpanManajemenTantangan015.php` |
 | Policy | `app/Policies/ManajemenTantanganPolicy015.php` |
 | View daftar | `resources/views/gamifikasi/manajemen-tantangan-015/index.blade.php` |
@@ -1087,7 +1112,7 @@ Seluruh teks berbahasa Indonesia, tanpa campuran.
 | #11, #25 | PBI-13, PBI-14, PBI-15 versi pertama | Digabung ke `main` |
 | #28 | 5 commit perbaikan hasil tinjauan: `3db7c4a`, `9a9aa91`, `fc0f139`, `886c7c6`, `12d1fe3` | Digabung ke `main` |
 
-**Tes browser:** `tests/Browser/GamifikasiTest015.php`, 16 tes Dusk (alur utama ketiga PBI,
+**Tes browser:** `tests/Browser/GamifikasiTest015.php`, 17 tes Dusk (alur utama ketiga PBI, laporan dampak dari tab Berakhir ke halaman peserta,
 medali rakitan dengan pratinjau langsung, memakai lalu melepas bingkai,
 animasi tahap lencana yang muncul sekali, pratinjau tahap admin, lencana bermusim di tabel admin,
 perpanjang musim yang selesai lalu tab Draf dibuka dengan tombol panah, responsif tiga lebar, dan papan ketik). Jalankan dengan `npm run build` lalu

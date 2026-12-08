@@ -104,6 +104,19 @@
                                             <a href="{{ route('tantangan.peserta', $tantangan) }}" class="ct-tantangan__peserta">
                                                 {{ $tantangan->jumlah_peserta }} orang
                                             </a>
+                                            {{-- Ringkasan dampak, hanya di tab Berakhir. Rinciannya di halaman peserta. --}}
+                                            @if ($ringkas = $dampak->get($tantangan->id))
+                                                <span class="ct-dampak-ringkas">
+                                                    @if (! $ringkas['dinilai'])
+                                                        Tidak dinilai
+                                                    @else
+                                                        {{ $ringkas['lulus'] }} lulus
+                                                        @if ($ringkas['kg_terhitung'] > 0)
+                                                            · {{ \App\Services\DampakTantangan015::kgTerbaca($ringkas['kg_bersih']) }}
+                                                        @endif
+                                                    @endif
+                                                </span>
+                                            @endif
                                         @else
                                             <span style="color: var(--ct-text-muted);">Belum ada</span>
                                         @endif

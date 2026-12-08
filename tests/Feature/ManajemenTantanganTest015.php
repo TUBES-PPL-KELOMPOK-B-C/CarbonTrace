@@ -514,4 +514,116 @@ class ManajemenTantanganTest015 extends TestCase
 
         $this->assertSame([], $kembar, 'id kembar: '.implode(', ', $kembar));
     }
+
+    // --- Laporan dampak tantangan berakhir ----------------------------------------------------
+
+    // Satu baris challenge_user persis seperti yang ditulis penjadwal PBI-15.
+    private function barisPeserta(Challenge015 $tantangan, array $kolom): void
+    {
+        DB::table('challenge_user')->insert($kolom + [
+            'challenge_id' => $tantangan->id,
+            'user_id' => User314::factory()->create()->id,
+            'status' => 'gagal',
+            'progress' => 0,
+            'baseline_emission' => null,
+            'baseline_is_fallback' => null,
+            'current_avg' => null,
+            'joined_at' => Carbon::parse('2026-10-30 08:00', 'Asia/Jakarta'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    // Tantangan 1-14 Nov 2026 (14 hari, sudah berakhir per 23 Nov) dengan lima peserta:
+    //  A lulus : (10 - 7) x 14 hari            = +42 kg
+    //  B gagal : (5 - 6) x 7 hari (masuk 8 Nov) =  -7 kg -> total bersih 35 kg
+    //  C mundur, D garis dasar pengganti, E tidak mencatat: tidak ikut dijumlah ke kg.
+    private function tantanganBerakhirDenganHasil(): Challenge015
+    {
+        $tantangan = $this->tantangan(['title' => 'Listrik November', 'start_date' => '2026-11-01', 'end_date' => '2026-11-14']);
+
+        $this->barisPeserta($tantangan, ['status' => 'selesai', 'progress' => 30, 'baseline_emission' => 10, 'baseline_is_fallback' => false, 'current_avg' => 7]);
+        $this->barisPeserta($tantangan, ['baseline_emission' => 5, 'baseline_is_fallback' => false, 'current_avg' => 6,
+            'joined_at' => Carbon::parse('2026-11-08 06:00', 'Asia/Jakarta')]);
+        $this->barisPeserta($tantangan, ['status' => 'mundur', 'baseline_emission' => 9, 'baseline_is_fallback' => false, 'current_avg' => 1]);
+        $this->barisPeserta($tantangan, ['baseline_emission' => 8, 'baseline_is_fallback' => true, 'current_avg' => 2]);
+        $this->barisPeserta($tantangan, ['baseline_emission' => 4, 'baseline_is_fallback' => false, 'current_avg' => null]);
+
+        $pemenang = DB::table('challenge_user')->where('challenge_id', $tantangan->id)->where('status', 'selesai')->value('user_id');
+        DB::table('point_logs')->insert(['user_id' => $pemenang, 'points' => 500, 'reason' => 'Hadiah tantangan #'.$tantangan->id, 'created_at' => now()]);
+        // Poin tantangan lain tidak boleh ikut terjumlah.
+        DB::table('point_logs')->insert(['user_id' => $pemenang, 'points' => 99, 'reason' => 'Hadiah tantangan #999', 'created_at' => now()]);
+
+        return $tantangan;
+    }
+
+    public function test_dampak_dihitung_bersih_dan_memisahkan_peserta_tanpa_pembanding(): void
+    {
+        $dampak = app(\App\Services\DampakTantangan015::class)->untuk($this->tantanganBerakhirDenganHasil());
+
+        $this->assertTrue($dampak['dinilai']);
+        $this->assertSame(4, $dampak['peserta']);
+        $this->assertSame(1, $dampak['mundur']);
+        $this->assertSame(1, $dampak['lulus']);
+        $this->assertSame(3, $dampak['gagal']);
+        $this->assertEquals(25, $dampak['persen_lulus']);
+        $this->assertSame(35.0, $dampak['kg_bersih']);
+        $this->assertSame(2, $dampak['kg_terhitung']);
+        $this->assertSame(1, $dampak['tanpa_pembanding']);
+        $this->assertSame(1, $dampak['tanpa_catatan']);
+        $this->assertSame(500, $dampak['poin_dibayar']);
+    }
+
+    public function test_tantangan_yang_belum_berakhir_tidak_punya_laporan_dampak(): void
+    {
+        $berjalan = $this->denganPeserta($this->tantangan());
+
+        $this->assertNull(app(\App\Services\DampakTantangan015::class)->untuk($berjalan));
+        $this->actingAs($this->admin)->get(route('tantangan.peserta', $berjalan))
+            ->assertOk()->assertDontSee('Hasil tantangan');
+    }
+
+    public function test_tantangan_yang_ditutup_admin_dilaporkan_tidak_dinilai(): void
+    {
+        $tantangan = $this->denganPeserta($this->tantangan());
+        $tantangan->forceFill(['closed_at' => now()])->save();
+
+        $dampak = app(\App\Services\DampakTantangan015::class)->untuk($tantangan->fresh());
+        $this->assertFalse($dampak['dinilai']);
+
+        $this->actingAs($this->admin)->get(route('tantangan.peserta', $tantangan))
+            ->assertOk()->assertSee('dibatalkan admin, jadi pesertanya tidak dinilai');
+        $this->actingAs($this->admin)->get(route('tantangan.index', ['tab' => 'berakhir']))
+            ->assertOk()->assertSee('Tidak dinilai');
+    }
+
+    public function test_halaman_peserta_dan_tab_berakhir_menampilkan_dampak_beserta_aturannya(): void
+    {
+        $tantangan = $this->tantanganBerakhirDenganHasil();
+
+        $this->actingAs($this->admin)->get(route('tantangan.peserta', $tantangan))
+            ->assertOk()
+            ->assertSee('Hasil tantangan')
+            ->assertSee('1 dari 4')
+            ->assertSee('Emisi terpangkas')
+            ->assertSee('Cara menghitung emisi')
+            ->assertSee('1 peserta belum punya catatan sebelum ikut sebagai pembanding; 1 peserta tidak mencatat kegiatan selama tantangan.');
+
+        $this->actingAs($this->admin)->get(route('tantangan.index', ['tab' => 'berakhir']))
+            ->assertOk()
+            ->assertSeeText('1 lulus · 35 kg CO2e terpangkas');
+    }
+
+    public function test_total_emisi_yang_naik_ditulis_bertambah_bukan_terpangkas(): void
+    {
+        $tantangan = $this->tantangan(['start_date' => '2026-11-01', 'end_date' => '2026-11-14']);
+        $this->barisPeserta($tantangan, ['baseline_emission' => 2, 'baseline_is_fallback' => false, 'current_avg' => 2.5]);
+
+        $dampak = app(\App\Services\DampakTantangan015::class)->untuk($tantangan);
+
+        $this->assertSame(-7.0, $dampak['kg_bersih']);
+        $this->assertSame('7 kg CO2e bertambah', \App\Services\DampakTantangan015::kgTerbaca($dampak['kg_bersih']));
+        $this->actingAs($this->admin)->get(route('tantangan.peserta', $tantangan))
+            ->assertOk()->assertSee('Emisi bertambah');
+    }
 }

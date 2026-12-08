@@ -366,6 +366,41 @@ class GamifikasiTest015 extends DuskTestCase
         $this->assertNotNull($tantangan->fresh()->closed_at);
     }
 
+    // Laporan dampak: dari tab Berakhir ke halaman peserta, lalu kartunya ditumpuk di layar sempit.
+    public function test_laporan_dampak_tantangan_berakhir_dari_tab_ke_halaman_peserta(): void
+    {
+        $faktor = $this->siapkanMasterEmisi();
+        $admin = $this->buatAdmin();
+        $tantangan = $this->tantangan($faktor['kategoriListrik'], [
+            'title' => 'Listrik Bulan Lalu',
+            'start_date' => $this->hariIni()->subDays(20)->toDateString(),
+            'end_date' => $this->hariIni()->subDays(7)->toDateString(),
+        ]);
+        // 14 hari x (10 - 7) = 42 kg CO2e.
+        $this->ikutkan($this->buatPengguna()->id, $tantangan->id, [
+            'status' => 'selesai', 'progress' => 30, 'joined_at' => now()->subDays(25),
+            'baseline_emission' => 10, 'baseline_is_fallback' => false, 'current_avg' => 7,
+        ]);
+
+        $this->browse(function (Browser $browser) use ($admin) {
+            $browser->resize(1440, 900)->loginAs($admin)->visit('/admin/tantangan?tab=berakhir')
+                ->waitForTextIn('[data-panel-tab="berakhir"]', 'Listrik Bulan Lalu')
+                ->assertSeeIn('[data-panel-tab="berakhir"]', '1 lulus · 42 kg CO2e terpangkas')
+                ->within('[data-panel-tab="berakhir"]', fn (Browser $tab) => $tab->clickLink('1 orang'))
+                ->waitForText('Hasil tantangan')
+                ->assertSee('Emisi terpangkas')
+                ->assertSee('Cara menghitung emisi');
+
+            $this->assertSame(4, $this->jumlahKolom($browser, '.ct-dampak__kisi'));
+
+            $this->aturLebarArea($browser, 375);
+            $browser->refresh()->waitForText('Hasil tantangan');
+            $this->assertSame(1, $this->jumlahKolom($browser, '.ct-dampak__kisi'));
+            $lebih = $browser->script('return document.documentElement.scrollWidth - document.documentElement.clientWidth;')[0];
+            $this->assertLessThanOrEqual(1, $lebih, 'Halaman peserta menggulung ke samping pada 375px');
+        });
+    }
+
     // --- PBI-15 -------------------------------------------------------------------------------
 
     public function test_pengguna_mengikuti_tantangan_lalu_tombolnya_menjadi_sedang_diikuti(): void
