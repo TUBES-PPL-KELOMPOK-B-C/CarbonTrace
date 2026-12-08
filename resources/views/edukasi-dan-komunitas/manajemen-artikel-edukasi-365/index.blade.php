@@ -39,9 +39,34 @@
             cursor: pointer;
             font-size: 14px;
         }
-        .btn-primary { background: #168653; color: white; }
+        .btn-primary, .btn-search {
+            background: #168653;
+            color: white;
+        }
         .btn-edit { background: #e7f2eb; color: #167346; }
         .btn-delete { background: #fde9e7; color: #b42318; }
+        .btn-reset { background: #e7ece8; color: #26352d; }
+
+        .filter-form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 0;
+            padding: 18px;
+            background: #f7faf8;
+            border: 1px solid #e5eae6;
+            border-radius: 9px;
+        }
+        .filter-form input,
+        .filter-form select {
+            flex: 1;
+            min-width: 170px;
+            padding: 11px;
+            border: 1px solid #d5ded8;
+            border-radius: 7px;
+            font-size: 14px;
+        }
+
         table { width: 100%; border-collapse: collapse; }
         th, td {
             padding: 13px 10px;
@@ -71,6 +96,7 @@
         .actions form { margin: 0; }
         .empty { text-align: center; padding: 35px; color: #68776e; }
         .pagination { margin-top: 20px; }
+
         @media (max-width: 700px) {
             body { padding: 12px; }
             .container { padding: 15px; overflow-x: auto; }
@@ -99,6 +125,51 @@
         </a>
     </div>
 
+    <!-- Pencarian dan Filter Artikel -->
+    <form action="{{ route('artikel-edukasi.index') }}"
+          method="GET"
+          class="filter-form">
+
+        <input
+            type="text"
+            name="search"
+            placeholder="Cari judul artikel..."
+            value="{{ request('search') }}"
+        >
+
+        <select name="category">
+            <option value="">Semua Kategori</option>
+            @foreach($categories as $category)
+                <option value="{{ $category->id }}"
+                    {{ request('category') == $category->id ? 'selected' : '' }}>
+                    {{ $category->name }}
+                </option>
+            @endforeach
+        </select>
+
+        <select name="status">
+            <option value="">Semua Status</option>
+            <option value="draf" {{ request('status') == 'draf' ? 'selected' : '' }}>
+                Draf
+            </option>
+            <option value="terbit" {{ request('status') == 'terbit' ? 'selected' : '' }}>
+                Terbit
+            </option>
+            <option value="dicabut" {{ request('status') == 'dicabut' ? 'selected' : '' }}>
+                Dicabut
+            </option>
+        </select>
+
+        <button type="submit" class="btn btn-search">
+            Cari / Filter
+        </button>
+
+        <a href="{{ route('artikel-edukasi.index') }}"
+           class="btn btn-reset">
+            Reset
+        </a>
+    </form>
+
     <table>
         <thead>
             <tr>
@@ -114,7 +185,9 @@
         <tbody>
             @forelse($articles as $article)
                 <tr>
-                    <td>{{ $loop->iteration + ($articles->currentPage() - 1) * $articles->perPage() }}</td>
+                    <td>
+                        {{ $loop->iteration + ($articles->currentPage() - 1) * $articles->perPage() }}
+                    </td>
 
                     <td>
                         <strong>{{ $article->title }}</strong>
@@ -163,7 +236,7 @@
             @empty
                 <tr>
                     <td colspan="6" class="empty">
-                        Belum ada artikel. Silakan tambahkan artikel baru.
+                        Artikel tidak ditemukan.
                     </td>
                 </tr>
             @endforelse
