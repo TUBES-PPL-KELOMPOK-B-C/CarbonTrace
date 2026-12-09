@@ -181,15 +181,15 @@ Schema::create('users', function (Blueprint $table) {
 
 #### Pengujian yang Wajib Ada
 
-- [ ] Menolak ketika aturan dilanggar: name wajib
-- [ ] Menolak ketika aturan dilanggar: email wajib
-- [ ] Menolak ketika aturan dilanggar: photo opsional
-- [ ] Menolak ketika aturan dilanggar: password opsional
-- [ ] Menolak ketika aturan dilanggar: campus dan study_program opsional
-- [ ] Memastikan: pengguna dapat mengubah seluruh data profilnya dan perubahan tersimpan
-- [ ] Memastikan: foto lama tidak menumpuk di penyimpanan
-- [ ] Memastikan: akun nonaktif tidak bisa masuk, tetapi riwayat aktivitasnya tetap utuh
-- [ ] Memastikan: pengguna A tidak dapat membuka profil pengguna B lewat URL langsung
+- [x] Menolak ketika aturan dilanggar: name wajib
+- [x] Menolak ketika aturan dilanggar: email wajib
+- [x] Menolak ketika aturan dilanggar: photo opsional
+- [x] Menolak ketika aturan dilanggar: password opsional
+- [x] Menolak ketika aturan dilanggar: campus dan study_program opsional
+- [x] Memastikan: pengguna dapat mengubah seluruh data profilnya dan perubahan tersimpan
+- [x] Memastikan: foto lama tidak menumpuk di penyimpanan
+- [x] Memastikan: akun nonaktif tidak bisa masuk, tetapi riwayat aktivitasnya tetap utuh
+- [x] Memastikan: pengguna A tidak dapat membuka profil pengguna B lewat URL langsung
 
 **Berkas yang dibuat**
 
@@ -207,10 +207,10 @@ Schema::create('users', function (Blueprint $table) {
 
 **Kriteria selesai**
 
-- [ ] Pengguna dapat mengubah seluruh data profilnya dan perubahan tersimpan
-- [ ] Foto lama tidak menumpuk di penyimpanan
-- [ ] Akun nonaktif tidak bisa masuk, tetapi riwayat aktivitasnya tetap utuh
-- [ ] Pengguna A tidak dapat membuka profil pengguna B lewat URL langsung
+- [x] Pengguna dapat mengubah seluruh data profilnya dan perubahan tersimpan
+- [x] Foto lama tidak menumpuk di penyimpanan
+- [x] Akun nonaktif tidak bisa masuk, tetapi riwayat aktivitasnya tetap utuh
+- [x] Pengguna A tidak dapat membuka profil pengguna B lewat URL langsung
 
 ---
 
@@ -317,12 +317,12 @@ Schema::create('user_settings', function (Blueprint $table) {
 
 #### Pengujian yang Wajib Ada
 
-- [ ] Menolak ketika aturan dilanggar: household_size wajib
-- [ ] Menolak ketika aturan dilanggar: power_watt wajib
-- [ ] Menolak ketika aturan dilanggar: vehicle_ownership wajib
-- [ ] Memastikan: satu pengguna tidak mungkin punya dua baris user_settings
-- [ ] Memastikan: nilai di luar rentang ditolak dengan pesan dalam bahasa Indonesia
-- [ ] Memastikan: modul Pencatatan dapat membaca angka ini lewat relasi $user->setting
+- [x] Menolak ketika aturan dilanggar: household_size wajib
+- [x] Menolak ketika aturan dilanggar: power_watt wajib
+- [x] Menolak ketika aturan dilanggar: vehicle_ownership wajib
+- [x] Memastikan: satu pengguna tidak mungkin punya dua baris user_settings
+- [x] Memastikan: nilai di luar rentang ditolak dengan pesan dalam bahasa Indonesia
+- [x] Memastikan: modul Pencatatan dapat membaca angka ini lewat relasi $user->setting
 
 **Berkas yang dibuat**
 
@@ -340,9 +340,9 @@ Schema::create('user_settings', function (Blueprint $table) {
 
 **Kriteria selesai**
 
-- [ ] Satu pengguna tidak mungkin punya dua baris user_settings
-- [ ] Nilai di luar rentang ditolak dengan pesan dalam bahasa Indonesia
-- [ ] Modul Pencatatan dapat membaca angka ini lewat relasi $user->setting
+- [x] Satu pengguna tidak mungkin punya dua baris user_settings
+- [x] Nilai di luar rentang ditolak dengan pesan dalam bahasa Indonesia
+- [x] Modul Pencatatan dapat membaca angka ini lewat relasi $user->setting
 
 ---
 
@@ -464,12 +464,12 @@ Dipakai tabel papan peringkat saat tab periode diganti, supaya halaman tidak dim
 
 #### Pengujian yang Wajib Ada
 
-- [ ] Menolak ketika aturan dilanggar: Parameter periode hanya menerima: minggu
-- [ ] Menolak ketika aturan dilanggar: Parameter urutan hanya menerima: poin
-- [ ] Menolak ketika aturan dilanggar: Nomor halaman bilangan bulat positif
-- [ ] Memastikan: tiga pilihan periode menghasilkan urutan yang berbeda dan benar
-- [ ] Memastikan: halaman tetap terbuka di bawah dua detik dengan 500 baris data uji
-- [ ] Memastikan: pengguna yang belum punya poin tidak membuat halaman galat
+- [x] Menolak ketika aturan dilanggar: Parameter periode hanya menerima: minggu
+- [x] Menolak ketika aturan dilanggar: Parameter urutan hanya menerima: poin
+- [x] Menolak ketika aturan dilanggar: Nomor halaman bilangan bulat positif
+- [x] Memastikan: tiga pilihan periode menghasilkan urutan yang berbeda dan benar
+- [x] Memastikan: halaman tetap terbuka di bawah dua detik dengan 500 baris data uji
+- [x] Memastikan: pengguna yang belum punya poin tidak membuat halaman galat
 
 **Berkas yang dibuat**
 
@@ -485,9 +485,9 @@ Dipakai tabel papan peringkat saat tab periode diganti, supaya halaman tidak dim
 
 **Kriteria selesai**
 
-- [ ] Tiga pilihan periode menghasilkan urutan yang berbeda dan benar
-- [ ] Halaman tetap terbuka di bawah dua detik dengan 500 baris data uji
-- [ ] Pengguna yang belum punya poin tidak membuat halaman galat
+- [x] Tiga pilihan periode menghasilkan urutan yang berbeda dan benar
+- [x] Halaman tetap terbuka di bawah dua detik dengan 500 baris data uji
+- [x] Pengguna yang belum punya poin tidak membuat halaman galat
 
 ---
 
