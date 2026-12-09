@@ -503,7 +503,12 @@ Schema::table('challenges', function (Blueprint $table) {
 **Layar yang dibuat**
 
 - `/admin/tantangan` — tabel dengan tiga tab: Berjalan, Akan Datang, Berakhir
-- Panel geser untuk tambah dan ubah
+- Modal lebar dua kolom untuk tambah dan ubah, disamakan dengan formulir lencana (PBI-13): kolom
+  kiri judul, uraian, kategori (kartu pilihan seperti "Jenis syarat"), dan target; kolom kanan
+  periode (kotak seperti "Masa berlaku") dan poin hadiah. Kotak periode memuat kalimat pembeda
+  "Pengguna harus ikut dulu; hasilnya lulus atau gagal di akhir periode", dan masa berlaku
+  lencana bermusim memuat "Berlaku otomatis untuk semua pengguna selama musim, tanpa perlu ikut",
+  supaya keduanya tidak tertukar. Semula panel geser; diganti 9 Des 2026.
 
 **Komponen antarmuka**
 
@@ -534,7 +539,7 @@ Schema::table('challenges', function (Blueprint $table) {
 
 **Komponen dan kelas CSS yang dipakai**
 
-`<x-tab>`, `<x-tabel>`, `.ct-garis-waktu`, `.ct-pelat`, `<x-panel-geser>`, `.ct-catatan`
+`<x-tab>`, `<x-tabel>`, `.ct-garis-waktu`, `.ct-pelat`, `<x-modal>`, `.ct-lencana-formulir`, `.ct-opsi`, `.ct-musim-isian`, `.ct-catatan`
 
 #### Kasus Batas
 
@@ -556,8 +561,9 @@ Schema::table('challenges', function (Blueprint $table) {
 
 - [x] Memastikan: dampak dihitung bersih, peserta tanpa pembanding atau tanpa catatan dipisahkan
 - [x] Memastikan: tantangan belum berakhir tanpa laporan, tantangan ditutup "Tidak dinilai"
+- [x] Memastikan: formulir memakai modal dua kolom dan kartu kategori seperti lencana; galat validasi membuka lagi modal yang dikirim tanpa mengisi modal lain
 
-Seluruhnya ada di `tests/Feature/ManajemenTantanganTest015.php` (36 tes), termasuk peralihan
+Seluruhnya ada di `tests/Feature/ManajemenTantanganTest015.php` (38 tes), termasuk peralihan
 status tengah malam Asia/Jakarta, kategori dihapus, penutupan tantangan yang mulai hari ini atau
 akan datang, peserta tantangan yang ditutup tidak dinilai, dan laporan dampak.
 

@@ -161,7 +161,7 @@
         </div>
         <div class="ct-musim-isian__tanggal" data-masa-tanggal>
             <p class="ct-musim-isian__petunjuk">
-                Kemajuan dihitung dari aktivitas di dalam musim saja. Setelah musim selesai, lencana pindah ke tab Selesai.
+                Berlaku otomatis untuk semua pengguna selama musim, tanpa perlu ikut. Kemajuan dihitung dari aktivitas di dalam musim saja.
             </p>
             <div class="ct-musim-isian__baris">
                 <x-isian label="Mulai" nama="starts_at" tipe="date" :id="$awalan.'starts_at'"

@@ -454,7 +454,7 @@ class ManajemenTantanganTest015 extends TestCase
 
         $this->actingAs($this->admin)->get(route('tantangan.index', ['tab' => 'berakhir']))
             ->assertOk()
-            ->assertDontSee('panel-tantangan-ubah-'.$tantangan->id.'"', false)
+            ->assertDontSee('modal-tantangan-ubah-'.$tantangan->id.'"', false)
             ->assertDontSee(route('tantangan.destroy', $tantangan), false);
     }
 
@@ -625,5 +625,37 @@ class ManajemenTantanganTest015 extends TestCase
         $this->assertSame('7 kg CO2e bertambah', \App\Services\DampakTantangan015::kgTerbaca($dampak['kg_bersih']));
         $this->actingAs($this->admin)->get(route('tantangan.peserta', $tantangan))
             ->assertOk()->assertSee('Emisi bertambah');
+    }
+
+    // --- Formulir disamakan dengan formulir lencana -------------------------------------------
+
+    public function test_formulir_tantangan_memakai_modal_dua_kolom_dan_kartu_kategori_seperti_lencana(): void
+    {
+        $this->tantangan();
+
+        $this->actingAs($this->admin)->get(route('tantangan.index'))
+            ->assertOk()
+            ->assertSee('id="modal-tantangan-tambah"', false)
+            ->assertSee('ct-lencana-formulir ct-tantangan-formulir', false)
+            ->assertSee('id="tantangan-tambah-kategori-'.$this->kategori->id.'"', false)
+            ->assertSee('Pengguna harus ikut dulu; hasilnya lulus atau gagal di akhir periode.')
+            ->assertDontSee('ct-panel-geser', false);
+    }
+
+    public function test_galat_validasi_membuka_lagi_modal_yang_dikirim_dan_isiannya_tidak_bocor(): void
+    {
+        $lain = $this->tantangan(['title' => 'Tantangan Lain', 'start_date' => '2026-12-01', 'end_date' => '2026-12-15']);
+
+        $this->actingAs($this->admin)
+            ->from(route('tantangan.index'))
+            ->post(route('tantangan.store'), $this->isian(['title' => '', '_modal' => 'modal-tantangan-tambah', '_tab' => 'berjalan']))
+            ->assertRedirect(route('tantangan.index'));
+
+        $html = $this->actingAs($this->admin)->get(route('tantangan.index'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('var modalGalat = "modal-tantangan-tambah"', $html);
+        // Kategori kiriman tercentang di modal tambah saja; modal ubah tetap memakai nilai tersimpan.
+        $this->assertMatchesRegularExpression('/id="tantangan-tambah-kategori-'.$this->kategori->id.'"\s+required\s+checked/', $html);
+        $this->assertStringContainsString('id="tantangan-ubah-'.$lain->id.'-kategori-'.$this->kategori->id.'"', $html);
     }
 }

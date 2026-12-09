@@ -14,7 +14,7 @@ use Tests\DuskTestCase;
 // PBI-13 Manajemen Lencana, PBI-14 Manajemen Tantangan, PBI-15 Keikutsertaan Tantangan (Man-015).
 //
 // Feature test sudah memeriksa aturan dan angka. Tes browser ini memeriksa yang hanya terlihat di
-// Chrome sungguhan: modal dan panel geser terbuka, batang kemajuan terisi dari API, tata letak
+// Chrome sungguhan: modal terbuka, batang kemajuan terisi dari API, tata letak
 // pada tiga lebar layar, dan alur yang selesai hanya dengan papan ketik.
 class GamifikasiTest015 extends DuskTestCase
 {
@@ -328,17 +328,22 @@ class GamifikasiTest015 extends DuskTestCase
 
         $this->browse(function (Browser $browser) use ($admin, $faktor, $mulai, $akhir) {
             $browser->loginAs($admin)->visit('/admin/tantangan')
-                ->click('[data-buka-panel="panel-tantangan-tambah"]')
-                ->waitFor('#panel-tantangan-tambah [name="title"]')
-                ->type('#panel-tantangan-tambah [name="title"]', 'Pekan Tanpa Motor')
-                ->select('#panel-tantangan-tambah-category_id', (string) $faktor['kategoriListrik'])
-                ->script("const p=document.getElementById('panel-tantangan-tambah');"
+                ->click('[data-buka-modal="modal-tantangan-tambah"]')
+                ->waitFor('#modal-tantangan-tambah [name="title"]')
+                ->type('#modal-tantangan-tambah [name="title"]', 'Pekan Tanpa Motor')
+                // Kategori berupa kartu: yang diklik labelnya, seperti jenis syarat lencana.
+                ->click('label[for="tantangan-tambah-kategori-'.$faktor['kategoriListrik'].'"]')
+                ->assertRadioSelected('#tantangan-tambah-kategori-'.$faktor['kategoriListrik'], (string) $faktor['kategoriListrik'])
+                ->script("const p=document.getElementById('modal-tantangan-tambah');"
                     ."p.querySelector('[name=start_date]').value='{$mulai}';"
                     ."p.querySelector('[name=end_date]').value='{$akhir}';");
 
-            $browser->type('#panel-tantangan-tambah [name="reduction_target"]', '20')
-                ->type('#panel-tantangan-tambah [name="reward_points"]', '200')
-                ->within('#panel-tantangan-tambah', fn (Browser $panel) => $panel->press('Simpan'))
+            // Dua kolom seperti modal lencana pada layar lebar.
+            $this->assertSame(2, $this->jumlahKolom($browser, '#modal-tantangan-tambah .ct-lencana-formulir'));
+
+            $browser->type('#modal-tantangan-tambah [name="reduction_target"]', '20')
+                ->type('#modal-tantangan-tambah [name="reward_points"]', '200')
+                ->within('#modal-tantangan-tambah', fn (Browser $modal) => $modal->press('Simpan'))
                 ->waitForText('Tantangan dibuat.')
                 ->assertSeeIn('[data-panel-tab="akan-datang"]', 'Pekan Tanpa Motor');
         });

@@ -963,7 +963,22 @@
 /* Modal tambah dan ubah lencana: persegi panjang horizontal, dua kolom isian. Hanya modal milik
    modul ini yang dilebarkan; komponen x-modal dan .ct-modal tim tidak diubah. */
 #modal-lencana-tambah .ct-modal,
-[id^="modal-lencana-ubah-"] .ct-modal { max-width: 960px; }
+[id^="modal-lencana-ubah-"] .ct-modal,
+#modal-tantangan-tambah .ct-modal,
+[id^="modal-tantangan-ubah-"] .ct-modal { max-width: 960px; }
+
+/* Modal tantangan (PBI-14) memakai susunan yang sama dengan modal lencana: tidak lebih tinggi
+   dari layar, isinya digulir, tombol Simpan tetap terjangkau. */
+[id^="modal-tantangan-"] .ct-modal {
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ct-border) transparent;
+}
+
+/* Kartu kategori tantangan: tanpa gambar, nama kategori boleh turun baris ("Sampah & Limbah"). */
+.ct-opsi-baris--kategori .ct-opsi__kartu { min-height: 52px; }
+.ct-opsi-baris--kategori .ct-opsi__label { white-space: normal; }
 
 .ct-lencana-formulir {
     display: grid;
