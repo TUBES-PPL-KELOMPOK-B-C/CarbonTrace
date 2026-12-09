@@ -3,7 +3,7 @@
 @section('judul', 'Dashboard')
 
 @push('aset')
-    @vite(['resources/css/dashboard-111.css', 'resources/js/grafik-tren-111.js'])
+    @vite(['resources/css/dashboard-111.css', 'resources/js/grafik-tren-111.js', 'resources/js/grafik-donat-111.js'])
 @endpush
 
 @use('App\Services\PerhitunganEmisi111')
@@ -17,13 +17,39 @@
     $ruteTarget = Route::has('target.index') ? route('target.index') : null;
 
     ['emisi' => $emisi, 'target' => $target, 'poin' => $poin, 'terbaru' => $terbaru, 'pengumuman' => $pengumuman] = $ringkasan;
+
+    // Nama depan untuk salam; nama dengan spasi di depan tidak membuat salamnya kosong
+    $namaSapa = (string) \Illuminate\Support\Str::of($pengguna->name)->trim()->before(' ');
+
+    // Salam mengikuti jam di Jakarta
+    $sekarang = now('Asia/Jakarta');
+    $salam = match (true) {
+        $sekarang->hour >= 4 && $sekarang->hour < 11 => 'Selamat pagi',
+        $sekarang->hour >= 11 && $sekarang->hour < 15 => 'Selamat siang',
+        $sekarang->hour >= 15 && $sekarang->hour < 18 => 'Selamat sore',
+        default => 'Selamat malam',
+    };
+
+    // Ikon kartu statistik (garis 24x24, gaya sama dengan ikon sidebar)
+    $ikonKartu = [
+        'hari' => '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
+        'bulan' => '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+        'target' => '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/>',
+        'poin' => '<path d="M5 19c0-8 5-14 14-14 0 9-6 14-14 14Z"/><path d="m5 19 8-8"/>',
+    ];
 @endphp
 
 @section('isi')
+<div class="ds">
     {{-- Pesan dari halaman lain yang mengalihkan ke sini (mis. serah terima admin, kuis awal dilewati) --}}
     <x-notifikasi />
 
-    <p class="ds-sapa">Halo, {{ \Illuminate\Support\Str::before($pengguna->name, ' ') }}. Ini ringkasan jejak karbonmu.</p>
+
+    <header class="ds-kepala">
+        <p class="ds-kepala__tanggal">{{ $sekarang->locale('id')->translatedFormat('l, j F Y') }}</p>
+        <h2 class="ds-kepala__judul">{{ $salam }}, {{ $namaSapa }}</h2>
+        <p class="ds-kepala__teks">Ini ringkasan jejak karbonmu. Pantau emisi hari ini, jaga targetmu, dan lihat perkembangannya.</p>
+    </header>
 
     {{-- Pengumuman terbaru yang sedang berlaku (PBI-18) --}}
     @if (is_object($pengumuman))
@@ -54,6 +80,8 @@
     <section class="ds-statistik" aria-label="Ringkasan angka">
         @include('dashboard._kartu-statistik-111', [
             'label' => 'Emisi hari ini',
+            'ikon' => $ikonKartu['hari'],
+            'sorot' => true,
             'gagal' => $gagal($emisi),
             'angka' => $kg($emisi['hariIni'] ?? 0),
             'satuan' => 'kg CO2e',
@@ -61,6 +89,7 @@
         ])
         @include('dashboard._kartu-statistik-111', [
             'label' => 'Emisi bulan ini',
+            'ikon' => $ikonKartu['bulan'],
             'gagal' => $gagal($emisi),
             'angka' => $kg($emisi['bulanIni'] ?? 0),
             'satuan' => 'kg CO2e',
@@ -69,9 +98,12 @@
         @if ($gagal($target) || $target)
             @include('dashboard._kartu-statistik-111', [
                 'label' => 'Sisa kuota target',
+                'ikon' => $ikonKartu['target'],
                 'gagal' => $gagal($target),
                 'angka' => $kg(abs($target['sisa'] ?? 0)),
                 'satuan' => 'kg CO2e',
+                // Persen kuota yang sudah terpakai, untuk batang kemajuan
+                'kemajuan' => ($target['batas'] ?? 0) > 0 ? (($target['batas'] - $target['sisa']) / $target['batas']) * 100 : null,
                 'keterangan' => ($target['sisa'] ?? 0) < 0
                     ? 'Terlampaui dari batas '.$kg($target['batas'] ?? 0).' kg'
                     : 'Tersisa dari batas '.$kg($target['batas'] ?? 0).' kg',
@@ -79,7 +111,10 @@
         @else
             {{-- Tanpa target berjalan: tombol, bukan angka nol yang membingungkan --}}
             <article class="ds-stat ds-stat--ajak">
-                <h2 class="ds-stat__label">Sisa kuota target</h2>
+                <div class="ds-stat__kepala">
+                    <h2 class="ds-stat__label">Sisa kuota target</h2>
+                    <span class="ds-stat__ikon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">{!! $ikonKartu['target'] !!}</svg></span>
+                </div>
                 <p class="ds-stat__ket">Belum ada target untuk periode ini.</p>
                 @if ($ruteTarget)
                     <a href="{{ $ruteTarget }}" class="ct-tombol ct-tombol--sekunder ds-stat__tombol">Tetapkan Target</a>
@@ -91,6 +126,7 @@
 
         @include('dashboard._kartu-statistik-111', [
             'label' => 'EcoPoint',
+            'ikon' => $ikonKartu['poin'],
             'gagal' => $gagal($poin),
             'angka' => number_format(is_int($poin) ? $poin : 0, 0, ',', '.'),
             'satuan' => 'poin',
@@ -118,25 +154,18 @@
     <section class="ds-grafik" aria-label="Grafik">
         <x-grafik-tren-111 :ada-target="$adaTarget" />
 
-        {{-- TODO: ganti isi kartu ini dengan grafik donat KF-23 setelah dibuat --}}
-        <article class="ds-kartu">
-            <h2 class="ds-kartu__judul">Rincian per kategori</h2>
-            <div class="ds-kosong">
-                <svg class="ds-kosong__gambar" viewBox="0 0 160 64" aria-hidden="true" focusable="false">
-                    <polyline points="4,52 34,40 58,46 86,24 112,32 156,10"/>
-                </svg>
-                <p>
-                    {{ $ringkasan['adaCatatan']
-                        ? 'Grafik porsi tiap kategori sedang disiapkan.'
-                        : 'Grafik porsi tiap kategori muncul setelah kamu mencatat aktivitas.' }}
-                </p>
-            </div>
-        </article>
+        {{-- KF-23: donat porsi emisi per kategori, datanya dimuat lewat API --}}
+        <x-grafik-donat-111 :rentang="$rentangKategori" />
     </section>
 
     {{-- Baris 3: lima aktivitas terbaru --}}
     <section class="ds-kartu ds-terbaru" aria-labelledby="ds-terbaru-judul">
-        <h2 class="ds-kartu__judul" id="ds-terbaru-judul">Aktivitas terbaru</h2>
+        <div class="ds-kartu__kepala">
+            <h2 class="ds-kartu__judul" id="ds-terbaru-judul">Aktivitas terbaru</h2>
+            @if (Route::has('aktivitas.index'))
+                <a href="{{ route('aktivitas.index') }}" class="ds-tautan">Lihat semua</a>
+            @endif
+        </div>
 
         @if ($gagal($terbaru))
             <p class="ds-gagal">Gagal memuat. <a href="{{ route('dashboard.index') }}">Coba lagi</a></p>
@@ -148,7 +177,8 @@
             <ul class="ds-daftar">
                 @foreach ($terbaru as $a)
                     <li class="ds-daftar__butir">
-                        <div>
+                        <span class="ds-daftar__ikon" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($a->kategori ?? $a->nama ?? 'A', 0, 1)) }}</span>
+                        <div class="ds-daftar__teks">
                             <p class="ds-daftar__nama">{{ $a->nama ?? 'Aktivitas' }}</p>
                             <p class="ds-daftar__ket">
                                 {{ \Illuminate\Support\Carbon::parse($a->activity_date)->locale('id')->translatedFormat('j M Y') }}
@@ -173,4 +203,5 @@
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
         </span>
     @endif
+</div>
 @endsection

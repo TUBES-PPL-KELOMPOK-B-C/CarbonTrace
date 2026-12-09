@@ -14,6 +14,7 @@ require __DIR__.'/modul-pencatatan-aktivitas-221.php';
 require __DIR__.'/modul-akun-dan-administrasi-pengguna-314.php';
 require __DIR__.'/modul-gamifikasi-015.php';
 require __DIR__.'/modul-data-master-emisi-154.php';
+require __DIR__.'/modul-statistik-komunitas-111.php';
 
 Route::view('/', 'publik.beranda')->name('beranda');
 

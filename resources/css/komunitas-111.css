@@ -1,0 +1,176 @@
+/* ==========================================================================
+   KF-27 Statistik Dampak Komunitas (fitur pendukung, Alvin-111).
+   .sk-*  : komponen empat angka (halaman /komunitas dan bagian Angka beranda)
+   .km-*  : susunan halaman /komunitas
+   Tata letak: 1440 empat kolom, 768 dua baris dua kolom, 375 dua kolom dengan angka lebih kecil.
+   ========================================================================== */
+
+.sk { display: grid; gap: var(--ct-s5); }
+
+.sk-kisi {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--ct-s4);
+  margin: 0;
+}
+
+.sk-butir {
+  position: relative;
+  display: flex; flex-direction: column; gap: var(--ct-s3);
+  min-width: 0;
+  padding: var(--ct-s6) var(--ct-s5) var(--ct-s5);
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--ct-text) 9%, transparent);
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--ct-text) 7%, transparent), transparent 55%),
+    color-mix(in srgb, var(--ct-surface) 78%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ct-text) 10%, transparent), 0 18px 40px rgb(0 0 0 / .25);
+  overflow: hidden;
+}
+/* kilau tipis di sudut kanan atas */
+.sk-butir::before {
+  content: ""; position: absolute; inset: -40% -30% auto auto;
+  width: 180px; height: 180px; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--ct-primary) 22%, transparent), transparent 70%);
+  pointer-events: none;
+}
+.sk-butir--total-penurunan {
+  border-color: color-mix(in srgb, var(--ct-primary) 40%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ct-text) 12%, transparent), 0 0 50px color-mix(in srgb, var(--ct-primary) 16%, transparent);
+}
+
+/* keterangan di bawah angka; ikon menempel di pojok kanan atas kartu */
+.sk-ket { order: 2; margin: 0; font-size: 14px; line-height: 1.45; color: var(--ct-text-muted); }
+.sk-ket .sk-ikon {
+  position: absolute; top: var(--ct-s4); right: var(--ct-s4);
+  width: 36px; height: 36px; padding: 8px;
+  border-radius: 12px;
+  color: var(--ct-primary);
+  background: color-mix(in srgb, var(--ct-primary) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ct-primary) 26%, transparent);
+}
+.sk-ikon { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+.sk-nilai {
+  order: 1; margin: 0;
+  min-height: 1.1em;
+  font-size: 44px; font-weight: 800; line-height: 1.1; letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ct-text);
+  white-space: nowrap;
+}
+.sk-butir--total-penurunan .sk-tampil {
+  background: linear-gradient(90deg, var(--ct-primary), var(--ct-accent));
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+}
+
+/* teks lengkap untuk pembaca layar */
+.sk-baca {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* kerangka selebar perkiraan angkanya (lebar dalam ch mengikuti ukuran huruf angka) */
+.sk-kerangka { display: none; width: var(--sk-lebar, 4ch); height: .85em; vertical-align: middle; border-radius: 10px; }
+.sk--memuat .sk-tampil { display: none; }
+.sk--memuat .sk-kerangka { display: inline-block; }
+
+.sk-banding {
+  display: flex; align-items: center; justify-content: center; gap: var(--ct-s3);
+  justify-self: center;
+  margin: 0;
+  padding: var(--ct-s3) var(--ct-s5);
+  border-radius: var(--ct-r-pill);
+  border: 1px solid color-mix(in srgb, var(--ct-accent) 28%, transparent);
+  background: color-mix(in srgb, var(--ct-accent) 8%, transparent);
+  font-size: 16px; font-weight: 600; text-align: center;
+  color: var(--ct-text);
+}
+.sk-banding .sk-ikon { width: 22px; height: 22px; color: var(--ct-accent); }
+
+.sk-kosong-teks { margin: 0; text-align: center; color: var(--ct-text-muted); }
+
+.sk-galat {
+  display: flex; flex-direction: column; align-items: center; gap: var(--ct-s3);
+  padding: var(--ct-s4);
+  border-radius: var(--ct-r-card);
+  border: 1px solid color-mix(in srgb, var(--ct-danger) 40%, transparent);
+  background: color-mix(in srgb, var(--ct-danger) 8%, transparent);
+  text-align: center;
+}
+.sk-galat[hidden] { display: none; }
+.sk-galat p { margin: 0; }
+
+.sk-catatan {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--ct-s1) var(--ct-s2);
+  margin: 0;
+  font-size: 13px; color: var(--ct-text-muted); text-align: center;
+}
+.sk-catatan .sk-ikon { width: 16px; height: 16px; color: var(--ct-primary); }
+.sk-waktu:empty { display: none; }
+.sk-waktu::before { content: "·"; margin-right: var(--ct-s2); }
+.sk--basi .sk-waktu { color: var(--ct-warning); font-weight: 600; }
+
+@media (max-width: 1024px) {
+  .sk-kisi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 560px) {
+  .sk-kisi { gap: var(--ct-s3); }
+  .sk-butir { padding: var(--ct-s5) var(--ct-s4) var(--ct-s4); gap: var(--ct-s2); border-radius: 16px; }
+  .sk-nilai { font-size: 28px; letter-spacing: -.5px; }
+  .sk-ket { font-size: 12.5px; }
+  .sk-ket .sk-ikon { top: var(--ct-s3); right: var(--ct-s3); width: 28px; height: 28px; padding: 6px; border-radius: 9px; }
+  .sk-banding { font-size: 14px; border-radius: var(--ct-r-card); padding: var(--ct-s3) var(--ct-s4); }
+}
+
+/* ---------- halaman /komunitas ---------- */
+.km { padding-top: calc(var(--lp-jarak-bagian) + var(--ct-s7)); min-height: 100vh; }
+.km__wadah { max-width: var(--ct-max, 1200px); margin: 0 auto; display: grid; gap: var(--ct-s8); }
+.km__kepala { margin-bottom: 0; }
+.km__sub { margin: var(--ct-s3) 0 0; color: var(--ct-text-muted); font-size: 17px; line-height: 1.6; }
+
+.km-cara__judul { margin: 0 0 var(--ct-s5); font-size: 22px; font-weight: 700; }
+.km-cara__kisi {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--ct-s4);
+  margin: 0; padding: 0; list-style: none;
+}
+.km-cara__butir {
+  padding: var(--ct-s5);
+  border-radius: var(--ct-r-card);
+  border: 1px solid var(--ct-border);
+  background: color-mix(in srgb, var(--ct-surface) 70%, transparent);
+}
+.km-cara__butir h3 { margin: 0 0 var(--ct-s2); font-size: 15px; font-weight: 700; color: var(--ct-primary); }
+.km-cara__butir p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ct-text-muted); }
+
+.km-ajak {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ct-s4);
+  padding: var(--ct-s6);
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--ct-primary) 30%, transparent);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--ct-primary) 14%, transparent), color-mix(in srgb, var(--ct-accent) 6%, transparent));
+}
+.km-ajak h2 { margin: 0; font-size: 22px; font-weight: 700; }
+.km-ajak p { margin: var(--ct-s1) 0 0; color: var(--ct-text-muted); }
+
+/* ---------- bagian Angka di beranda ---------- */
+.lp-angka-komunitas__kaki { display: flex; justify-content: center; margin-top: var(--ct-s5); }
+.lp-angka-komunitas__tautan {
+  display: inline-flex; align-items: center; gap: var(--ct-s2);
+  font-weight: 600; color: var(--ct-primary); text-decoration: none;
+}
+.lp-angka-komunitas__tautan:hover { text-decoration: underline; }
+.lp-angka-komunitas__tautan svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (max-width: 1024px) {
+  .km-cara__kisi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .km { padding-inline: var(--ct-s4); }
+  .km__wadah { gap: var(--ct-s7); }
+  .km-cara__kisi { grid-template-columns: minmax(0, 1fr); }
+  .km-ajak { padding: var(--ct-s5); }
+  .km-ajak .ct-tombol { width: 100%; }
+}
