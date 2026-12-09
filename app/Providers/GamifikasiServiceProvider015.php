@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User314;
+use App\Services\BingkaiAvatar015;
 use App\Services\PemeriksaSyaratLencana015;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -16,6 +17,13 @@ use Throwable;
 class GamifikasiServiceProvider015 extends ServiceProvider
 {
     private const MODEL_AKTIVITAS = 'App\Models\Activitie221';
+
+    // Bingkai avatar dibaca beberapa kali per halaman (bilah atas, profil, papan peringkat):
+    // scoped = satu instans per permintaan, jadi temboloknya tidak bocor ke permintaan berikutnya.
+    public function register(): void
+    {
+        $this->app->scoped(BingkaiAvatar015::class);
+    }
 
     public function boot(): void
     {

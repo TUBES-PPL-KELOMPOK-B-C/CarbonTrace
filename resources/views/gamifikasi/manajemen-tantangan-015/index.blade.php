@@ -15,11 +15,11 @@
 @endpush
 
 @php
-    // Keadaan galat: setelah validasi gagal, panel yang tadi dikirim dibuka lagi supaya pesan
-    // galatnya terlihat, bukan tersembunyi di balik panel yang sudah tertutup.
-    $panelGalat = $errors->any() ? old('_panel') : null;
+    // Keadaan galat: setelah validasi gagal, modal yang tadi dikirim dibuka lagi supaya pesan
+    // galatnya terlihat, bukan tersembunyi di balik modal yang sudah tertutup.
+    $modalGalat = $errors->any() ? old('_modal') : null;
 
-    // Tab yang terbuka ikut tab panel yang galat, supaya baris yang sedang diubah tetap terlihat.
+    // Tab yang terbuka ikut tab modal yang galat, supaya baris yang sedang diubah tetap terlihat.
     $tabTerbuka = $errors->any() ? (old('_tab') ?: $tabAktif) : $tabAktif;
 
     $kepalaTabel = ['Tantangan', 'Periode', 'Garis Waktu', 'Target', 'Poin', 'Peserta', 'Aksi'];
@@ -39,14 +39,14 @@
                 Status tantangan tidak diatur manual — berjalan, akan datang, dan berakhir dihitung
                 dari periodenya terhadap tanggal hari ini di zona Asia/Jakarta.
             </p>
-            <x-tombol varian="utama" data-buka-panel="panel-tantangan-tambah">Buat Tantangan</x-tombol>
+            <x-tombol varian="utama" data-buka-modal="modal-tantangan-tambah">Buat Tantangan</x-tombol>
         </div>
 
         @if ($semua->isEmpty())
             <x-kosong pesan="Belum ada tantangan"
                       subpesan="Buat tantangan pertama untuk mendorong satu perubahan kebiasaan dalam periode tertentu.">
                 <x-slot:aksi>
-                    <x-tombol varian="utama" data-buka-panel="panel-tantangan-tambah">Buat Tantangan</x-tombol>
+                    <x-tombol varian="utama" data-buka-modal="modal-tantangan-tambah">Buat Tantangan</x-tombol>
                 </x-slot:aksi>
             </x-kosong>
         @else
@@ -104,6 +104,19 @@
                                             <a href="{{ route('tantangan.peserta', $tantangan) }}" class="ct-tantangan__peserta">
                                                 {{ $tantangan->jumlah_peserta }} orang
                                             </a>
+                                            {{-- Ringkasan dampak, hanya di tab Berakhir. Rinciannya di halaman peserta. --}}
+                                            @if ($ringkas = $dampak->get($tantangan->id))
+                                                <span class="ct-dampak-ringkas">
+                                                    @if (! $ringkas['dinilai'])
+                                                        Tidak dinilai
+                                                    @else
+                                                        {{ $ringkas['lulus'] }} lulus
+                                                        @if ($ringkas['kg_terhitung'] > 0)
+                                                            · {{ \App\Services\DampakTantangan015::kgTerbaca($ringkas['kg_bersih']) }}
+                                                        @endif
+                                                    @endif
+                                                </span>
+                                            @endif
                                         @else
                                             <span style="color: var(--ct-text-muted);">Belum ada</span>
                                         @endif
@@ -115,7 +128,7 @@
                                             <span style="color: var(--ct-text-muted);">—</span>
                                         @else
                                         <div class="ct-tantangan__aksi">
-                                            <x-tombol varian="sekunder" data-buka-panel="panel-tantangan-ubah-{{ $tantangan->id }}">
+                                            <x-tombol varian="sekunder" data-buka-modal="modal-tantangan-ubah-{{ $tantangan->id }}">
                                                 Ubah
                                             </x-tombol>
 
@@ -144,27 +157,26 @@
         @endif
     </div>
 
-    {{-- Panel geser tambah --}}
-    <x-panel-geser id="panel-tantangan-tambah" judul="Buat tantangan">
+    {{-- Modal tambah: wadah dan susunannya sama dengan modal lencana (PBI-13). --}}
+    <x-modal id="modal-tantangan-tambah" judul="Buat tantangan">
         <form method="POST" action="{{ route('tantangan.store') }}" id="form-tantangan-tambah">
             @csrf
             @include('gamifikasi.manajemen-tantangan-015.form', [
                 'tantangan' => null,
                 'kategori' => $kategori,
-                'panelId' => 'panel-tantangan-tambah',
+                'modalId' => 'modal-tantangan-tambah',
                 'tabAsal' => $tabTerbuka,
             ])
-            <div class="flex justify-end gap-2 mt-5">
-                <x-tombol varian="hantu" data-tutup-panel="panel-tantangan-tambah">Batal</x-tombol>
-                <x-tombol varian="utama" tipe="submit">Simpan</x-tombol>
-            </div>
         </form>
-    </x-panel-geser>
+        <x-slot:tombol>
+            <x-tombol varian="hantu" data-tutup-modal="modal-tantangan-tambah">Batal</x-tombol>
+            <x-tombol varian="utama" tipe="submit" form="form-tantangan-tambah">Simpan</x-tombol>
+        </x-slot:tombol>
+    </x-modal>
 
-    {{-- Panel geser ubah, satu per tantangan --}}
-    {{-- Panel ubah hanya untuk tantangan yang belum berakhir; yang berakhir tidak punya tombol Ubah. --}}
+    {{-- Modal ubah, satu per tantangan yang belum berakhir; yang berakhir tidak punya tombol Ubah. --}}
     @foreach ($semua->reject(fn ($t) => $t->status() === 'berakhir') as $tantangan)
-        <x-panel-geser id="panel-tantangan-ubah-{{ $tantangan->id }}" judul="Ubah tantangan">
+        <x-modal id="modal-tantangan-ubah-{{ $tantangan->id }}" judul="Ubah {{ $tantangan->title }}">
             <form method="POST" action="{{ route('tantangan.update', $tantangan) }}"
                   id="form-tantangan-ubah-{{ $tantangan->id }}">
                 @csrf
@@ -172,15 +184,15 @@
                 @include('gamifikasi.manajemen-tantangan-015.form', [
                     'tantangan' => $tantangan,
                     'kategori' => $kategori,
-                    'panelId' => 'panel-tantangan-ubah-'.$tantangan->id,
+                    'modalId' => 'modal-tantangan-ubah-'.$tantangan->id,
                     'tabAsal' => $tantangan->status(),
                 ])
-                <div class="flex justify-end gap-2 mt-5">
-                    <x-tombol varian="hantu" data-tutup-panel="panel-tantangan-ubah-{{ $tantangan->id }}">Batal</x-tombol>
-                    <x-tombol varian="utama" tipe="submit">Simpan</x-tombol>
-                </div>
             </form>
-        </x-panel-geser>
+            <x-slot:tombol>
+                <x-tombol varian="hantu" data-tutup-modal="modal-tantangan-ubah-{{ $tantangan->id }}">Batal</x-tombol>
+                <x-tombol varian="utama" tipe="submit" form="form-tantangan-ubah-{{ $tantangan->id }}">Simpan</x-tombol>
+            </x-slot:tombol>
+        </x-modal>
     @endforeach
 
     <script>
@@ -227,43 +239,40 @@
                 });
             });
 
-            function bukaPanel(id) {
-                var latar = document.getElementById(id + '-backdrop');
-                var panel = document.getElementById(id);
-                if (!latar || !panel) { return; }
-                latar.classList.remove('hidden');
-                // Satu kedipan supaya transisi geser benar-benar terlihat, bukan langsung muncul.
-                requestAnimationFrame(function () {
-                    panel.classList.remove('translate-x-full');
-                    var pertama = panel.querySelector('input, select, textarea');
-                    if (pertama) { pertama.focus(); }
-                });
+            // Buka-tutup modal sama persis dengan halaman Kelola Lencana.
+            function buka(id) {
+                var m = document.getElementById(id);
+                if (!m) { return; }
+                m.classList.remove('hidden');
+                m.removeAttribute('hidden');
+                m.style.display = 'flex';
+                var pertama = m.querySelector('input:not([type="hidden"]), select, textarea, button');
+                if (pertama) { pertama.focus(); }
             }
 
-            function tutupPanel(id) {
-                var latar = document.getElementById(id + '-backdrop');
-                var panel = document.getElementById(id);
-                if (!latar || !panel) { return; }
-                panel.classList.add('translate-x-full');
-                setTimeout(function () { latar.classList.add('hidden'); }, 200);
+            function tutup(id) {
+                var m = document.getElementById(id);
+                if (!m) { return; }
+                m.classList.add('hidden');
+                m.style.display = 'none';
             }
 
-            document.querySelectorAll('[data-buka-panel]').forEach(function (tombol) {
-                tombol.addEventListener('click', function () { bukaPanel(tombol.dataset.bukaPanel); });
+            document.querySelectorAll('[data-buka-modal]').forEach(function (tombol) {
+                tombol.addEventListener('click', function () { buka(tombol.dataset.bukaModal); });
             });
 
-            document.querySelectorAll('[data-tutup-panel]').forEach(function (tombol) {
+            document.querySelectorAll('[data-tutup-modal]').forEach(function (tombol) {
                 tombol.addEventListener('click', function (e) {
                     e.preventDefault();
-                    tutupPanel(tombol.dataset.tutupPanel);
+                    tutup(tombol.dataset.tutupModal);
                 });
             });
 
-            // Esc menutup panel yang sedang terbuka, supaya alurnya bisa diselesaikan dengan papan ketik.
+            // Esc menutup modal yang sedang terbuka, supaya alurnya bisa diselesaikan dengan papan ketik.
             document.addEventListener('keydown', function (e) {
                 if (e.key !== 'Escape') { return; }
-                document.querySelectorAll('.ct-latar-belakang:not(.hidden)').forEach(function (latar) {
-                    tutupPanel(latar.id.replace(/-backdrop$/, ''));
+                document.querySelectorAll('.ct-latar-belakang:not(.hidden)').forEach(function (m) {
+                    tutup(m.id);
                 });
             });
 
@@ -273,8 +282,8 @@
                 });
             });
 
-            var panelGalat = @json($panelGalat);
-            if (panelGalat) { bukaPanel(panelGalat); }
+            var modalGalat = @json($modalGalat);
+            if (modalGalat) { buka(modalGalat); }
         })();
     </script>
 @endsection
