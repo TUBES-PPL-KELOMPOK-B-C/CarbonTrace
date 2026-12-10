@@ -409,4 +409,54 @@ class PapanPeringkatKomunitasTest314 extends TestCase
             'total_peserta',
         ]);
     }
+
+    /**
+     * Catatan Lanjutan SCRUM-24 #2: Ketika pengguna memiliki bingkai lencana aktif
+     * (badge_user.frame_active = true), metadata bingkai tampil lengkap pada API dan Blade.
+     */
+    public function test_bingkai_avatar_aktif_tampil_di_api_dan_halaman_papan_peringkat(): void
+    {
+        Cache::flush();
+
+        $badgeId = DB::table('badges')->insertGetId([
+            'name' => 'Pejuang Hijau',
+            'description' => 'Lencana dengan bingkai aktif untuk uji papan peringkat.',
+            'icon' => 'daun',
+            'type' => 'poin',
+            'required_value' => 100,
+            'is_active' => true,
+            'frame_style' => 'cincin',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('badge_user')->insert([
+            'user_id' => $this->user->id,
+            'badge_id' => $badgeId,
+            'earned_at' => now(),
+            'frame_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        // Verifikasi lewat API JSON
+        $apiRes = $this->actingAs($this->user)->getJson('/api/papan-peringkat');
+        $apiRes->assertStatus(200);
+        $apiRes->assertJsonPath('saya.bingkai.id', $badgeId);
+        $apiRes->assertJsonPath('saya.bingkai.nama', 'Pejuang Hijau');
+        $apiRes->assertJsonPath('saya.bingkai.gaya', 'cincin');
+
+        $barisSaya = collect($apiRes->json('data'))->firstWhere('user_id', $this->user->id);
+        $this->assertNotNull($barisSaya);
+        $this->assertSame($badgeId, $barisSaya['bingkai']['id']);
+
+        // Verifikasi lewat Blade halaman /papan-peringkat dan /profil
+        $webRes = $this->actingAs($this->user)->get('/papan-peringkat');
+        $webRes->assertStatus(200);
+        $webRes->assertSee('data-bingkai="' . $badgeId . '"', false);
+
+        $profilRes = $this->actingAs($this->user)->get('/profil');
+        $profilRes->assertStatus(200);
+        $profilRes->assertSee('data-bingkai="' . $badgeId . '"', false);
+    }
 }
