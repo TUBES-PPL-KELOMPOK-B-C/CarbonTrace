@@ -104,8 +104,22 @@ class PenghitungKemajuanTantangan015
             return false;
         }
 
-        $hasil = $this->hitung($keikutsertaan);
         $tantangan = $keikutsertaan->tantangan;
+
+        // Hasil akhir periode bersifat final. Tanpa pemeriksaan ini, penjadwal malam berikutnya
+        // menilai ulang dari catatan terbaru: peserta yang sudah lulus dan dibayar bisa berbalik
+        // menjadi gagal, atau catatan susulan mengangkat yang gagal menjadi lulus. Yang lulus
+        // tetap dicoba dibayar, karena bayarHadiah aman diulang dan menutup pembayaran yang
+        // sempat gagal di malam penilaian.
+        if (in_array($keikutsertaan->status, ['selesai', 'gagal'], true)) {
+            if ($keikutsertaan->status === 'selesai' && $this->bayarHadiah($keikutsertaan->pengguna, $tantangan)) {
+                $this->pemeriksaLencana->periksa($keikutsertaan->pengguna);
+            }
+
+            return false;
+        }
+
+        $hasil = $this->hitung($keikutsertaan);
 
         // Status mengikuti tanggal tantangan, bukan dipilih manual: selama periodenya belum
         // lewat peserta masih "berjalan", dan penilaian lulus-gagal baru punya arti di akhir.

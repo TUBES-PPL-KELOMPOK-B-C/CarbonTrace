@@ -330,6 +330,46 @@ class KeikutsertaanTantanganTest015 extends TestCase
         $this->assertSame(0, PointLog015::query()->where('user_id', $this->pengguna->id)->count());
     }
 
+    public function test_hasil_yang_sudah_dinilai_tidak_dibalik_saat_penjadwal_jalan_lagi(): void
+    {
+        $tantangan = $this->tantangan(['start_date' => '2026-11-01', 'end_date' => '2026-11-14']);
+        $lain = User314::factory()->create(['is_active' => true]);
+
+        // Keduanya sudah dinilai oleh penjadwal malam sebelumnya. Tanpa catatan apa pun,
+        // perhitungan ulang akan menilai yang lulus menjadi gagal; catatan susulan sebaliknya
+        // bisa mengangkat yang gagal menjadi lulus. Hasil akhir periode tidak boleh berubah.
+        foreach ([[$this->pengguna, 'selesai', 40], [$lain, 'gagal', 4]] as [$orang, $status, $progress]) {
+            DB::table('challenge_user')->insert([
+                'challenge_id' => $tantangan->id,
+                'user_id' => $orang->id,
+                'status' => $status,
+                'progress' => $progress,
+                'joined_at' => Carbon::parse('2026-11-01 07:00', 'Asia/Jakarta'),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+        for ($i = 0; $i <= 13; $i++) {
+            $this->catat(Carbon::parse('2026-11-01')->addDays($i)->toDateString(), 0.1, $lain);
+        }
+
+        $this->artisan('tantangan:hitung-kemajuan')
+            ->expectsOutputToContain('berubah: 0')
+            ->assertSuccessful();
+
+        $lulus = $this->keikutsertaan($tantangan);
+        $this->assertSame('selesai', $lulus->status);
+        $this->assertEquals(40, (float) $lulus->progress);
+        $this->assertSame('gagal', $this->keikutsertaan($tantangan, $lain)->status);
+
+        // Yang lulus tapi hadiahnya belum tercatat tetap dibayar, tepat satu kali.
+        $this->assertSame(1, PointLog015::query()
+            ->where('user_id', $this->pengguna->id)
+            ->hadiahTantangan($tantangan->id)
+            ->count());
+        $this->assertSame(0, PointLog015::query()->where('user_id', $lain->id)->count());
+    }
+
     // --- Pengujian wajib: papan peringkat membaca angka ini ----------------------------------
 
     public function test_papan_peringkat_membaca_poin_ini_tanpa_perubahan_di_modul_akun(): void
