@@ -4,8 +4,10 @@ namespace App\Providers;
 
 use App\Models\Activitie221;
 use App\Models\ActivityTemplate221;
+use App\Models\Categorie154;
 use App\Models\QuizQuestion221;
 use App\Policies\ManajemenBankPertanyaanKuisPolicy221;
+use App\Policies\ManajemenKategoriEmisiPolicy154;
 use App\Policies\PencatatanAktivitasEmisiHarianPolicy221;
 use App\Policies\TemplateAktivitasRutinPolicy221;
 use Illuminate\Support\Facades\Gate;
@@ -46,5 +48,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(\App\Models\Badge015::class, \App\Policies\ManajemenLencanaPolicy015::class);
         Gate::policy(\App\Models\Challenge015::class, \App\Policies\ManajemenTantanganPolicy015::class);
         Gate::policy(\App\Models\ChallengeUser015::class, \App\Policies\KeikutsertaanTantanganPolicy015::class);
+
+        // Pemetaan Policy Modul Data Master Emisi (Renaya-154)
+        Gate::policy(Categorie154::class, ManajemenKategoriEmisiPolicy154::class);
     }
 }
