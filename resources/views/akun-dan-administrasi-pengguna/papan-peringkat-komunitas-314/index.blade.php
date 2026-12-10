@@ -319,6 +319,22 @@
         return new Intl.NumberFormat('id-ID').format(angka);
     }
 
+    function escapeHtml(teks) {
+        return String(teks ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function bungkusBingkai(avatarHtml, bingkai) {
+        if (!bingkai || !bingkai.id) return avatarHtml;
+        const gaya = escapeHtml(bingkai.gaya || 'cincin');
+        const logam = escapeHtml(bingkai.logam || 'perunggu');
+        const nama = escapeHtml(bingkai.nama || '');
+        return `<span class="ct-bingkai ct-bingkai--kecil ct-bingkai--${logam} ct-bingkai--${gaya}" data-bingkai="${Number(bingkai.id)}" title="Bingkai lencana ${nama}">${avatarHtml}</span>`;
+    }
+
     function renderPeringkat(json) {
         const tbody = document.getElementById('tubuh-tabel-peringkat');
         if (!tbody) {
@@ -336,9 +352,11 @@
             const tr = document.createElement('tr');
             if (adalahSaya) tr.classList.add('ct-baris-saya');
 
-            const avatarHtml = item.foto 
-                ? `<img src="${item.foto}" alt="${item.nama}" class="ct-mini-avatar">`
+            const namaAman = escapeHtml(item.nama);
+            const avatarDasar = item.foto
+                ? `<img src="${escapeHtml(item.foto)}" alt="${namaAman}" class="ct-mini-avatar">`
                 : `<span class="ct-mini-avatar">${(item.nama || 'U').charAt(0).toUpperCase()}</span>`;
+            const avatarHtml = bungkusBingkai(avatarDasar, item.bingkai);
 
             const kamuBadge = adalahSaya ? '<span class="ct-pelat-kamu">Kamu</span>' : '';
             const penurunanText = item.penurunan > 0 ? `${formatAngka(item.penurunan)}%` : '-';
@@ -350,7 +368,7 @@
                 <td data-label="Pengguna">
                     <div class="ct-kolom-pengguna">
                         ${avatarHtml}
-                        <span class="ct-nama-pengguna">${item.nama} ${kamuBadge}</span>
+                        <span class="ct-nama-pengguna">${namaAman} ${kamuBadge}</span>
                     </div>
                 </td>
                 <td data-label="Total Poin" class="angka" style="text-align: right; font-weight: 700; color: var(--ct-accent);">
