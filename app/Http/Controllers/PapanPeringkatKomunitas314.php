@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SimpanPapanPeringkatKomunitas314;
+use App\Models\Badge015;
 use App\Models\User314;
+use App\Services\BingkaiAvatar015;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +17,7 @@ class PapanPeringkatKomunitas314 extends Controller
     /**
      * Menampilkan halaman utama papan peringkat komunitas.
      */
-    public function index(SimpanPapanPeringkatKomunitas314 $request): View
+    public function index(SimpanPapanPeringkatKomunitas314 $request, BingkaiAvatar015 $bingkaiService): View
     {
         Gate::authorize('lihat-papan-peringkat');
 
@@ -33,11 +35,18 @@ class PapanPeringkatKomunitas314 extends Controller
         // Ambil 3 besar untuk podium
         $podium = array_slice($hasil, 0, 3);
 
-        // Paginasi manual untuk tabel (misal 10 per halaman mulai dari peringkat 4 atau semua)
+        // Paginasi manual untuk tabel (10 per halaman)
         $perHalaman = 10;
         $offset = ($halaman - 1) * $perHalaman;
         $dataTabel = array_slice($hasil, $offset, $perHalaman);
         $totalHalaman = max(1, (int) ceil($totalPeserta / $perHalaman));
+
+        // Muat bingkai avatar sekaligus dalam 1 query agar tidak terjadi N+1
+        $idPenggunaTampil = collect($podium)
+            ->merge($dataTabel)
+            ->pluck('user_id')
+            ->when($currentUser, fn ($c) => $c->push($currentUser->id));
+        $bingkaiPeta = $bingkaiService->untukBanyak($idPenggunaTampil);
 
         return view('akun-dan-administrasi-pengguna.papan-peringkat-komunitas-314.index', [
             'periode' => $periode,
@@ -49,13 +58,14 @@ class PapanPeringkatKomunitas314 extends Controller
             'saya' => $posisiSaya,
             'totalPeserta' => $totalPeserta,
             'semuaData' => $hasil,
+            'bingkaiPeta' => $bingkaiPeta,
         ]);
     }
 
     /**
      * Endpoint API JSON untuk papan peringkat (AJAX / pergantian tab).
      */
-    public function apiData(SimpanPapanPeringkatKomunitas314 $request): JsonResponse
+    public function apiData(SimpanPapanPeringkatKomunitas314 $request, BingkaiAvatar015 $bingkaiService): JsonResponse
     {
         Gate::authorize('lihat-papan-peringkat');
 
@@ -74,31 +84,59 @@ class PapanPeringkatKomunitas314 extends Controller
         $offset = ($halaman - 1) * $perHalaman;
         $dataSlice = array_slice($hasil, $offset, $perHalaman);
 
+        // Sertakan bingkai avatar untuk setiap peserta dalam 1 query
+        $idPengguna = collect($dataSlice)
+            ->pluck('user_id')
+            ->when($currentUser, fn ($c) => $c->push($currentUser->id));
+        $bingkaiPeta = $bingkaiService->untukBanyak($idPengguna);
+
+        $dataDenganBingkai = array_map(function (array $baris) use ($bingkaiPeta) {
+            $baris['bingkai'] = $this->formatBingkai($bingkaiPeta[$baris['user_id']] ?? null);
+
+            return $baris;
+        }, $dataSlice);
+
+        $posisiSaya['bingkai'] = $currentUser
+            ? $this->formatBingkai($bingkaiPeta[$currentUser->id] ?? null)
+            : null;
+
         return response()->json([
             'periode' => $periode,
             'urut' => $urut,
-            'data' => $dataSlice,
+            'data' => $dataDenganBingkai,
             'saya' => $posisiSaya,
             'total_peserta' => $totalPeserta,
         ]);
     }
 
     /**
-     * Mengambil data peringkat dengan agregasi database groupBy dan cache 5 menit.
+     * Mengambil data peringkat dengan agregasi subquery terpisah (bebas Cartesian Product) dan cache 5 menit.
+     * Catatan: format key cache papan_peringkat_{minggu|bulan|semua}_{poin|streak|penurunan} dijaga tetap
+     * karena dipakai oleh PointLog015::lupakanPapanPeringkat().
      */
     protected function ambilDataPeringkat(string $periode, string $urut): array
     {
         $cacheKey = "papan_peringkat_{$periode}_{$urut}";
 
         return Cache::remember($cacheKey, now()->addMinutes(5), function () use ($periode, $urut) {
-            // Tentukan rentang waktu untuk point_logs
             $startDate = match ($periode) {
                 'minggu' => now()->subDays(7)->toDateTimeString(),
                 'bulan' => now()->subDays(30)->toDateTimeString(),
                 default => null,
             };
 
-            // Query agregasi groupBy di sisi basis data
+            // Subquery agregasi point_logs per user_id agar tidak terkalikan oleh jumlah tantangan
+            $poinSub = DB::table('point_logs')
+                ->select('user_id', DB::raw('SUM(points) as total_points'))
+                ->when($startDate, fn ($q) => $q->where('created_at', '>=', $startDate))
+                ->groupBy('user_id');
+
+            // Subquery agregasi challenge_user per user_id, mengecualikan peserta berstatus 'mundur'
+            $tantanganSub = DB::table('challenge_user')
+                ->select('user_id', DB::raw('AVG(progress) as avg_progress'))
+                ->where('status', '!=', 'mundur')
+                ->groupBy('user_id');
+
             $query = DB::table('users')
                 ->where('users.is_active', true)
                 // Akun administrator bukan peserta, jadi tidak ikut diperingkat.
@@ -106,6 +144,8 @@ class PapanPeringkatKomunitas314 extends Controller
                     ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
                     ->whereIn('roles.name', ['administrator', 'admin'])
                     ->select('model_has_roles.model_id'))
+                ->leftJoinSub($poinSub, 'pl', fn ($join) => $join->on('pl.user_id', '=', 'users.id'))
+                ->leftJoinSub($tantanganSub, 'cu', fn ($join) => $join->on('cu.user_id', '=', 'users.id'))
                 ->select([
                     'users.id',
                     'users.name',
@@ -113,31 +153,11 @@ class PapanPeringkatKomunitas314 extends Controller
                     'users.points as user_points',
                     'users.streak_count',
                     'users.created_at',
+                    DB::raw($startDate
+                        ? 'COALESCE(pl.total_points, 0) as aggregate_points'
+                        : 'CASE WHEN COALESCE(pl.total_points, 0) > 0 THEN pl.total_points ELSE users.points END as aggregate_points'),
+                    DB::raw('ROUND(COALESCE(cu.avg_progress, 0), 1) as aggregate_penurunan'),
                 ]);
-
-            if ($startDate) {
-                $query->leftJoin('point_logs', function ($join) use ($startDate) {
-                    $join->on('point_logs.user_id', '=', 'users.id')
-                        ->where('point_logs.created_at', '>=', $startDate);
-                });
-                $query->addSelect(DB::raw('COALESCE(SUM(point_logs.points), 0) as aggregate_points'));
-            } else {
-                $query->leftJoin('point_logs', 'point_logs.user_id', '=', 'users.id');
-                $query->addSelect(DB::raw('CASE WHEN COALESCE(SUM(point_logs.points), 0) > 0 THEN SUM(point_logs.points) ELSE users.points END as aggregate_points'));
-            }
-
-            // Agregasi progress penurunan dari challenge_user jika ada
-            $query->leftJoin('challenge_user', 'challenge_user.user_id', '=', 'users.id');
-            $query->addSelect(DB::raw('ROUND(COALESCE(AVG(challenge_user.progress), 0), 1) as aggregate_penurunan'));
-
-            $query->groupBy(
-                'users.id',
-                'users.name',
-                'users.photo',
-                'users.points',
-                'users.streak_count',
-                'users.created_at'
-            );
 
             // Pengurutan sesuai kriteria dan aturan tie-breaker
             match ($urut) {
@@ -174,6 +194,23 @@ class PapanPeringkatKomunitas314 extends Controller
 
             return $list;
         });
+    }
+
+    /**
+     * Memformat metadata bingkai avatar untuk respons JSON API.
+     */
+    protected function formatBingkai(?Badge015 $lencana): ?array
+    {
+        if (! $lencana) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $lencana->id,
+            'nama' => $lencana->name,
+            'gaya' => $lencana->frame_style ?: 'cincin',
+            'logam' => $lencana->logamTahap(),
+        ];
     }
 
     /**
