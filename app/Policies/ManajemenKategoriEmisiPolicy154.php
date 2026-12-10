@@ -9,7 +9,11 @@ class ManajemenKategoriEmisiPolicy154
 {
     private function adalahAdministrator(User314 $user): bool
     {
-        return $user->adalahAdministrator();
+        if (method_exists($user, 'hasRole') && $user->hasRole('administrator')) {
+            return true;
+        }
+
+        return strtolower((string) ($user->role?->name ?? '')) === 'administrator';
     }
 
     public function viewAny(User314 $user): bool
