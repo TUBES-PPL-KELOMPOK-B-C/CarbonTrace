@@ -121,7 +121,7 @@
 
 <style>
     .lp-artikel__ringkasan {
-        color: #64748b;
+        color: var(--ct-text-muted, #A8BBB4);
         font-size: 0.9rem;
         line-height: 1.6;
         margin-top: 8px;
