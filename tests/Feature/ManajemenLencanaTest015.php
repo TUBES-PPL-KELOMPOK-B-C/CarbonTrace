@@ -1247,4 +1247,104 @@ class ManajemenLencanaTest015 extends TestCase
         $this->assertSame('obsidian', $lencana->fresh()->logamTahap());
         $this->assertSame('zamrud', $lencana->fresh()->logamTahap(1));
     }
+
+    // --- Perbaikan hasil tinjauan PM (PR #32) -------------------------------------------------
+
+    private function tahapTercatat(Badge015 $lencana, int $tahap = 1): void
+    {
+        DB::table('badge_milestones')->insert([
+            'user_id' => $this->pengguna->id, 'badge_id' => $lencana->id, 'tahap' => $tahap, 'points' => 5, 'reached_at' => now(),
+        ]);
+    }
+
+    public function test_lencana_yang_tahapnya_sudah_dicapai_tidak_dapat_dihapus_permanen(): void
+    {
+        $lencana = $this->lencana(['name' => 'Baru Tahap Satu']);
+        $this->tahapTercatat($lencana);
+
+        $this->actingAs($this->admin)->delete(route('lencana.destroy', $lencana))
+            ->assertSessionHas('galat', 'Sudah ada pengguna yang mencapai tahap lencana ini. Jadikan draf saja.');
+
+        $this->assertDatabaseHas('badges', ['id' => $lencana->id]);
+        $this->assertDatabaseCount('badge_milestones', 1);
+    }
+
+    public function test_tombol_hapus_menyebut_pengguna_yang_sudah_mencapai_tahap(): void
+    {
+        $lencana = $this->lencana(['name' => 'Baru Tahap Satu']);
+        $this->tahapTercatat($lencana);
+
+        $this->actingAs($this->admin)->get(route('lencana.index'))->assertOk()
+            ->assertSee('1 pengguna sudah mencapai tahapnya, jadikan draf saja');
+    }
+
+    public function test_perpanjang_musim_akan_datang_tidak_boleh_sebelum_tanggal_mulai(): void
+    {
+        $lencana = $this->lencanaMusim('2026-12-01', '2026-12-31', ['name' => 'Akan Datang']);
+
+        // 25 Nov sudah lewat hari ini (23 Nov) tetapi masih sebelum musimnya mulai (1 Des).
+        $this->actingAs($this->admin)
+            ->patch(route('lencana.perpanjang', $lencana), ['ends_at' => '2026-11-25'])
+            ->assertSessionHasErrors('ends_at');
+        $this->assertSame('2026-12-31', $lencana->fresh()->ends_at->toDateString());
+
+        $this->actingAs($this->admin)
+            ->patch(route('lencana.perpanjang', $lencana), ['ends_at' => '2026-12-01'])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('sukses', 'Musim lencana diperpanjang.');
+        $this->assertSame('2026-12-01', $lencana->fresh()->ends_at->toDateString());
+    }
+
+    public function test_perpanjang_lencana_permanen_ditolak_sebelum_validasi_tanggal(): void
+    {
+        $lencana = $this->lencana(['name' => 'Selamanya']);
+
+        $this->actingAs($this->admin)
+            ->patch(route('lencana.perpanjang', $lencana), [])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('galat', 'Lencana ini permanen, tidak punya musim.');
+    }
+
+    public function test_jenis_syarat_dikunci_setelah_ada_yang_mencapai_tahap(): void
+    {
+        $tahap = [['ambang' => '10', 'logam' => 'perunggu'], ['ambang' => '20', 'logam' => 'perak']];
+        $this->actingAs($this->admin)->post(route('lencana.store'), $this->isianTahap($tahap));
+        $lencana = Badge015::first();
+
+        // Sebelum ada kemajuan, jenis syarat masih boleh diganti.
+        $this->actingAs($this->admin)
+            ->put(route('lencana.update', $lencana), $this->isianTahap($tahap, ['type' => 'aktivitas']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame('aktivitas', $lencana->fresh()->type);
+
+        $this->tahapTercatat($lencana);
+
+        $this->actingAs($this->admin)
+            ->put(route('lencana.update', $lencana), $this->isianTahap($tahap, ['type' => 'poin']))
+            ->assertSessionHasErrors(['type']);
+        $this->assertSame('aktivitas', $lencana->fresh()->type);
+    }
+
+    public function test_menu_kelola_lencana_tetap_aktif_di_halaman_pengguna_lencana(): void
+    {
+        $lencana = $this->lencana();
+
+        $html = $this->actingAs($this->admin)->get(route('lencana.pengguna', $lencana))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/title="Kelola Lencana"\s+aria-current="page"/', $html);
+    }
+
+    public function test_pemeriksaan_ulang_tidak_menulis_ulang_tahap_yang_sudah_tercatat(): void
+    {
+        $tahap = [['ambang' => '1', 'logam' => 'perunggu'], ['ambang' => '2', 'logam' => 'perak'], ['ambang' => '9', 'logam' => 'emas']];
+        $this->actingAs($this->admin)->post(route('lencana.store'), $this->isianTahap($tahap, ['type' => 'aktivitas']));
+        $lencana = Badge015::first();
+        $pemeriksa = app(PemeriksaSyaratLencana015::class);
+
+        $this->assertSame(10, $pemeriksa->catatTahap($this->pengguna, ['aktivitas' => 2]));
+        $this->assertSame(0, $pemeriksa->catatTahap($this->pengguna, ['aktivitas' => 2]));
+
+        $this->assertDatabaseCount('badge_milestones', 2);
+        $this->assertSame(1, DB::table('point_logs')->where('reason', 'like', 'Tahap lencana #'.$lencana->id.' ke-1')->count());
+    }
 }

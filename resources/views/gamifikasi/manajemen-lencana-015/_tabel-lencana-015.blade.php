@@ -69,7 +69,7 @@
                         </x-tombol>
                     @endif
 
-                    {{-- Lencana yang sudah diraih tidak bisa dihapus permanen. Tombolnya tetap
+                    {{-- Lencana yang sudah diraih atau tahapnya sudah dicapai tidak bisa dihapus permanen. Tombolnya tetap
                          ada supaya admin melihat alasannya, bukan hilang tanpa penjelasan. --}}
                     <form method="POST" action="{{ route('lencana.destroy', $lencana) }}"
                           data-konfirmasi="Hapus lencana {{ $lencana->name }} secara permanen?">
@@ -78,7 +78,9 @@
                         <x-tombol varian="bahaya" tipe="submit"
                                   title="{{ $ringkas['meraih'] > 0
                                       ? 'Sudah diraih '.$ringkas['meraih'].' pengguna, jadikan draf saja'
-                                      : 'Hapus lencana ini' }}">
+                                      : ($ringkas['menuju'] > 0
+                                          ? $ringkas['menuju'].' pengguna sudah mencapai tahapnya, jadikan draf saja'
+                                          : 'Hapus lencana ini') }}">
                             Hapus
                         </x-tombol>
                     </form>

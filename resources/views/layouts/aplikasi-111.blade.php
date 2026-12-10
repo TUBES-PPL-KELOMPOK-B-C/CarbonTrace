@@ -68,7 +68,7 @@
             ['Kategori Emisi', 'categories.index', 'kategori', 'categories.*'],
             ['Faktor Emisi', 'emission-factors.index', 'faktor', 'emission-factors.*'],
             ['Konversi Satuan', 'conversion-units.index', 'konversi', 'conversion-units.*|portion-units.*|appliances.*'],
-            ['Kelola Lencana', 'lencana.index', 'lencana', 'lencana.index'],
+            ['Kelola Lencana', 'lencana.index', 'lencana', 'lencana.index|lencana.pengguna'],
             // PBI-14 (modul Gamifikasi, Man-015)
             ['Kelola Tantangan', 'tantangan.index', 'tantangan', 'tantangan.*'],
         ]
