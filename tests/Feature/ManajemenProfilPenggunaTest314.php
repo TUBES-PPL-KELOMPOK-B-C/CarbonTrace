@@ -18,6 +18,7 @@ class ManajemenProfilPenggunaTest314 extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->withoutVite();
         Role::firstOrCreate(['name' => 'pengguna', 'guard_name' => 'web']);
         Role::firstOrCreate(['name' => 'administrator', 'guard_name' => 'web']);
     }

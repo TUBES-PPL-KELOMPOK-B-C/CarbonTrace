@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             RoleSeeder314::class,
+            ArticleCategorySeeder365::class,
             ManajemenProfilPenggunaSeeder314::class,
             PengaturanKonsumsiRumahTanggaSeeder314::class,
             PapanPeringkatKomunitasSeeder314::class,
