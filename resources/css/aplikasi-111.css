@@ -8,26 +8,100 @@
   --ap-sisi: 240px;
   --ap-atas: 72px;
   --ap-bawah: 64px;
-  /* kaca: kilau putih di sudut kiri atas di atas warna gelap yang tembus pandang */
+  /* Palet Midnight Emerald (#071D16, #0E3B2E, #174D38, #2E7D5B, #5EBE97, #D6F7E8) */
+  --ap-me-deep: #071D16;
+  --ap-me-base: #0E3B2E;
+  --ap-me-mid: #174D38;
+  --ap-me-accent: #2E7D5B;
+  --ap-me-bright: #5EBE97;
+  --ap-me-mint: #D6F7E8;
+  /* kaca: kilau mint halus di sudut kiri atas di atas dasar #0E3B2E tembus pandang */
   --ap-kaca:
-    linear-gradient(135deg, rgb(255 255 255 / .10), rgb(255 255 255 / .02) 38%, rgb(255 255 255 / 0) 60%),
-    linear-gradient(180deg, rgb(12 30 24 / .42), rgb(6 16 13 / .58));
-  --ap-kaca-pekat: linear-gradient(180deg, rgb(24 42 36 / .92), rgb(12 24 20 / .94));
-  --ap-garis: rgb(255 255 255 / .12);
-  --ap-bayang: inset 0 1px 0 rgb(255 255 255 / .14), inset 0 -1px 0 rgb(0 0 0 / .25), 0 24px 48px -26px rgb(0 0 0 / .9);
-  --ap-kabur: blur(22px) saturate(150%);
+    linear-gradient(135deg, rgb(214 247 232 / .10), rgb(94 190 151 / .03) 40%, rgb(255 255 255 / 0) 64%),
+    linear-gradient(180deg, rgb(14 59 46 / .74), rgb(7 29 22 / .82));
+  --ap-kaca-pekat: linear-gradient(180deg, rgb(14 59 46 / .96), rgb(7 29 22 / .98));
+  --ap-garis: rgb(94 190 151 / .22);
+  --ap-bayang: inset 0 1px 0 rgb(214 247 232 / .14), inset 0 -1px 0 rgb(0 0 0 / .26), 0 14px 28px -18px rgb(0 0 0 / .85);
+  --ap-kabur: none;
   min-height: 100vh;
 }
 
-/* Latar ilustrasi (layouts/_latar-111) memenuhi layar di belakang semua isi; lapisan gelap
-   di atasnya menjaga teks tetap terbaca. */
-.ap-latar { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--ct-bg); }
-.ap-latar__gambar { display: block; width: 100%; height: 100%; }
+/* Latar gelombang air hijau zamrud (layouts/_latar-111): 3 lapis arus seamless looping
+   berbasis 100% GPU compositor transform-only (tanpa SVG filter, tanpa backdrop-filter)
+   sehingga gerakan air mengalir aktif tanpa putus/patah sekaligus tetap mulus 120Hz/144Hz. */
+.ap-latar {
+  position: fixed; inset: 0; z-index: -1; overflow: hidden;
+  contain: strict;
+  transform: translateZ(0);
+  pointer-events: none; background: var(--ap-me-deep);
+}
+.ap-latar__arus {
+  position: absolute;
+  top: -10%; left: 0;
+  width: 300%; height: 120%;
+  display: flex;
+  backface-visibility: hidden;
+  will-change: transform;
+}
+.ap-latar__ubin {
+  flex: 0 0 33.333333%;
+  height: 100%;
+  background-image: var(--ap-air-img);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  transform: scaleX(1.004);
+}
+.ap-latar__ubin--cermin { transform: scaleX(-1.004); }
+.ap-latar__ubin--balik { transform: scale(1.004, -1.004); }
+.ap-latar__ubin--cermin-balik { transform: scale(-1.004, -1.004); }
+
+.ap-latar__arus--utama {
+  opacity: .72;
+  animation: ap-air-arus-utama 10s linear infinite;
+}
+.ap-latar__arus--balas {
+  opacity: .44;
+  animation: ap-air-arus-balas 13s linear infinite;
+}
+.ap-latar__riak {
+  position: absolute; inset: -16%;
+  opacity: .30;
+  background-image: var(--ap-air-img);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  backface-visibility: hidden;
+  will-change: transform;
+  animation: ap-air-riak 7.5s linear infinite;
+}
 .ap-latar::after {
   content: ''; position: absolute; inset: 0;
   background:
-    linear-gradient(90deg, rgb(4 12 9 / .42), rgb(4 12 9 / .08) 45%, rgb(4 12 9 / .18)),
-    linear-gradient(180deg, rgb(4 12 9 / 0), rgb(4 12 9 / .45));
+    radial-gradient(120% 85% at 50% 25%, rgb(14 59 46 / .20), rgb(7 29 22 / .64) 82%),
+    linear-gradient(180deg, rgb(7 29 22 / .30), rgb(7 29 22 / .60));
+}
+/* 0% (panel 1) dan 100% (panel 3) identik pixel-per-pixel -> infinite loop tanpa jeda/patah */
+@keyframes ap-air-arus-utama {
+  0%   { transform: translate3d(0%, 0%, 0); }
+  25%  { transform: translate3d(-16.6667%, -4.5%, 0); }
+  50%  { transform: translate3d(-33.3333%, 0%, 0); }
+  75%  { transform: translate3d(-50%, 4.5%, 0); }
+  100% { transform: translate3d(-66.6667%, 0%, 0); }
+}
+@keyframes ap-air-arus-balas {
+  0%   { transform: translate3d(-66.6667%, 0%, 0); }
+  25%  { transform: translate3d(-50%, 5%, 0); }
+  50%  { transform: translate3d(-33.3333%, 0%, 0); }
+  75%  { transform: translate3d(-16.6667%, -5%, 0); }
+  100% { transform: translate3d(0%, 0%, 0); }
+}
+@keyframes ap-air-riak {
+  0%   { transform: translate3d(-4%, -3%, 0) scale(1.16) rotate(-1.6deg); }
+  25%  { transform: translate3d(4%, -4%, 0) scale(1.22) rotate(1.4deg); }
+  50%  { transform: translate3d(4.5%, 3.5%, 0) scale(1.15) rotate(2deg); }
+  75%  { transform: translate3d(-3.5%, 4%, 0) scale(1.23) rotate(-1.8deg); }
+  100% { transform: translate3d(-4%, -3%, 0) scale(1.16) rotate(-1.6deg); }
 }
 :where(.ap a) { color: inherit; text-decoration: none; }
 :where(.ap svg) { display: block; }
@@ -58,13 +132,13 @@
   width: calc(var(--ap-sisi) - 20px);
   padding: var(--ct-s5) var(--ct-s3);
   border-radius: 24px;
-  border: 1px solid color-mix(in srgb, #fff 8%, transparent);
+  border: 1px solid rgb(94 190 151 / .22);
   background:
-    linear-gradient(180deg, color-mix(in srgb, #fff 5%, transparent), transparent 30%),
-    radial-gradient(120% 35% at 0% 0%, color-mix(in srgb, var(--ct-primary) 12%, transparent), transparent 70%),
-    color-mix(in srgb, var(--ct-bg-alt) 82%, transparent);
-  -webkit-backdrop-filter: blur(22px) saturate(140%); backdrop-filter: blur(22px) saturate(140%);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent), 0 24px 48px -24px rgb(0 0 0 / .85);
+    linear-gradient(180deg, rgb(214 247 232 / .09), transparent 28%),
+    radial-gradient(120% 35% at 0% 0%, rgb(94 190 151 / .18), transparent 72%),
+    linear-gradient(180deg, rgb(14 59 46 / .93), rgb(7 29 22 / .96));
+  transform: translateZ(0);
+  box-shadow: inset 0 1px 0 rgb(214 247 232 / .14), 0 16px 32px -20px rgb(0 0 0 / .85);
   overflow-y: auto; overscroll-behavior: contain;
   scrollbar-width: none;
 }
@@ -96,27 +170,26 @@ html:has(body.ap) { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, #
   border: 0; border-radius: var(--ct-r-ctrl);
   background: none;
   font: inherit; font-size: 14px; font-weight: 600; text-align: left;
-  color: var(--ct-text-muted);
+  color: rgb(214 247 232 / .72);
   cursor: pointer;
   transition: background-color .15s ease, color .15s ease;
 }
-.ap-menu__tautan:hover { background: color-mix(in srgb, #fff 4.5%, transparent); color: var(--ct-text); }
-/* halaman aktif: dua penanda, garis warna utama di kiri dan teks lebih terang */
-/* halaman aktif: pil hijau mengilap dengan teks gelap, ditambah titik di sisi kiri */
+.ap-menu__tautan:hover { background: rgb(23 77 56 / .72); color: var(--ap-me-mint); }
+/* halaman aktif: pil hijau Midnight Emerald mengilap dengan teks gelap, ditambah titik di sisi kiri */
 .ap-menu__tautan[aria-current="page"] {
   background:
-    linear-gradient(180deg, rgb(255 255 255 / .28), rgb(255 255 255 / 0) 55%),
-    linear-gradient(135deg, #4AE3A8, var(--ct-primary) 60%, #0E9F6E);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 8px 20px -10px color-mix(in srgb, var(--ct-primary) 90%, transparent);
-  color: #04281B;
+    linear-gradient(180deg, rgb(214 247 232 / .34), rgb(255 255 255 / 0) 55%),
+    linear-gradient(135deg, #5EBE97, #2E7D5B 70%, #174D38);
+  box-shadow: inset 0 1px 0 rgb(214 247 232 / .45), 0 8px 20px -10px rgb(94 190 151 / .85);
+  color: #071D16;
 }
 .ap-menu__tautan[aria-current="page"]::before {
   content: ''; position: absolute; left: 6px; top: 50%;
   width: 4px; height: 4px; margin-top: -2px; border-radius: 50%;
-  background: #04281B; opacity: .55;
+  background: #071D16; opacity: .65;
 }
-.ap-menu__tautan[aria-current="page"] .ap-ikon { color: #04281B; }
-.ap-menu__tautan[aria-current="page"]:hover { color: #04281B; }
+.ap-menu__tautan[aria-current="page"] .ap-ikon { color: #071D16; }
+.ap-menu__tautan[aria-current="page"]:hover { color: #071D16; }
 /* menu yang halamannya belum dibuat pemiliknya */
 .ap-menu__tautan--nanti { opacity: .45; cursor: not-allowed; }
 .ap-menu__tautan--nanti:hover { background: none; color: var(--ct-text-muted); }
@@ -132,7 +205,7 @@ html:has(body.ap) { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, #
   display: flex; flex-direction: column; gap: 2px;
   margin: 2px 0 var(--ct-s1) var(--ct-s5);
   padding: 0 0 0 var(--ct-s2);
-  border-left: 1px solid var(--ct-border);
+  border-left: 1px solid rgb(94 190 151 / .24);
   list-style: none;
 }
 .ap-submenu .ap-menu__tautan { height: 38px; font-size: 13px; }
@@ -140,26 +213,31 @@ html:has(body.ap) { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, #
 .ap-menu__kelompok-judul {
   margin: var(--ct-s5) 0 var(--ct-s2); padding: 0 var(--ct-s3);
   font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
-  color: var(--ct-text-muted);
+  color: rgb(214 247 232 / .55);
 }
 
-.ap-keluar { margin-top: auto; padding-top: var(--ct-s3); border-top: 1px solid color-mix(in srgb, #fff 6%, transparent); }
+.ap-keluar { margin-top: auto; padding-top: var(--ct-s3); border-top: 1px solid rgb(94 190 151 / .18); }
 
 /* ---------- bilah atas dan isi ---------- */
 .ap-utama { display: flex; flex-direction: column; min-height: 100vh; margin-left: var(--ap-sisi); }
 
 .ap-atas {
-  position: sticky; top: 0; z-index: 10;
+  position: sticky; top: 12px; z-index: 10;
   display: flex; align-items: center; justify-content: space-between; gap: var(--ct-s4);
   height: var(--ap-atas);
+  margin: 12px 12px 0 4px;
   padding: 0 var(--ct-s6);
-  /* Kaca dengan warna dasar cukup pekat, supaya halaman berlatar terang (mis. Data Master Emisi)
-     tidak terbaca di balik bilah atas saat digulir */
-  background: color-mix(in srgb, var(--ct-bg) 62%, transparent);
-  -webkit-backdrop-filter: var(--ap-kabur); backdrop-filter: var(--ap-kabur);
-  border-bottom: 1px solid rgb(255 255 255 / .07);
+  border-radius: 24px;
+  border: 1px solid rgb(94 190 151 / .22);
+  /* Panel kaca melayang bersudut bulat senada sidebar kiri dengan warna dasar #0E3B2E
+     (tanpa backdrop-filter supaya tidak re-blur latar bergerak 120 kali/detik saat scroll) */
+  background:
+    linear-gradient(180deg, rgb(214 247 232 / .09), transparent 42%),
+    linear-gradient(135deg, rgb(14 59 46 / .93), rgb(7 29 22 / .96));
+  transform: translateZ(0);
+  box-shadow: inset 0 1px 0 rgb(214 247 232 / .14), 0 14px 28px -18px rgb(0 0 0 / .85);
 }
-.ap-atas__judul { margin: 0; font-size: 22px; font-weight: 800; }
+.ap-atas__judul { margin: 0; font-size: 22px; font-weight: 800; color: var(--ap-me-mint); }
 .ap-atas__aksi { display: flex; align-items: center; gap: var(--ct-s3); }
 
 .ap-lonceng, .ap-keluar-atas button {
@@ -245,6 +323,7 @@ a.ap-pengguna:focus-visible { outline: 2px solid var(--ct-primary); outline-offs
 @media (max-width: 768px) {
   .ap { --ap-sisi: 72px; }
   .ap-sisi { inset: 8px auto 8px 8px; width: calc(var(--ap-sisi) - 12px); align-items: center; padding: var(--ct-s4) 6px; border-radius: 20px; }
+  .ap-atas { top: 8px; margin: 8px 8px 0 4px; border-radius: 20px; }
   .ap-menu__tautan[aria-current="page"]::before { display: none; }
   .ap-merek { justify-content: center; padding: 0; }
   .ap-merek__teks, .ap-menu__label {
@@ -263,7 +342,7 @@ a.ap-pengguna:focus-visible { outline: 2px solid var(--ct-primary); outline-offs
 @media (max-width: 560px) {
   .ap-sisi { display: none; }
   .ap-utama { margin-left: 0; padding-bottom: calc(var(--ap-bawah) + env(safe-area-inset-bottom)); }
-  .ap-atas { height: 64px; padding: 0 var(--ct-s4); }
+  .ap-atas { top: 8px; height: 64px; margin: 8px 8px 0 8px; padding: 0 var(--ct-s4); border-radius: 18px; }
   .ap-atas__judul { font-size: 20px; }
   .ap-pengguna__nama { display: none; }
   .ap-keluar-atas { display: block; }
@@ -410,6 +489,7 @@ a.ap-pengguna:focus-visible { outline: 2px solid var(--ct-primary); outline-offs
 .ap--intro-mendarat .ap-merek__lambang { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
+  .ap-latar__arus, .ap-latar__riak { animation: none; }
   .ap-intro { display: none; }
   .ap--intro .ap-merek__lambang { animation: none; opacity: 1; }
   .ap-merek:hover .ap-merek__lambang { transform: none; }
@@ -423,9 +503,10 @@ a.ap-pengguna:focus-visible { outline: 2px solid var(--ct-primary); outline-offs
 .ap .ct-kartu, .ap .ct-tabel-wadah {
   border-radius: 20px;
   border: 1px solid var(--ap-garis);
+  contain: layout style;
   background:
-    linear-gradient(135deg, rgb(255 255 255 / .09), rgb(255 255 255 / .02) 38%, rgb(255 255 255 / 0) 60%),
-    linear-gradient(180deg, rgb(14 32 26 / .72), rgb(8 18 15 / .8));
+    linear-gradient(135deg, rgb(214 247 232 / .09), rgb(94 190 151 / .03) 40%, rgb(255 255 255 / 0) 64%),
+    linear-gradient(180deg, rgb(14 59 46 / .82), rgb(7 29 22 / .89));
   box-shadow: var(--ap-bayang);
 }
 .ap .ct-tabel th { background: rgb(255 255 255 / .035); }
@@ -467,17 +548,19 @@ a.ap-pengguna:focus-visible { outline: 2px solid var(--ct-primary); outline-offs
 .ap .ct-latar-belakang { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 
 /* lonceng dan tombol bulat di bilah atas */
-.ap-lonceng, .ap-keluar-atas button { background: rgb(255 255 255 / .06); border-color: rgb(255 255 255 / .12); }
+.ap-lonceng, .ap-keluar-atas button { background: rgb(23 77 56 / .65); border-color: rgb(94 190 151 / .28); color: var(--ap-me-mint); }
+.ap-lonceng:hover, .ap-keluar-atas button:hover { background: rgb(46 125 91 / .65); color: #fff; }
+.ap a.ap-pengguna:hover, .ap a.ap-pengguna[aria-current="page"] { background: rgb(23 77 56 / .72); }
 
 /* KF-25 Kuis Awal: pilihan jawaban ikut kaca */
-.ap .ka-opsi { background: rgb(255 255 255 / .04); border-color: rgb(255 255 255 / .1); }
-.ap .ka-opsi:has(input:checked) { background: color-mix(in srgb, var(--ct-primary) 14%, transparent); border-color: var(--ct-primary); }
+.ap .ka-opsi { background: rgb(14 59 46 / .45); border-color: rgb(94 190 151 / .20); }
+.ap .ka-opsi:has(input:checked) { background: rgb(46 125 91 / .28); border-color: var(--ap-me-bright); }
 
 /* Menu bawah layar sempit ikut kaca */
 @media (max-width: 560px) {
   .ap-bawah {
-    background: color-mix(in srgb, var(--ct-bg-alt) 70%, transparent);
+    background: rgb(14 59 46 / .88);
     -webkit-backdrop-filter: var(--ap-kabur); backdrop-filter: var(--ap-kabur);
-    border-top-color: rgb(255 255 255 / .08);
+    border-top-color: rgb(94 190 151 / .22);
   }
 }

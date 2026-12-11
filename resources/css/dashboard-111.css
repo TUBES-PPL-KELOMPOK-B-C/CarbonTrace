@@ -40,13 +40,14 @@
 .ds-umum__isi { margin: var(--ct-s1) 0 0; font-size: 14px; color: var(--ct-text-muted); }
 
 /* ---------- permukaan kaca bersama ---------- */
+/* Tanpa backdrop-filter berat per kartu saat digulir agar scroll tetap mulus 60fps
+   di atas latar animasi air; efek kaca berasal dari gradasi tembus pandang & kilau tepi. */
 .ds-stat, .ds-kartu {
   min-width: 0;
   border-radius: var(--ds-r);
   border: 1px solid var(--ds-garis);
   background: var(--ds-kaca);
   box-shadow: var(--ds-bayang);
-  -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
 }
 
 /* baris 1: empat kartu statistik */
