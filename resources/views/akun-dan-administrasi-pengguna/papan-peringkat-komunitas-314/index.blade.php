@@ -76,13 +76,15 @@
                     @php $p2 = $podium[1]; @endphp
                     <div class="ct-podium-item ct-podium-item--2">
                         <div class="ct-podium-lencana">2</div>
-                        <div class="ct-podium-foto-wadah">
-                            @if ($p2['foto'])
-                                <img src="{{ $p2['foto'] }}" alt="{{ $p2['nama'] }}" class="ct-podium-foto">
-                            @else
-                                <div class="ct-podium-foto">{{ \Illuminate\Support\Str::upper(substr($p2['nama'], 0, 1)) }}</div>
-                            @endif
-                        </div>
+                        <x-bingkai-avatar :bingkai="$bingkaiPeta[$p2['user_id']] ?? null" ukuran="sedang">
+                            <div class="ct-podium-foto-wadah">
+                                @if ($p2['foto'])
+                                    <img src="{{ $p2['foto'] }}" alt="{{ $p2['nama'] }}" class="ct-podium-foto">
+                                @else
+                                    <div class="ct-podium-foto">{{ \Illuminate\Support\Str::upper(substr($p2['nama'], 0, 1)) }}</div>
+                                @endif
+                            </div>
+                        </x-bingkai-avatar>
                         <h4 class="ct-podium-nama" title="{{ $p2['nama'] }}">{{ $p2['nama'] }}</h4>
                         <div class="ct-podium-skor">
                             <span class="ct-podium-angka">{{ number_format($p2['poin'], 0, ',', '.') }}</span>
@@ -100,13 +102,15 @@
                     @php $p1 = $podium[0]; @endphp
                     <div class="ct-podium-item ct-podium-item--1">
                         <div class="ct-podium-lencana">👑 1</div>
-                        <div class="ct-podium-foto-wadah">
-                            @if ($p1['foto'])
-                                <img src="{{ $p1['foto'] }}" alt="{{ $p1['nama'] }}" class="ct-podium-foto">
-                            @else
-                                <div class="ct-podium-foto">{{ \Illuminate\Support\Str::upper(substr($p1['nama'], 0, 1)) }}</div>
-                            @endif
-                        </div>
+                        <x-bingkai-avatar :bingkai="$bingkaiPeta[$p1['user_id']] ?? null" ukuran="besar">
+                            <div class="ct-podium-foto-wadah">
+                                @if ($p1['foto'])
+                                    <img src="{{ $p1['foto'] }}" alt="{{ $p1['nama'] }}" class="ct-podium-foto">
+                                @else
+                                    <div class="ct-podium-foto">{{ \Illuminate\Support\Str::upper(substr($p1['nama'], 0, 1)) }}</div>
+                                @endif
+                            </div>
+                        </x-bingkai-avatar>
                         <h4 class="ct-podium-nama" title="{{ $p1['nama'] }}">{{ $p1['nama'] }}</h4>
                         <div class="ct-podium-skor">
                             <span class="ct-podium-angka" style="color: #F59E0B;">{{ number_format($p1['poin'], 0, ',', '.') }}</span>
@@ -124,13 +128,15 @@
                     @php $p3 = $podium[2]; @endphp
                     <div class="ct-podium-item ct-podium-item--3">
                         <div class="ct-podium-lencana">3</div>
-                        <div class="ct-podium-foto-wadah">
-                            @if ($p3['foto'])
-                                <img src="{{ $p3['foto'] }}" alt="{{ $p3['nama'] }}" class="ct-podium-foto">
-                            @else
-                                <div class="ct-podium-foto">{{ \Illuminate\Support\Str::upper(substr($p3['nama'], 0, 1)) }}</div>
-                            @endif
-                        </div>
+                        <x-bingkai-avatar :bingkai="$bingkaiPeta[$p3['user_id']] ?? null" ukuran="sedang">
+                            <div class="ct-podium-foto-wadah">
+                                @if ($p3['foto'])
+                                    <img src="{{ $p3['foto'] }}" alt="{{ $p3['nama'] }}" class="ct-podium-foto">
+                                @else
+                                    <div class="ct-podium-foto">{{ \Illuminate\Support\Str::upper(substr($p3['nama'], 0, 1)) }}</div>
+                                @endif
+                            </div>
+                        </x-bingkai-avatar>
                         <h4 class="ct-podium-nama" title="{{ $p3['nama'] }}">{{ $p3['nama'] }}</h4>
                         <div class="ct-podium-skor">
                             <span class="ct-podium-angka">{{ number_format($p3['poin'], 0, ',', '.') }}</span>
@@ -171,11 +177,13 @@
                                 </td>
                                 <td data-label="Pengguna">
                                     <div class="ct-kolom-pengguna">
-                                        @if ($baris['foto'])
-                                            <img src="{{ $baris['foto'] }}" alt="{{ $baris['nama'] }}" class="ct-mini-avatar">
-                                        @else
-                                            <span class="ct-mini-avatar">{{ \Illuminate\Support\Str::upper(substr($baris['nama'], 0, 1)) }}</span>
-                                        @endif
+                                        <x-bingkai-avatar :bingkai="$bingkaiPeta[$baris['user_id']] ?? null" ukuran="kecil">
+                                            @if ($baris['foto'])
+                                                <img src="{{ $baris['foto'] }}" alt="{{ $baris['nama'] }}" class="ct-mini-avatar">
+                                            @else
+                                                <span class="ct-mini-avatar">{{ \Illuminate\Support\Str::upper(substr($baris['nama'], 0, 1)) }}</span>
+                                            @endif
+                                        </x-bingkai-avatar>
                                         <span class="ct-nama-pengguna">
                                             {{ $baris['nama'] }}
                                             @if ($adalahSaya)
@@ -311,6 +319,22 @@
         return new Intl.NumberFormat('id-ID').format(angka);
     }
 
+    function escapeHtml(teks) {
+        return String(teks ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function bungkusBingkai(avatarHtml, bingkai) {
+        if (!bingkai || !bingkai.id) return avatarHtml;
+        const gaya = escapeHtml(bingkai.gaya || 'cincin');
+        const logam = escapeHtml(bingkai.logam || 'perunggu');
+        const nama = escapeHtml(bingkai.nama || '');
+        return `<span class="ct-bingkai ct-bingkai--kecil ct-bingkai--${logam} ct-bingkai--${gaya}" data-bingkai="${Number(bingkai.id)}" title="Bingkai lencana ${nama}">${avatarHtml}</span>`;
+    }
+
     function renderPeringkat(json) {
         const tbody = document.getElementById('tubuh-tabel-peringkat');
         if (!tbody) {
@@ -328,9 +352,11 @@
             const tr = document.createElement('tr');
             if (adalahSaya) tr.classList.add('ct-baris-saya');
 
-            const avatarHtml = item.foto 
-                ? `<img src="${item.foto}" alt="${item.nama}" class="ct-mini-avatar">`
+            const namaAman = escapeHtml(item.nama);
+            const avatarDasar = item.foto
+                ? `<img src="${escapeHtml(item.foto)}" alt="${namaAman}" class="ct-mini-avatar">`
                 : `<span class="ct-mini-avatar">${(item.nama || 'U').charAt(0).toUpperCase()}</span>`;
+            const avatarHtml = bungkusBingkai(avatarDasar, item.bingkai);
 
             const kamuBadge = adalahSaya ? '<span class="ct-pelat-kamu">Kamu</span>' : '';
             const penurunanText = item.penurunan > 0 ? `${formatAngka(item.penurunan)}%` : '-';
@@ -342,7 +368,7 @@
                 <td data-label="Pengguna">
                     <div class="ct-kolom-pengguna">
                         ${avatarHtml}
-                        <span class="ct-nama-pengguna">${item.nama} ${kamuBadge}</span>
+                        <span class="ct-nama-pengguna">${namaAman} ${kamuBadge}</span>
                     </div>
                 </td>
                 <td data-label="Total Poin" class="angka" style="text-align: right; font-weight: 700; color: var(--ct-accent);">
