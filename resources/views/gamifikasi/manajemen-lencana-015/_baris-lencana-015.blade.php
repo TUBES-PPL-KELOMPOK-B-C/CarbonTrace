@@ -34,7 +34,8 @@
 
     <div class="ct-lencana-baris__isi">
         <div class="ct-lencana-baris__kepala">
-            <h3 class="ct-lencana__nama">{{ $lencana->name }}</h3>
+            {{-- Nama mengikuti tahap tertinggi yang dicapai: "Pencatat Rajin II". --}}
+            <h3 class="ct-lencana__nama">{{ $baris['tahap'] > 0 ? $lencana->namaTahap($baris['tahap']) : $lencana->name }}</h3>
             {{-- Status disebut dalam teks, bukan hanya lewat warna abu-abu. --}}
             <p class="ct-lencana__status">
                 @if ($jumlahTahap <= 1)
@@ -42,7 +43,7 @@
                 @elseif ($baris['tahap'] === 0)
                     Terkunci, belum ada tahap
                 @else
-                    {{ $logamSekarang }}, tahap {{ $baris['tahap'] }} dari {{ $jumlahTahap }}
+                    {{ $logamSekarang }}, {{ $baris['tahap'] }} dari {{ $jumlahTahap }} tahap
                 @endif
             </p>
         </div>
@@ -67,7 +68,7 @@
                         'ct-jalur__titik--baru' => $titikBaru,
                     ])
                       style="left: {{ $posisiTitik($i) }}%"
-                      title="{{ $akhir ? 'Lencana penuh' : 'Tahap '.($i + 1) }} ({{ \App\Models\Badge015::LOGAM[$lencana->logamTahap($i + 1)] }}): {{ $lencana->angkaDenganSatuan($batas) }}"
+                      title="{{ $lencana->namaTahap($i + 1) }}{{ $akhir ? ', lencana penuh' : '' }} ({{ \App\Models\Badge015::LOGAM[$lencana->logamTahap($i + 1)] }}): {{ $lencana->angkaDenganSatuan($batas) }}"
                       aria-hidden="true">
                     @if ($titikBaru && $baru['poin'] > 0)
                         <span class="ct-jalur__chip">+{{ $baru['poin'] }} poin</span>

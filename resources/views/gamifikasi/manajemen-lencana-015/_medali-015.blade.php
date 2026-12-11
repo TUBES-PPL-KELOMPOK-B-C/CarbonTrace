@@ -15,6 +15,15 @@
     $tahap = $tahap ?? null;
     $tanpaIkon = $tanpaIkon ?? false;
     $berkilau = ! $terkunci && $tahap === null && ($lencana?->memberiBingkai() ?? false);
+    // Angin acak per medali: lama ayunan, titik mulai, besar sudut, dan arah awalnya diundi tiap
+    // kali medali digambar, jadi medali yang bersebelahan tidak pernah bergoyang serempak.
+    $angin = sprintf(
+        '--g015-angin-durasi: %.2fs; --g015-angin-tunda: -%.2fs; --g015-angin-sudut: %.2fdeg; --g015-angin-arah: %d',
+        mt_rand(280, 520) / 100,
+        mt_rand(0, 500) / 100,
+        mt_rand(150, 350) / 100,
+        mt_rand(0, 1) ? 1 : -1,
+    );
 @endphp
 
 <span @class([
@@ -26,22 +35,26 @@
         $kelas,
     ])
     aria-hidden="true">
-    <span class="ct-medali__kain"></span>
-    {{-- Jahitan tepi: satu jalur per bentuk ujung; CSS hanya menampilkan jalur bentuk yang
-         sedang dipakai, sehingga pratinjau formulir cukup mengganti kelas bentuknya. --}}
-    <svg class="ct-medali__jahit" viewBox="0 0 64 104" preserveAspectRatio="none" focusable="false">
-        <path data-ujung="runcing" d="M5.5 9H58.5V78L32 97L5.5 78Z"/>
-        <path data-ujung="datar" d="M5.5 9H58.5V98H5.5Z"/>
-        <path data-ujung="lengkung" d="M5.5 9H58.5V80A26.5 18 0 0 1 5.5 80Z"/>
-        <path data-ujung="walet" d="M5.5 9H58.5V95L32 79L5.5 95Z"/>
-        <path data-ujung="zigzag" d="M5.5 9H58.5V96L48 85L32 97L16 85L5.5 96Z"/>
-    </svg>
+    {{-- Bagian kain (kain, jahitan, ikon bordir) berayun tertiup angin dari bawah gesper;
+         gesper dan gembok di luar pembungkus ini, jadi tetap diam. --}}
+    <span class="ct-medali__ayun" style="{{ $angin }}">
+        <span class="ct-medali__kain"></span>
+        {{-- Jahitan tepi: satu jalur per bentuk ujung; CSS hanya menampilkan jalur bentuk yang
+             sedang dipakai, sehingga pratinjau formulir cukup mengganti kelas bentuknya. --}}
+        <svg class="ct-medali__jahit" viewBox="0 0 64 104" preserveAspectRatio="none" focusable="false">
+            <path data-ujung="runcing" d="M5.5 9H58.5V78L32 97L5.5 78Z"/>
+            <path data-ujung="datar" d="M5.5 9H58.5V98H5.5Z"/>
+            <path data-ujung="lengkung" d="M5.5 9H58.5V80A26.5 18 0 0 1 5.5 80Z"/>
+            <path data-ujung="walet" d="M5.5 9H58.5V95L32 79L5.5 95Z"/>
+            <path data-ujung="zigzag" d="M5.5 9H58.5V96L48 85L32 97L16 85L5.5 96Z"/>
+        </svg>
+        @unless ($tanpaIkon)
+            <span class="ct-medali__ikon">
+                @include('gamifikasi.manajemen-lencana-015._ikon-lencana-015', ['nama' => $lencana?->icon ?? 'bintang'])
+            </span>
+        @endunless
+    </span>
     <span class="ct-medali__gesper"></span>
-    @unless ($tanpaIkon)
-        <span class="ct-medali__ikon">
-            @include('gamifikasi.manajemen-lencana-015._ikon-lencana-015', ['nama' => $lencana?->icon ?? 'bintang'])
-        </span>
-    @endunless
     @if ($terkunci)
         <span class="ct-lencana__gembok">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"

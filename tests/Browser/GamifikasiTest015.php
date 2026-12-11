@@ -130,22 +130,25 @@ class GamifikasiTest015 extends DuskTestCase
         $this->browse(function (Browser $browser) use ($pengguna) {
             $browser->loginAs($pengguna)->visit('/lencana')
                 ->waitFor('[data-tahap-baru]')
-                ->assertSeeIn('[data-tahap-ringkas]', 'Pencatat Rajin naik ke Perak (tahap 2).')
+                ->assertSeeIn('[data-tahap-ringkas]', 'Kamu meraih Pencatat Rajin II (Perak).')
                 ->assertSeeIn('[data-tahap-ringkas]', '+10 poin')
                 ->assertPresent('.ct-jalur__titik--baru .ct-jalur__chip');
 
             // Animasinya benar-benar terpasang di Chrome, bukan hanya kelasnya. Chip poin sengaja
             // muncul lalu memudar, jadi yang diperiksa gayanya, bukan kelihatan-tidaknya saat ini.
-            [$isi, $chip] = $browser->script([
+            [$isi, $chip, $angin] = $browser->script([
                 "return getComputedStyle(document.querySelector('[data-tahap-baru] .ct-jalur__isi')).animationName;",
                 "return getComputedStyle(document.querySelector('.ct-jalur__titik--baru .ct-jalur__chip')).animationName;",
+                "return getComputedStyle(document.querySelector('.ct-medali')).animationName;",
             ]);
             $this->assertSame('ct-jalur-gambar', $isi);
             $this->assertSame('ct-chip-naik', $chip);
+            // Pita medali berayun tertiup angin, termasuk yang masih terkunci.
+            $this->assertStringContainsString('ct-medali-angin', $angin);
 
             // Pemuatan kedua: tahapnya tetap terlihat, perayaannya tidak diulang.
             $browser->visit('/lencana')
-                ->waitForText('Perak, tahap 2 dari 4')
+                ->waitForText('Perak, 2 dari 4 tahap')
                 ->assertMissing('[data-tahap-baru]')
                 ->assertMissing('[data-tahap-ringkas]');
         });
@@ -290,7 +293,7 @@ class GamifikasiTest015 extends DuskTestCase
             $this->isiTahap($browser, ['10', '20', '30'])
                 ->within('#modal-lencana-tambah', fn (Browser $modal) => $modal->press('Simpan'))
                 ->waitForText('Lencana ditambahkan.')
-                ->assertSeeIn('.ct-tabel-lencana', 'Bingkai Gerigi');
+                ->assertSeeIn('.ct-tabel-lencana', 'Bingkai Duri');
         });
 
         $lencana = Badge015::where('name', 'Juara Desember')->first();

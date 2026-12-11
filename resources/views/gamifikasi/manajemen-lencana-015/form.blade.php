@@ -230,8 +230,9 @@
         @enderror
     </fieldset>
 
-    {{-- Bingkai profil: template beranimasi, contohnya langsung bergerak di kartu. Warnanya
-         mengikuti logam tahap terakhir, jadi kartu ikut berganti warna saat logam itu diubah. --}}
+    {{-- Bingkai profil: bingkai avatar bergaya game berwarna logam tahap terakhir, jadi kartu contoh
+         ikut berganti warna saat logam itu diubah. Template musiman (Mesir) punya palet dan ornamen
+         sendiri dan hanya sah untuk lencana bermusim. --}}
     <fieldset class="ct-pilihan" id="{{ $awalan }}frame_style" data-pilihan-bingkai
               aria-describedby="{{ $awalan }}frame_style-petunjuk"
               @error('frame_style') aria-invalid="true" @enderror>
@@ -256,8 +257,9 @@
                         <span class="ct-bingkai ct-bingkai--sedang ct-bingkai--{{ $kunci }} ct-bingkai--{{ $logamAkhir }}"
                               data-contoh-bingkai aria-hidden="true">
                             <span class="ct-opsi__avatar">A</span>
+                            @include('gamifikasi.manajemen-lencana-015._bingkai-svg-015', ['gaya' => $kunci])
                         </span>
-                        <span class="ct-opsi__label">{{ $label }}</span>
+                        <span class="ct-opsi__label">{{ $label }}@if (Badge015::bingkaiMusiman($kunci)) <span class="ct-opsi__catatan">musiman</span>@endif</span>
                     </span>
                 </label>
             @endforeach

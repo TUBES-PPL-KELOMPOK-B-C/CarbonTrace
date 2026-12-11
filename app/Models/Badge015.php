@@ -85,15 +85,27 @@ class Badge015 extends Model
     // Paling banyak lima tahap, satu per warna logam.
     public const MAKS_TAHAP = 5;
 
-    // Template bingkai profil yang diberikan saat lencana diraih penuh. Warnanya mengikuti logam
-    // tahap terakhir. null berarti lencana tidak memberi bingkai.
+    // Template bingkai profil yang diberikan saat lencana diraih penuh. null berarti lencana tidak
+    // memberi bingkai. Bergaya bingkai avatar game, berwarna logam tahap terakhir. Kunci lama
+    // (cincin, gerigi, orbit, aurora) dipertahankan supaya data yang tersimpan tetap sah; yang
+    // berubah hanya rupa dan labelnya.
     public const BINGKAI = [
-        'cincin' => 'Cincin',
+        'cincin' => 'Mahkota',
         'daun' => 'Daun',
-        'gerigi' => 'Gerigi',
-        'orbit' => 'Orbit',
-        'aurora' => 'Aurora',
+        'gerigi' => 'Duri',
+        'orbit' => 'Kompas',
+        'aurora' => 'Sayap',
+        'mesir' => 'Mesir',
     ];
+
+    // Template acara musiman: punya palet dan ornamen sendiri (misalnya Dewa Ra di kanan foto),
+    // jadi hanya untuk lencana bermusim supaya tetap terasa langka.
+    public const BINGKAI_MUSIMAN = ['mesir'];
+
+    public static function bingkaiMusiman(?string $kunci): bool
+    {
+        return in_array($kunci, self::BINGKAI_MUSIMAN, true);
+    }
 
     protected $fillable = [
         'name',
@@ -362,15 +374,30 @@ class Badge015 extends Model
         return $this->angkaTerbaca($angka).' '.(self::SATUAN_SINGKAT[$this->type] ?? $this->type);
     }
 
-    // Kalimat ajakan di bawah batang tahap. Tahap terakhir adalah lencana itu sendiri, jadi
-    // kalimatnya menyebut lencananya, bukan nomor tahap.
+    // Angka romawi untuk nama tahap. Tahap paling banyak MAKS_TAHAP (5), jadi tabelnya cukup pendek.
+    public const ROMAWI = [1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV', 5 => 'V'];
+
+    // Nama tahap seperti gelar: "Pencatat Rajin I" sampai "Pencatat Rajin V". Tahap di luar
+    // tabel (data lama) jatuh ke angka biasa supaya tetap terbaca. Lencana satu tahap tidak
+    // diberi angka, karena "Pencatat Rajin I" tanpa II terasa janggal.
+    public function namaTahap(int $tahap): string
+    {
+        if (count($this->ambangTahap()) <= 1) {
+            return $this->name;
+        }
+
+        return $this->name.' '.(self::ROMAWI[$tahap] ?? (string) $tahap);
+    }
+
+    // Kalimat ajakan di bawah batang tahap: "Tinggal 6 aktivitas lagi ke Pencatat Rajin III".
+    // Tahap terakhir adalah lencana itu sendiri, jadi kalimatnya "untuk meraih".
     public function ajakanTahap(float $sisa, int $tahapBerikut, int $jumlahTahap): string
     {
         $jarak = 'Tinggal '.$this->angkaDenganSatuan(max(0.0, $sisa)).' lagi';
 
         return $tahapBerikut >= $jumlahTahap
-            ? $jarak.' untuk meraih lencana ini'
-            : $jarak.' ke tahap '.$tahapBerikut;
+            ? $jarak.' untuk meraih '.$this->namaTahap($tahapBerikut)
+            : $jarak.' ke '.$this->namaTahap($tahapBerikut);
     }
 
     // "1.000", "2,5": angka tanpa satuan, desimal bulat tanpa nol di belakang koma.

@@ -1516,11 +1516,11 @@
 
 .ct-pratinjau-medali__tahap .ct-medali { filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35)); }
 
-/* Kartu template bingkai: contoh avatar berbingkai yang bergerak. */
-/* Enam kartu dalam kisi 3 x 2, jadi semua template terlihat tanpa digeser. */
+/* Kartu template bingkai: contoh avatar berbingkai. Tujuh kartu (Tanpa + enam template) dalam
+   kisi 4 kolom, jadi semua template terlihat tanpa digeser. */
 .ct-opsi-baris--bingkai {
     grid-auto-flow: row;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     overflow: visible;
 }
 .ct-opsi-baris--bingkai .ct-opsi__kartu { min-height: 92px; gap: 10px; }
@@ -1538,6 +1538,9 @@
 }
 
 .ct-opsi__avatar--polos { border: 2px dashed var(--ct-border); background: var(--ct-surface-raised); }
+
+/* Penanda template musiman di bawah namanya. */
+.ct-opsi__catatan { display: block; font-size: 11px; font-weight: 400; color: var(--ct-text-muted); }
 
 /* Deretan tahap di tabel admin dan halaman pengguna lencana. */
 .ct-deret-tahap {
@@ -1706,3 +1709,41 @@
 .ct-menu-baris__item:hover,
 .ct-menu-baris__item:focus { background: color-mix(in srgb, var(--ct-primary) 16%, transparent); }
 .ct-menu-baris__item--bahaya { color: var(--ct-danger); }
+
+/* --- Medali tertiup angin (PBI-13) --------------------------------------------
+   Semua pita medali berayun pelan dari gespernya, seperti tergantung di udara terbuka.
+   Memakai properti rotate dan scale tersendiri (bukan transform), jadi bertumpuk dengan
+   kemiringan rak, naik saat hover, dan animasi muncul tanpa saling menimpa. Scale X yang
+   sedikit menyempit memberi kesan kain berputar menghadap angin. */
+@media (prefers-reduced-motion: no-preference) {
+    .ct-medali {
+        --g015-angin-durasi: 3.6s;
+        --g015-angin-tunda: 0s;
+        transform-origin: 50% 3%;
+        animation: ct-medali-angin var(--g015-angin-durasi) ease-in-out var(--g015-angin-tunda) infinite;
+    }
+
+    /* Supaya satu rak tidak bergoyang serempak: durasi dan fase berselang per posisi. Tunda
+       negatif berarti ayunan sudah berjalan sejak halaman terbuka, bukan mulai bersamaan. */
+    :nth-child(3n+2) > .ct-medali,
+    :nth-child(3n+2) > * > .ct-medali { --g015-angin-durasi: 4.1s; --g015-angin-tunda: -1.3s; }
+    :nth-child(3n+3) > .ct-medali,
+    :nth-child(3n+3) > * > .ct-medali { --g015-angin-durasi: 3.2s; --g015-angin-tunda: -2.4s; }
+
+    /* Medali yang baru diraih: animasi muncul dulu (porosnya di tengah seperti semula), lalu
+       angin. Dua animasi ditulis bersama karena properti animation tidak bisa ditambah. */
+    .ct-medali.ct-medali--muncul {
+        transform-origin: 50% 50%;
+        animation:
+            ct-medali-muncul 900ms cubic-bezier(.2, .9, .3, 1.25) 150ms both,
+            ct-medali-angin var(--g015-angin-durasi) ease-in-out 1050ms infinite;
+    }
+}
+
+@keyframes ct-medali-angin {
+    0%, 100% { rotate: -2.5deg; scale: 1 1; }
+    22%      { rotate: 1deg;    scale: .96 1; }
+    48%      { rotate: 3deg;    scale: 1 1; }
+    70%      { rotate: .5deg;   scale: .98 1; }
+    86%      { rotate: -1.5deg; scale: 1 1; }
+}

@@ -35,17 +35,27 @@ class KondisiGamifikasiSeeder015 extends Seeder
 
         $this->tantangan($penghitung, $peserta, $admin);
         $this->lencana($pemeriksa, $peserta);
-        $this->contohBingkai($peserta->first());
+        $this->contohBingkai($peserta->first(), 'Pencatat Teladan');
+        $this->contohBingkai($peserta->get(1), 'Festival Matahari Ra', true);
     }
 
-    // Contoh bingkai terpasang: peserta pertama (rani) memakai bingkai Cincin dari Pencatat
-    // Teladan, supaya kartu Bingkaimu di galeri tidak kosong. Tidak menimpa pilihan yang sudah ada.
-    private function contohBingkai(?User314 $orang): void
+    // Contoh bingkai terpasang: rani memakai Cincin dari Pencatat Teladan (bingkai biasa), dimas
+    // memakai Mesir dari Festival Matahari Ra (bingkai musiman), supaya keduanya terlihat di galeri
+    // dan papan peringkat. Tidak menimpa pilihan yang sudah ada. $berikan: lencana musiman demo
+    // diberikan langsung, karena syarat 60 aktivitasnya sengaja tidak terpenuhi data contoh.
+    private function contohBingkai(?User314 $orang, string $namaLencana, bool $berikan = false): void
     {
-        $lencana = Badge015::where('name', 'Pencatat Teladan')->first();
+        $lencana = Badge015::where('name', $namaLencana)->first();
 
         if (! $orang || ! $lencana || DB::table('badge_user')->where('user_id', $orang->id)->where('frame_active', true)->exists()) {
             return;
+        }
+
+        if ($berikan) {
+            DB::table('badge_user')->insertOrIgnore([
+                'user_id' => $orang->id, 'badge_id' => $lencana->id, 'earned_at' => now(),
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
         }
 
         app(BingkaiAvatar015::class)->pakai($orang, $lencana);
@@ -160,6 +170,8 @@ class KondisiGamifikasiSeeder015 extends Seeder
             ['Hijau Bulan Lalu', 'Catat 20 aktivitas selama bulan lalu.', 'kalender', 'datar', null, 'aktivitas', 20, $bulanLalu],
             ['Hijau Bulan Depan', 'Catat 20 aktivitas selama bulan depan.', 'api', 'datar', 'orbit', 'aktivitas', 20, $bulanDepan],
             ['Edisi Percobaan', 'Lencana uji coba yang sudah ditarik.', 'roket', 'datar', null, 'aktivitas', 40, null],
+            // Contoh acara musiman: bingkai Mesir dengan ornamen Dewa Ra, hanya selama bulan ini.
+            ['Festival Matahari Ra', 'Catat 60 aktivitas selama festival bulan ini.', 'api', 'runcing', 'mesir', 'aktivitas', 60, $bulanIni],
         ];
 
         foreach ($daftar as [$nama, $uraian, $ikon, $bentuk, $bingkai, $jenis, $syarat, $musim]) {

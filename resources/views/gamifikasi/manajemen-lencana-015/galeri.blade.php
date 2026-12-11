@@ -82,7 +82,7 @@
                 <p class="ct-tahap-ringkas" role="status" data-tahap-ringkas>
                     @if ($tahapBaru->count() === 1)
                         @php $satu = $tahapBaru->first(); @endphp
-                        {{ $satu['lencana']->name }} naik ke {{ \App\Models\Badge015::LOGAM[$satu['lencana']->logamTahap($satu['tahap'])] }} (tahap {{ $satu['tahap'] }}).
+                        Kamu meraih {{ $satu['lencana']->namaTahap($satu['tahap']) }} ({{ \App\Models\Badge015::LOGAM[$satu['lencana']->logamTahap($satu['tahap'])] }}).
                     @else
                         {{ $jumlahTahapBaru }} tahap baru tercapai di {{ $tahapBaru->count() }} lencana.
                     @endif
@@ -121,7 +121,7 @@
                                 @include('gamifikasi.manajemen-lencana-015._medali-015', [
                                     'lencana' => $lencana, 'ukuran' => 'sedang',
                                 ])
-                                <h3 class="ct-rak__nama">{{ $lencana->name }}</h3>
+                                <h3 class="ct-rak__nama">{{ $lencana->namaTahap(count($lencana->ambangTahap())) }}</h3>
                                 @if ($baris['earned_at'])
                                     <p class="ct-rak__tanggal">
                                         <span class="sr-only">Terbuka</span>

@@ -26,16 +26,15 @@
     @once
         @vite(['resources/css/bingkai-avatar-015.css'])
     @endonce
-    {{-- Template (cincin, daun, gerigi, orbit, aurora) dari lencana; warnanya logam tahap terakhir. --}}
+    {{-- Bingkai bergaya bingkai avatar game (_bingkai-svg-015), berwarna logam tahap terakhir.
+         Template musiman (Badge015::BINGKAI_MUSIMAN) membawa palet dan ornamennya sendiri. --}}
     <span {{ $attributes->merge(['class' => 'ct-bingkai ct-bingkai--'.$ukuran
               .' ct-bingkai--'.$lencanaBingkai->logamTahap()
               .' ct-bingkai--'.($lencanaBingkai->frame_style ?: 'cincin')]) }}
           data-bingkai="{{ $lencanaBingkai->id }}"
           title="Bingkai lencana {{ $lencanaBingkai->name }}">
         {{ $slot }}
-        @include('gamifikasi.manajemen-lencana-015._medali-015', [
-            'lencana' => $lencanaBingkai, 'ukuran' => 'mini', 'kelas' => 'ct-bingkai__lencana',
-        ])
+        @include('gamifikasi.manajemen-lencana-015._bingkai-svg-015', ['gaya' => $lencanaBingkai->frame_style ?: 'cincin'])
         <span class="sr-only">Memakai bingkai lencana {{ $lencanaBingkai->name }}</span>
     </span>
 @else
