@@ -567,6 +567,11 @@ class GamifikasiTest015 extends DuskTestCase
         $faktor = $this->siapkanMasterEmisi();
         $admin = $this->buatAdmin();
         $pengguna = $this->buatPengguna();
+        // Rak medali hanya berisi lencana yang sudah diraih, jadi beri pengguna beberapa lencana
+        // supaya kolom raknya bisa dihitung.
+        foreach (Badge015::limit(7)->pluck('id') as $idLencana) {
+            DB::table('badge_user')->insert(['user_id' => $pengguna->id, 'badge_id' => $idLencana, 'earned_at' => now()]);
+        }
 
         foreach (['Pekan Hemat Listrik', 'Bulan Tanpa Motor', 'Dapur Rendah Emisi'] as $judul) {
             $tantangan = $this->tantangan($faktor['kategoriListrik'], ['title' => $judul]);

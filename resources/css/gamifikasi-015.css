@@ -5,11 +5,120 @@
    modul lain lewat <x-bingkai-avatar>. */
 @import './bingkai-avatar-015.css';
 
-/* Kisi kartu lencana: enam kolom di 1440px, empat di 768px, tiga di 375px. */
+/* --------------------------------------------------------------------------
+   Galeri lencana pengguna (arah "rak medali"): tiga bagian berurutan.
+   1. Hampir terbuka: baris per lencana, yang paling dekat di atas.
+   2. Sudah terbuka: medali berjajar di atas garis rak.
+   3. Terkunci: baris yang sama, tetapi tenang.
+   -------------------------------------------------------------------------- */
+.ct-galeri__ringkas {
+    margin: 0 0 var(--ct-s6);
+    font-size: 14px;
+    color: var(--ct-text-muted);
+}
+
+.ct-galeri__ringkas strong { color: var(--ct-text); font-weight: 600; }
+
+.ct-galeri__bagian + .ct-galeri__bagian { margin-top: var(--ct-s8); }
+
+.ct-galeri__judul {
+    display: flex;
+    align-items: baseline;
+    gap: var(--ct-s2);
+    margin: 0 0 var(--ct-s3);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ct-text);
+}
+
+.ct-galeri__jumlah {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--ct-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.ct-galeri__kosong {
+    margin: 0;
+    padding: var(--ct-s4) 0;
+    border-bottom: 1px solid var(--ct-border);
+    font-size: 13px;
+    color: var(--ct-text-muted);
+}
+
+/* Baris lencana: medali kecil di kiri, isi rata kiri. Satu kolom, dua kolom di layar lebar. */
+.ct-lencana-daftar {
+    display: grid;
+    gap: var(--ct-s2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+@media (min-width: 1280px) {
+    .ct-lencana-daftar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.ct-lencana-baris {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ct-s4);
+    padding: var(--ct-s4);
+    background: var(--ct-surface);
+    border: 1px solid var(--ct-border);
+    border-radius: var(--ct-r-card);
+}
+
+.ct-lencana-baris__isi {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: var(--ct-s1);
+}
+
+.ct-lencana-baris__kepala {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 var(--ct-s3);
+}
+
+.ct-lencana-baris__catatan {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ct-text-muted);
+}
+
+/* Langkah berikutnya: satu-satunya baris dengan aksen, lewat garis tepinya saja. */
+.ct-lencana-baris--utama {
+    border-color: color-mix(in srgb, var(--ct-primary) 45%, var(--ct-border));
+    background: var(--ct-surface-raised);
+}
+
+.ct-lencana-baris--utama .ct-lencana__ajakan { color: var(--ct-primary); font-weight: 500; }
+
+/* Terkunci: tanpa latar kartu, dipisah garis tipis saja. */
+.ct-lencana-daftar--tenang .ct-lencana-baris {
+    background: transparent;
+    border-color: transparent;
+    border-bottom-color: var(--ct-border);
+    border-radius: 0;
+    padding-inline: 0;
+}
+
+.ct-lencana-daftar--tenang .ct-lencana__nama { color: var(--ct-text-muted); }
+.ct-lencana-daftar--tenang .ct-lencana__ajakan { color: var(--ct-text-muted); }
+
+/* Rak medali: kisi tanpa celah kolom, sehingga garis bawah tiap medali bersambung menjadi
+   satu papan rak per baris. Enam kolom di 1440px, empat di 768px, tiga di 375px. */
 .ct-lencana-kisi {
     display: grid;
-    gap: var(--ct-s4);
+    gap: var(--ct-s6) 0;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
 @media (min-width: 768px) {
@@ -20,18 +129,34 @@
     .ct-lencana-kisi { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
-.ct-lencana {
+.ct-rak__medali {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--ct-s2);
-    padding: var(--ct-s4) var(--ct-s3);
-    background: var(--ct-surface);
-    border: 1px solid var(--ct-border);
-    border-radius: var(--ct-r-card);
+    gap: var(--ct-s1);
+    padding: 0 var(--ct-s2) var(--ct-s3);
+    border-bottom: 2px solid color-mix(in srgb, var(--ct-text-muted) 30%, transparent);
     text-align: center;
 }
 
+.ct-rak__medali .ct-medali { margin-bottom: var(--ct-s1); }
+
+.ct-rak__nama {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--ct-text);
+}
+
+.ct-rak__tanggal {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ct-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.ct-rak__dipakai { font-size: 12px; color: var(--ct-text-muted); }
 
 .ct-lencana__nama {
     font-weight: 600;
@@ -39,17 +164,6 @@
     color: var(--ct-text);
     margin: 0;
 }
-
-.ct-lencana__syarat,
-.ct-lencana__tanggal {
-    font-size: 12px;
-    color: var(--ct-text-muted);
-    margin: 0;
-}
-
-/* Keadaan terkunci: abu-abu DAN disebut dalam teks, supaya tidak hanya bergantung warna. */
-.ct-lencana--terkunci { background: var(--ct-bg-alt); }
-
 
 .ct-lencana__gembok {
     position: absolute;
@@ -280,14 +394,6 @@
     height: 100%;
     border-radius: 999px;
     background: var(--ct-primary);
-}
-
-/* Tenggat lencana bermusim di kartu galeri. */
-.ct-lencana__musim {
-    margin: 0;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--ct-warning);
 }
 
 /* ==========================================================================
@@ -968,13 +1074,6 @@
 /* ==========================================================================
    Medali rakitan dan bingkai di galeri dan formulir
    ========================================================================== */
-
-.ct-lencana__hadiah {
-    margin: 0;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--ct-accent);
-}
 
 .ct-lencana__bingkai {
     display: flex;

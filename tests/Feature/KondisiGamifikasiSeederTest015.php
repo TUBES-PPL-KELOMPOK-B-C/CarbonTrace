@@ -35,6 +35,10 @@ class KondisiGamifikasiSeederTest015 extends TestCase
         $this->assertSame(0, $peraih('Legenda Tantangan'));
         $this->assertFalse((bool) Badge015::where('name', 'Edisi Percobaan')->value('is_active'));
 
+        // Satu contoh bingkai terpasang: hanya satu baris aktif, milik Pencatat Teladan.
+        $this->assertSame([Badge015::where('name', 'Pencatat Teladan')->value('id')],
+            DB::table('badge_user')->where('frame_active', true)->pluck('badge_id')->all());
+
         // Kategorinya sesuai isinya, dan peserta memperlihatkan hasil yang berbeda-beda.
         $this->assertSame('Listrik', $jejak('Pekan Cabut Colokan')->kategori->name);
         $this->assertSame('Sampah & Limbah', $jejak('Bawa Tumbler ke Kampus')->kategori->name);

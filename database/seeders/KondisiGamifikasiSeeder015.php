@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Challenge015;
 use App\Models\ChallengeUser015;
 use App\Models\User314;
+use App\Services\BingkaiAvatar015;
 use App\Services\PemeriksaSyaratLencana015;
 use App\Services\PenghitungKemajuanTantangan015;
 use Illuminate\Database\Seeder;
@@ -34,6 +35,20 @@ class KondisiGamifikasiSeeder015 extends Seeder
 
         $this->tantangan($penghitung, $peserta, $admin);
         $this->lencana($pemeriksa, $peserta);
+        $this->contohBingkai($peserta->first());
+    }
+
+    // Contoh bingkai terpasang: peserta pertama (rani) memakai bingkai Cincin dari Pencatat
+    // Teladan, supaya kartu Bingkaimu di galeri tidak kosong. Tidak menimpa pilihan yang sudah ada.
+    private function contohBingkai(?User314 $orang): void
+    {
+        $lencana = Badge015::where('name', 'Pencatat Teladan')->first();
+
+        if (! $orang || ! $lencana || DB::table('badge_user')->where('user_id', $orang->id)->where('frame_active', true)->exists()) {
+            return;
+        }
+
+        app(BingkaiAvatar015::class)->pakai($orang, $lencana);
     }
 
     private function tantangan(PenghitungKemajuanTantangan015 $penghitung, $peserta, ?User314 $admin): void
