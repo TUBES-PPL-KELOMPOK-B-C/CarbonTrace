@@ -172,10 +172,31 @@ class Challenge015 extends Model
         }
 
         return match ($this->status()) {
-            'akan-datang' => 'Mulai dalam '.$this->sisaHariMulai().' hari',
+            'akan-datang' => $this->mulaiTerbaca(),
             'berakhir' => 'Selesai, '.$this->totalHari().' hari',
             default => 'Hari ke-'.$this->hariKe().' dari '.$this->totalHari(),
         };
+    }
+
+    // "Mulai besok" atau "Mulai dalam 8 hari". Satu sumber untuk semua halaman, supaya hitung
+    // mundur yang sama tidak terbaca berbeda di Cari Tantangan dan Tantangan Saya.
+    public function mulaiTerbaca(): string
+    {
+        $hari = $this->sisaHariMulai();
+
+        return $hari <= 1 ? 'Mulai besok' : 'Mulai dalam '.$hari.' hari';
+    }
+
+    // Nama kategori untuk kartu dan tabel. Kategori yang dihapus (PBI-07) membuat category_id
+    // kosong, dan kemajuan lalu dihitung dari semua aktivitas. Pengguna diberi tahu akibatnya
+    // ("Semua kategori"); admin diberi tahu sebabnya ("Kategori dihapus").
+    public function kategoriTerbaca(bool $untukAdmin = false): string
+    {
+        if ($this->kategori) {
+            return $this->kategori->name;
+        }
+
+        return $untukAdmin ? 'Kategori dihapus' : 'Semua kategori';
     }
 
     public function sisaHariMulai(): int

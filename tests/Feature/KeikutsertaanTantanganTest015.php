@@ -902,4 +902,38 @@ class KeikutsertaanTantanganTest015 extends TestCase
         $this->actingAs($this->pengguna)->get(route('ikut.index'))
             ->assertDontSee('Baru kamu ikuti');
     }
+
+    // --- Teks antarmuka seragam (11 Des 2026) -------------------------------------------------
+
+    public function test_tantangan_yang_mulai_besok_terbaca_sama_di_kedua_halaman(): void
+    {
+        // Hari ini 23 Nov; tantangan mulai 24 Nov.
+        $tantangan = $this->tantangan(['start_date' => '2026-11-24', 'end_date' => '2026-12-07']);
+
+        $this->actingAs($this->pengguna)->get(route('ikut.daftar'))
+            ->assertOk()
+            ->assertSee('Mulai besok')
+            ->assertDontSee('Mulai dalam 1 hari');
+
+        $this->ikutLangsung($tantangan);
+
+        $this->actingAs($this->pengguna)->get(route('ikut.index'))
+            ->assertOk()
+            ->assertSee('Mulai besok')
+            ->assertDontSee('Mulai dalam 1 hari');
+    }
+
+    public function test_tantangan_tanpa_kategori_terbaca_semua_kategori_bagi_pengguna(): void
+    {
+        $tantangan = $this->tantangan();
+        $this->ikutLangsung($tantangan);
+        DB::table('categories')->where('id', $this->kategori->id)->delete();
+
+        // Tanpa kategori, kemajuan dihitung dari semua aktivitas, jadi itulah yang dikatakan kartu.
+        $this->actingAs($this->pengguna)->get(route('ikut.index'))
+            ->assertOk()
+            ->assertSee('Semua kategori')
+            ->assertDontSee('Kategori kosong')
+            ->assertDontSee('Kategori dihapus');
+    }
 }

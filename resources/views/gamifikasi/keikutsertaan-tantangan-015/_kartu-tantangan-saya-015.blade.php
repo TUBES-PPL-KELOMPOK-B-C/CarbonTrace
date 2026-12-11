@@ -24,7 +24,7 @@
         <div class="flex items-start justify-between gap-3">
             <div>
                 <h3 class="ct-kartu__judul mb-1">{{ $tantangan->title }}</h3>
-                <p class="ct-tantangan__kategori m-0">{{ $tantangan->kategori->name ?? 'Kategori kosong' }}</p>
+                <p class="ct-tantangan__kategori m-0">{{ $tantangan->kategoriTerbaca() }}</p>
             </div>
             @if ($akanDatang || $tantangan->ditutup())
                 <x-pelat :varian="$tantangan->varianPelat()">{{ $tantangan->statusTerbaca() }}</x-pelat>
@@ -138,7 +138,7 @@
             @endif
         @elseif ($akanDatang)
             <p class="ct-sisa-waktu">
-                {{ $tantangan->sisaHariMulai() === 1 ? 'Mulai besok' : 'Mulai dalam '.$tantangan->sisaHariMulai().' hari' }}
+                {{ $tantangan->mulaiTerbaca() }}
             </p>
         @elseif ($tantangan->ditutup())
             <p class="ct-sisa-waktu">

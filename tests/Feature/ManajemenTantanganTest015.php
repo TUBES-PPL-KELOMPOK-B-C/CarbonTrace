@@ -392,7 +392,8 @@ class ManajemenTantanganTest015 extends TestCase
 
         $this->actingAs($this->admin)->get(route('tantangan.index'))
             ->assertOk()
-            ->assertSee('Kategori kosong');
+            ->assertSee('Kategori dihapus')
+            ->assertDontSee('Kategori kosong');
     }
 
     public function test_menutup_tantangan_yang_mulai_hari_ini_langsung_berakhir_dan_tidak_bisa_diikuti(): void

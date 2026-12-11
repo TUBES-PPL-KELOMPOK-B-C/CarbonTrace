@@ -37,7 +37,7 @@
                         <div class="flex items-start justify-between gap-3">
                             <div>
                                 <h3 class="ct-kartu__judul mb-1">{{ $tantangan->title }}</h3>
-                                <p class="ct-tantangan__kategori m-0">{{ $tantangan->kategori->name ?? 'Kategori kosong' }}</p>
+                                <p class="ct-tantangan__kategori m-0">{{ $tantangan->kategoriTerbaca() }}</p>
                             </div>
                             <x-pelat :varian="$tantangan->varianPelat()">{{ $tantangan->statusTerbaca() }}</x-pelat>
                         </div>
@@ -72,7 +72,7 @@
                                 {{ $sisaHari === 0 ? 'Hari terakhir' : 'Sisa '.$sisaHari.' hari' }}
                             </p>
                         @else
-                            <p class="ct-sisa-waktu">Mulai dalam {{ $tantangan->sisaHariMulai() }} hari</p>
+                            <p class="ct-sisa-waktu">{{ $tantangan->mulaiTerbaca() }}</p>
                         @endif
 
                         <div class="ct-tantangan-kartu__aksi" aria-live="polite">

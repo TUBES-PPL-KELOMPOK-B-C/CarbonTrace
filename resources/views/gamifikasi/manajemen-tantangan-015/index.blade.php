@@ -79,7 +79,7 @@
                                         <span class="ct-tantangan__judul">{{ $tantangan->title }}</span>
                                         <span class="ct-tantangan__kategori">
                                             {{-- Kategori yang dihapus menyisakan tantangan tanpa kategori, bukan baris hilang. --}}
-                                            {{ $tantangan->kategori->name ?? 'Kategori kosong' }}
+                                            {{ $tantangan->kategoriTerbaca(untukAdmin: true) }}
                                         </span>
                                         <x-pelat :varian="$tantangan->varianPelat()" class="ct-tantangan__pelat">
                                             {{ $tantangan->statusTerbaca() }}

@@ -545,7 +545,7 @@ Schema::table('challenges', function (Blueprint $table) {
 
 - Tantangan dibuat dengan tanggal mulai hari ini: langsung berstatus berjalan dan bisa diikuti seketika.
 - Admin menutup tantangan yang sedang berjalan: peserta tidak kehilangan poin yang sudah diperoleh, statusnya menjadi dibatalkan.
-- Kategori tantangan dihapus: tantangan tetap ada, kategorinya ditandai kosong.
+- Kategori tantangan dihapus: tantangan tetap ada, kategorinya ditandai kosong. Admin membaca "Kategori dihapus"; pengguna membaca "Semua kategori", karena kemajuannya lalu dihitung dari semua aktivitas.
 - Tantangan berakhir tepat tengah malam: peralihan status memakai zona waktu Asia/Jakarta, bukan UTC.
 
 #### Pengujian yang Wajib Ada
