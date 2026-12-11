@@ -66,7 +66,7 @@
             ['Hasil Kuis Awal', 'kuis-awal.ringkasan', 'kuis', 'kuis-awal.ringkasan'],
             // PBI-07, PBI-08, PBI-09 (modul Data Master Emisi, Renaya-154)
             ['Kategori Emisi', 'kategori.index', 'kategori', 'kategori.*|categories.*'],
-            ['Faktor Emisi', 'emission-factors.index', 'faktor', 'emission-factors.*'],
+            ['Faktor Emisi', 'faktor.index', 'faktor', 'faktor.*|emission-factors.*'],
             ['Konversi Satuan', 'conversion-units.index', 'konversi', 'conversion-units.*|portion-units.*|appliances.*'],
             ['Kelola Lencana', 'lencana.index', 'lencana', 'lencana.index'],
             // PBI-14 (modul Gamifikasi, Man-015)
