@@ -26,82 +26,39 @@
   min-height: 100vh;
 }
 
-/* Latar gelombang air hijau zamrud (layouts/_latar-111): 3 lapis arus seamless looping
-   berbasis 100% GPU compositor transform-only (tanpa SVG filter, tanpa backdrop-filter)
-   sehingga gerakan air mengalir aktif tanpa putus/patah sekaligus tetap mulus 120Hz/144Hz. */
+/* Latar gelombang air hijau zamrud (layouts/_latar-111): dirender oleh shader WebGL GPU
+   (.ap-latar__kanvas di aplikasi-111.js) sehingga gambar latar-air-111.jpg benar-benar beriak,
+   mengalun, dan meliuk seperti air cair tanpa mengubah warna asli & tetap mulus 120Hz/144Hz. */
 .ap-latar {
   position: fixed; inset: 0; z-index: -1; overflow: hidden;
   contain: strict;
   transform: translateZ(0);
   pointer-events: none; background: var(--ap-me-deep);
 }
-.ap-latar__arus {
-  position: absolute;
-  top: -10%; left: 0;
-  width: 300%; height: 120%;
-  display: flex;
-  backface-visibility: hidden;
-  will-change: transform;
+.ap-latar__cadangan,
+.ap-latar__kanvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  display: block;
 }
-.ap-latar__ubin {
-  flex: 0 0 33.333333%;
-  height: 100%;
-  background-image: var(--ap-air-img);
+.ap-latar__cadangan {
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  transform: scaleX(1.004);
+  opacity: .84;
 }
-.ap-latar__ubin--cermin { transform: scaleX(-1.004); }
-.ap-latar__ubin--balik { transform: scale(1.004, -1.004); }
-.ap-latar__ubin--cermin-balik { transform: scale(-1.004, -1.004); }
-
-.ap-latar__arus--utama {
-  opacity: .72;
-  animation: ap-air-arus-utama 10s linear infinite;
-}
-.ap-latar__arus--balas {
-  opacity: .44;
-  animation: ap-air-arus-balas 13s linear infinite;
-}
-.ap-latar__riak {
-  position: absolute; inset: -16%;
-  opacity: .30;
-  background-image: var(--ap-air-img);
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
+.ap-latar__kanvas {
+  opacity: 0;
+  transition: opacity .35s ease;
   backface-visibility: hidden;
-  will-change: transform;
-  animation: ap-air-riak 7.5s linear infinite;
 }
+.ap-latar--aktif .ap-latar__kanvas { opacity: .86; }
+.ap-latar--aktif .ap-latar__cadangan { opacity: 0; }
 .ap-latar::after {
   content: ''; position: absolute; inset: 0;
   background:
     radial-gradient(120% 85% at 50% 25%, rgb(14 59 46 / .20), rgb(7 29 22 / .64) 82%),
     linear-gradient(180deg, rgb(7 29 22 / .30), rgb(7 29 22 / .60));
-}
-/* 0% (panel 1) dan 100% (panel 3) identik pixel-per-pixel -> infinite loop tanpa jeda/patah */
-@keyframes ap-air-arus-utama {
-  0%   { transform: translate3d(0%, 0%, 0); }
-  25%  { transform: translate3d(-16.6667%, -4.5%, 0); }
-  50%  { transform: translate3d(-33.3333%, 0%, 0); }
-  75%  { transform: translate3d(-50%, 4.5%, 0); }
-  100% { transform: translate3d(-66.6667%, 0%, 0); }
-}
-@keyframes ap-air-arus-balas {
-  0%   { transform: translate3d(-66.6667%, 0%, 0); }
-  25%  { transform: translate3d(-50%, 5%, 0); }
-  50%  { transform: translate3d(-33.3333%, 0%, 0); }
-  75%  { transform: translate3d(-16.6667%, -5%, 0); }
-  100% { transform: translate3d(0%, 0%, 0); }
-}
-@keyframes ap-air-riak {
-  0%   { transform: translate3d(-4%, -3%, 0) scale(1.16) rotate(-1.6deg); }
-  25%  { transform: translate3d(4%, -4%, 0) scale(1.22) rotate(1.4deg); }
-  50%  { transform: translate3d(4.5%, 3.5%, 0) scale(1.15) rotate(2deg); }
-  75%  { transform: translate3d(-3.5%, 4%, 0) scale(1.23) rotate(-1.8deg); }
-  100% { transform: translate3d(-4%, -3%, 0) scale(1.16) rotate(-1.6deg); }
 }
 :where(.ap a) { color: inherit; text-decoration: none; }
 :where(.ap svg) { display: block; }
@@ -489,7 +446,8 @@ a.ap-pengguna:focus-visible { outline: 2px solid var(--ct-primary); outline-offs
 .ap--intro-mendarat .ap-merek__lambang { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ap-latar__arus, .ap-latar__riak { animation: none; }
+  .ap-latar__kanvas { display: none; }
+  .ap-latar--aktif .ap-latar__cadangan { opacity: .84; }
   .ap-intro { display: none; }
   .ap--intro .ap-merek__lambang { animation: none; opacity: 1; }
   .ap-merek:hover .ap-merek__lambang { transform: none; }
