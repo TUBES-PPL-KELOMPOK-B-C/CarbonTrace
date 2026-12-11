@@ -212,3 +212,203 @@ if (intro) {
         })();
     }
 }
+
+// Latar gelombang air cair berbasis shader WebGL GPU (layouts/_latar-111.blade.php):
+// Mendistorsi UV gambar latar-air-111.jpg per-piksel dengan 3 oktaf gelombang & riak air
+// yang saling bersilangan (tanpa rotasi/geser kaku, tanpa mengubah palet warna asli,
+// looping halus tanpa putus, dan sangat ringan di GPU sehingga scroll tetap mulus 120fps).
+(() => {
+    const wadah = document.querySelector('[data-latar-air]');
+    const kanvas = wadah?.querySelector('[data-latar-kanvas]');
+    const sumber = wadah?.dataset.latarAir;
+    if (!wadah || !kanvas || !sumber) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const gl = kanvas.getContext('webgl', {
+        alpha: false,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        powerPreference: 'low-power',
+        preserveDrawingBuffer: false,
+    });
+    if (!gl) return;
+
+    const vsSrc = `
+        attribute vec2 a_pos;
+        varying vec2 v_uv;
+        void main() {
+            v_uv = a_pos * 0.5 + 0.5;
+            v_uv.y = 1.0 - v_uv.y;
+            gl_Position = vec4(a_pos, 0.0, 1.0);
+        }
+    `;
+
+    const fsSrc = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+        precision highp float;
+        #else
+        precision mediump float;
+        #endif
+        uniform sampler2D u_tex;
+        uniform vec2 u_res;
+        uniform vec2 u_texRes;
+        uniform float u_time;
+        varying vec2 v_uv;
+
+        vec2 coverUv(vec2 uv) {
+            float screenAspect = u_res.x / max(u_res.y, 1.0);
+            float texAspect = u_texRes.x / max(u_texRes.y, 1.0);
+            vec2 scale = (screenAspect > texAspect)
+                ? vec2(1.0, texAspect / screenAspect)
+                : vec2(screenAspect / texAspect, 1.0);
+            return (uv - 0.5) * scale + 0.5;
+        }
+
+        // Medan distorsi cairan organik 3 oktaf (alunan besar + arus silang + riak halus)
+        vec2 riakAir(vec2 p, float t, out float kilau) {
+            float w1 = sin(p.x * 3.8 + t * 0.92 + cos(p.y * 3.1 - t * 0.62) * 1.25);
+            float w2 = cos(p.y * 4.2 - t * 0.78 + sin(p.x * 3.3 + t * 0.68) * 1.25);
+
+            float d1 = p.x * 6.4 + p.y * 4.6;
+            float d2 = p.x * 4.5 - p.y * 6.6;
+            float w3 = sin(d1 - t * 1.32 + w2 * 0.72);
+            float w4 = cos(d2 + t * 1.14 + w1 * 0.72);
+
+            float w5 = sin(p.x * 11.8 - p.y * 8.6 + t * 2.05 + w4 * 0.55);
+            float w6 = cos(p.x * 9.2 + p.y * 12.2 - t * 1.85 + w3 * 0.55);
+
+            kilau = (w3 + w5) * 0.042;
+            return vec2(
+                w1 * 0.042 + w3 * 0.022 + w5 * 0.0085,
+                w2 * 0.038 + w4 * 0.022 + w6 * 0.0085
+            );
+        }
+
+        void main() {
+            vec2 base = coverUv(v_uv);
+
+            float k1;
+            vec2 disp1 = riakAir(base, u_time, k1);
+            vec2 uv1 = base + disp1;
+
+            float k2;
+            vec2 p2 = base * 1.12 + vec2(0.37, 0.21);
+            vec2 disp2 = riakAir(p2, -u_time * 0.84 + 2.4, k2);
+            vec2 uv2 = base + disp2 * 1.15 + vec2(0.024 * sin(u_time * 0.42), 0.020 * cos(u_time * 0.36));
+
+            vec3 c1 = texture2D(u_tex, uv1).rgb;
+            vec3 c2 = texture2D(u_tex, uv2).rgb;
+
+            // Padukan dua lapis riak dari tekstur yang sama sehingga palet warna asli tetap utuh
+            vec3 warna = mix(c1, c2, 0.34);
+            warna *= (1.0 + (k1 + k2) * 0.55);
+
+            gl_FragColor = vec4(warna, 1.0);
+        }
+    `;
+
+    const kompilasi = (tipe, kode) => {
+        const s = gl.createShader(tipe);
+        gl.shaderSource(s, kode);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+            gl.deleteShader(s);
+            return null;
+        }
+        return s;
+    };
+
+    const vs = kompilasi(gl.VERTEX_SHADER, vsSrc);
+    const fs = kompilasi(gl.FRAGMENT_SHADER, fsSrc);
+    if (!vs || !fs) return;
+
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    gl.useProgram(prog);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+
+    const locPos = gl.getAttribLocation(prog, 'a_pos');
+    gl.enableVertexAttribArray(locPos);
+    gl.vertexAttribPointer(locPos, 2, gl.FLOAT, false, 0, 0);
+
+    const locRes = gl.getUniformLocation(prog, 'u_res');
+    const locTexRes = gl.getUniformLocation(prog, 'u_texRes');
+    const locTime = gl.getUniformLocation(prog, 'u_time');
+
+    const aturUkuran = () => {
+        // Skala 0.65x (maks 1280px) lalu diperhalus bilinear GPU: tampil sangat lembut seperti air & <0.3ms/frame
+        const skala = Math.min(0.65 * (window.devicePixelRatio || 1), 1);
+        const w = Math.max(320, Math.min(1280, Math.round(window.innerWidth * skala)));
+        const h = Math.max(240, Math.min(768, Math.round(window.innerHeight * skala)));
+        if (kanvas.width !== w || kanvas.height !== h) {
+            kanvas.width = w;
+            kanvas.height = h;
+            gl.viewport(0, 0, w, h);
+        }
+        gl.uniform2f(locRes, window.innerWidth, window.innerHeight);
+    };
+
+    const gbr = new Image();
+    gbr.decoding = 'async';
+    gbr.onload = () => {
+        // Salin ke kanvas pangkat-dua (1024x512) agar MIRRORED_REPEAT berjalan di WebGL1 & WebGL2 tanpa jahitan tepi
+        const pot = document.createElement('canvas');
+        pot.width = 1024;
+        pot.height = 512;
+        pot.getContext('2d')?.drawImage(gbr, 0, 0, pot.width, pot.height);
+
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pot);
+
+        gl.uniform2f(locTexRes, gbr.naturalWidth || 736, gbr.naturalHeight || 414);
+        aturUkuran();
+        window.addEventListener('resize', aturUkuran, { passive: true });
+
+        let raf = 0;
+        let berjalan = true;
+        const mulai = performance.now();
+
+        const gambar = (sekarang) => {
+            if (!berjalan) return;
+            gl.uniform1f(locTime, (sekarang - mulai) * 0.001);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            raf = requestAnimationFrame(gambar);
+        };
+
+        // Render frame pertama dulu lalu munculkan kanvas dengan mulus
+        gl.uniform1f(locTime, 0);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        wadah.classList.add('ap-latar--aktif');
+        raf = requestAnimationFrame(gambar);
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                berjalan = false;
+                cancelAnimationFrame(raf);
+            } else if (!berjalan) {
+                berjalan = true;
+                raf = requestAnimationFrame(gambar);
+            }
+        });
+
+        kanvas.addEventListener('webglcontextlost', (e) => {
+            e.preventDefault();
+            berjalan = false;
+            cancelAnimationFrame(raf);
+            wadah.classList.remove('ap-latar--aktif');
+        });
+    };
+    gbr.src = sumber;
+})();

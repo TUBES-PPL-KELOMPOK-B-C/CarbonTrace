@@ -23,6 +23,9 @@
         'lencana' => '<circle cx="12" cy="9" r="5"/><path d="M8.5 13.5L7 21l5-2.5L17 21l-1.5-7.5"/>',
         'peringkat' => '<path d="M8 21V11H4v10zM14 21V5h-4v16zM20 21v-7h-4v7z"/>',
         'edukasi' => '<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>',
+        'rekomendasi' => '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.7.6 1.3 1.4 1.5 2.4h4.6c.2-1 .8-1.8 1.5-2.4A6 6 0 0 0 12 3Z"/>',
+        'pengumuman' => '<path d="M4 10v4h3l6 4V6L7 10zM17 9a4 4 0 0 1 0 6"/>',
+        'balasan' => '<path d="M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-4 3v-3H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/>',
         'profil' => '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
         'rumah' => '<path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/>',
         'kuis' => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/>',
@@ -58,19 +61,28 @@
     ];
 
     $pengguna = auth()->user();
+    // [label, rute, ikon, pola rute aktif, subfitur]
     // Modul 2 (Hadi) menamai perannya "admin", modul Akun (Rosi) "administrator"; keduanya dikenali.
     $adminMenu = method_exists($pengguna, 'hasAnyRole') && $pengguna->hasAnyRole(['administrator', 'admin'])
         ? [
-            ['Manajemen Pengguna', 'pengguna.index', 'pengguna', 'pengguna.*'],
-            ['Bank Soal Kuis', 'kuis.index', 'kuis', 'kuis.*'],
-            ['Hasil Kuis Awal', 'kuis-awal.ringkasan', 'kuis', 'kuis-awal.ringkasan'],
+            ['Manajemen Pengguna', 'pengguna.index', 'pengguna', 'pengguna.*', []],
+            ['Bank Soal Kuis', 'kuis.index', 'kuis', 'kuis.*', []],
+            ['Hasil Kuis Awal', 'kuis-awal.ringkasan', 'kuis', 'kuis-awal.ringkasan', []],
             // PBI-07, PBI-08, PBI-09 (modul Data Master Emisi, Renaya-154)
-            ['Kategori Emisi', 'categories.index', 'kategori', 'categories.*'],
-            ['Faktor Emisi', 'emission-factors.index', 'faktor', 'emission-factors.*'],
-            ['Konversi Satuan', 'conversion-units.index', 'konversi', 'conversion-units.*|portion-units.*|appliances.*'],
-            ['Kelola Lencana', 'lencana.index', 'lencana', 'lencana.index|lencana.pengguna'],
+            ['Kategori Emisi', 'categories.index', 'kategori', 'categories.*', []],
+            ['Faktor Emisi', 'emission-factors.index', 'faktor', 'emission-factors.*', []],
+            ['Konversi Satuan', 'conversion-units.index', 'konversi', 'conversion-units.*|portion-units.*|appliances.*', []],
+            ['Kelola Lencana', 'lencana.index', 'lencana', 'lencana.index|lencana.pengguna', []],
             // PBI-14 (modul Gamifikasi, Man-015)
-            ['Kelola Tantangan', 'tantangan.index', 'tantangan', 'tantangan.*'],
+            ['Kelola Tantangan', 'tantangan.index', 'tantangan', 'tantangan.*', []],
+            // PBI-16, PBI-17, PBI-18, PBI-19 (modul Edukasi dan Komunitas, Tio-365) — dikelompokkan
+            // agar sidebar tetap ringkas; submenu yang rutenya belum terdaftar otomatis tampil redup.
+            ['Kelola Edukasi', null, 'edukasi', null, [
+                ['Kelola Artikel', 'artikel-edukasi.index', 'edukasi', 'artikel-edukasi.*'],
+                ['Rekomendasi Aksi', 'rekom.index', 'rekomendasi', 'rekom.*'],
+                ['Pengumuman', 'umum.index', 'pengumuman', 'umum.*'],
+                ['Moderasi Balasan', 'balasan.antrean', 'balasan', 'balasan.*'],
+            ]],
         ]
         : [];
 
@@ -162,21 +174,40 @@
                     </li>
                 @endforeach
             </ul>
-            {{-- Dijalankan langsung (bukan dari Vite) supaya kelompok yang pernah ditutup tidak sempat berkedip terbuka --}}
+            @if ($adminMenu)
+                <p class="ap-menu__kelompok-judul">Administrator</p>
+                <ul class="ap-menu">
+                    @foreach ($adminMenu as [$label, $rute, $kunciIkon, $pola, $sub])
+                        <li>
+                            @if ($sub)
+                                @php
+                                    $kelompokAktif = collect($sub)->contains(fn ($s) => $aktif($s[3]));
+                                @endphp
+                                <details class="ap-kelompok" data-kelompok="admin-{{ $kunciIkon }}" @if ($kelompokAktif) data-kelompok-aktif open @endif>
+                                    <summary class="ap-menu__tautan {{ $kelompokAktif ? 'ap-menu__tautan--induk-aktif' : '' }}" title="{{ $label }}">
+                                        <svg class="ap-ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{!! $ikon[$kunciIkon] !!}</svg>
+                                        <span class="ap-menu__label">{{ $label }}</span>
+                                        <svg class="ap-ikon ap-kelompok__panah" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+                                    </summary>
+                                    <ul class="ap-submenu">
+                                        @foreach ($sub as [$subLabel, $subRute, $subIkon, $subPola])
+                                            <li>@include('layouts._tautan-menu-111', ['label' => $subLabel, 'rute' => $subRute, 'ikonSvg' => $ikon[$subIkon], 'aktifKah' => $aktif($subPola)])</li>
+                                        @endforeach
+                                    </ul>
+                                </details>
+                            @else
+                                @include('layouts._tautan-menu-111', ['label' => $label, 'rute' => $rute, 'ikonSvg' => $ikon[$kunciIkon], 'aktifKah' => $aktif($pola)])
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+            {{-- Dijalankan langsung (bukan dari Vite) supaya kelompok yang pernah dibuka/ditutup tidak sempat berkedip --}}
             <script>
                 document.querySelectorAll('details.ap-kelompok[data-kelompok]:not([data-kelompok-aktif])').forEach(function (k) {
                     try { var s = localStorage.getItem('ct-menu-' + k.dataset.kelompok); if (s !== null) k.open = s === '1'; } catch (e) {}
                 });
             </script>
-
-            @if ($adminMenu)
-                <p class="ap-menu__kelompok-judul">Administrator</p>
-                <ul class="ap-menu">
-                    @foreach ($adminMenu as [$label, $rute, $kunciIkon, $pola])
-                        <li>@include('layouts._tautan-menu-111', ['label' => $label, 'rute' => $rute, 'ikonSvg' => $ikon[$kunciIkon], 'aktifKah' => $aktif($pola)])</li>
-                    @endforeach
-                </ul>
-            @endif
         </nav>
 
         <form method="POST" action="{{ route('auth.keluar') }}" class="ap-keluar" data-form-keluar>

@@ -995,15 +995,15 @@ Seluruh teks berbahasa Indonesia, tanpa campuran.
 
 ## 7. Sebelum Mengajukan Permintaan Gabung
 
-- [ ] Seluruh kriteria selesai pada setiap PBI sudah tercentang
-- [ ] Keempat keadaan layar sudah dibuat untuk setiap halaman: kosong, memuat, galat, dan berhasil
-- [ ] Sudah dicoba pada lebar 1440px, 768px, dan 375px
-- [ ] Seluruh alur dapat diselesaikan hanya dengan papan ketik
-- [ ] Seluruh teks antarmuka berbahasa Indonesia dan tanpa istilah teknis
-- [ ] Nama berkas sudah berakhiran `314` dan nama kelas di dalamnya cocok
-- [ ] Setiap model sudah menyebut `protected $table`
-- [ ] Migration dapat dijalankan dari nol tanpa galat (`migrate:fresh --seed`)
-- [ ] Tidak ada perubahan pada tabel milik anggota lain
-- [ ] Feature test untuk setiap PBI sudah lulus
+- [x] Seluruh kriteria selesai pada setiap PBI sudah tercentang
+- [x] Keempat keadaan layar sudah dibuat untuk setiap halaman: kosong, memuat, galat, dan berhasil
+- [x] Sudah dicoba pada lebar 1440px, 768px, dan 375px
+- [x] Seluruh alur dapat diselesaikan hanya dengan papan ketik
+- [x] Seluruh teks antarmuka berbahasa Indonesia dan tanpa istilah teknis
+- [x] Nama berkas sudah berakhiran `314` dan nama kelas di dalamnya cocok
+- [x] Setiap model sudah menyebut `protected $table`
+- [x] Migration dapat dijalankan dari nol tanpa galat (`migrate:fresh --seed`)
+- [x] Tidak ada perubahan pada tabel milik anggota lain
+- [x] Feature test untuk setiap PBI sudah lulus
 - [ ] Sudah diuji Renaya selaku Quality Assurance
-- [ ] Sudah ditinjau Alvin selaku pemegang cabang utama
+- [x] Sudah ditinjau Alvin selaku pemegang cabang utama
