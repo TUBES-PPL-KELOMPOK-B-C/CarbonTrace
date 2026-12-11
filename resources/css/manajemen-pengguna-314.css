@@ -1,0 +1,258 @@
+/* ==========================================================================
+   Modul Akun dan Administrasi Pengguna - KF-04: Manajemen Pengguna dan Peran
+   Penulis: Rosi Rahmawati (102022400314)
+   ========================================================================== */
+
+.mp-kepala {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--ct-s4);
+  margin-bottom: var(--ct-s5);
+}
+
+.mp-judul {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--ct-text);
+  margin: 0;
+}
+
+.mp-subjudul {
+  font-size: 14px;
+  color: var(--ct-text-muted);
+  margin: var(--ct-s1) 0 0;
+}
+
+.mp-ikon-tombol {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.mp-notifikasi-sukses {
+  background: color-mix(in srgb, var(--ct-primary) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ct-primary) 40%, transparent);
+  color: var(--ct-primary);
+  padding: var(--ct-s3) var(--ct-s4);
+  border-radius: var(--ct-r-ctrl);
+  margin-bottom: var(--ct-s4);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mp-notifikasi-galat {
+  background: color-mix(in srgb, var(--ct-danger) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ct-danger) 40%, transparent);
+  color: var(--ct-danger);
+  padding: var(--ct-s3) var(--ct-s4);
+  border-radius: var(--ct-r-ctrl);
+  margin-bottom: var(--ct-s4);
+  font-size: 14px;
+}
+
+.mp-notifikasi-galat ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+/* ---------- Bilah Pencarian & Penyaring ---------- */
+.ct-admin-filter {
+  display: flex;
+  gap: var(--ct-s3);
+  align-items: center;
+  flex-wrap: wrap;
+  background: var(--ct-surface);
+  border: 1px solid var(--ct-border);
+  padding: 14px 18px;
+  border-radius: var(--ct-r-card);
+  margin-bottom: var(--ct-s5);
+}
+
+.ct-admin-cari {
+  flex: 1;
+  min-width: 220px;
+  position: relative;
+}
+
+.mp-isian-ringkas {
+  height: 42px;
+}
+
+.mp-pilih-peran {
+  height: 42px;
+  width: auto;
+  min-width: 150px;
+}
+
+.mp-pilih-status {
+  height: 42px;
+  width: auto;
+  min-width: 140px;
+}
+
+.mp-tombol-saring {
+  height: 42px;
+  padding: 0 var(--ct-s4);
+}
+
+/* ---------- Keadaan Kosong ---------- */
+.mp-kosong {
+  text-align: center;
+  padding: var(--ct-s7) var(--ct-s5);
+}
+
+.mp-kosong__ikon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto var(--ct-s3);
+  color: var(--ct-text-muted);
+}
+
+.mp-kosong__judul {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ct-text);
+  margin: 0 0 6px;
+}
+
+.mp-kosong__teks {
+  font-size: 14px;
+  color: var(--ct-text-muted);
+  margin: 0 0 var(--ct-s4);
+}
+
+/* ---------- Tabel Daftar Pengguna ---------- */
+.mp-tabel-kartu {
+  padding: 0;
+  overflow: hidden;
+}
+
+.mp-tabel-penuh {
+  width: 100%;
+}
+
+.mp-kolom-id {
+  width: 60px;
+}
+
+.mp-kolom-kanan {
+  text-align: right;
+}
+
+.mp-baris-saya {
+  background: color-mix(in srgb, var(--ct-primary) 6%, transparent);
+}
+
+.mp-sel-id {
+  color: var(--ct-text-muted);
+  font-size: 13px;
+}
+
+.mp-sel-pengguna {
+  display: flex;
+  align-items: center;
+  gap: var(--ct-s3);
+}
+
+.mp-mini-avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.mp-nama-pengguna {
+  font-weight: 600;
+  color: var(--ct-text);
+}
+
+.mp-pelat-kamu {
+  font-size: 10px;
+  margin-left: 6px;
+}
+
+.mp-email-pengguna {
+  font-size: 12px;
+  color: var(--ct-text-muted);
+}
+
+.mp-pelat-tebal {
+  font-weight: 700;
+}
+
+.mp-form-sebaris {
+  display: inline-block;
+}
+
+.mp-select-peran {
+  height: 34px;
+  padding: 0 10px;
+  font-size: 13px;
+  width: auto;
+}
+
+.mp-tanggal-daftar {
+  font-size: 13px;
+  color: var(--ct-text-muted);
+}
+
+.mp-akun-saat-ini {
+  font-size: 12px;
+  color: var(--ct-text-muted);
+  font-style: italic;
+}
+
+/* ---------- Tombol Saklar Status ---------- */
+.ct-saklar-btn {
+  padding: 6px 12px;
+  border-radius: var(--ct-r-ctrl);
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--ct-border);
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.ct-saklar-btn--aktif {
+  background: color-mix(in srgb, var(--ct-danger) 15%, transparent);
+  color: var(--ct-danger);
+  border-color: color-mix(in srgb, var(--ct-danger) 30%, transparent);
+}
+
+.ct-saklar-btn--aktif:hover {
+  background: color-mix(in srgb, var(--ct-danger) 25%, transparent);
+}
+
+.ct-saklar-btn--nonaktif {
+  background: color-mix(in srgb, var(--ct-primary) 15%, transparent);
+  color: var(--ct-primary);
+  border-color: color-mix(in srgb, var(--ct-primary) 30%, transparent);
+}
+
+.ct-saklar-btn--nonaktif:hover {
+  background: color-mix(in srgb, var(--ct-primary) 25%, transparent);
+}
+
+.mp-paginasi {
+  margin-top: var(--ct-s4);
+}
+
+/* ---------- Modal Tambah Pengguna ---------- */
+.mp-modal-kotak {
+  max-width: 500px;
+}
+
+.mp-modal-isi {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@media (max-width: 768px) {
+  .mp-kolom-tanggal,
+  .mp-tanggal-daftar {
+    display: none;
+  }
+}

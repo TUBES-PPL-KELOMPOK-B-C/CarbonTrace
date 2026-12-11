@@ -3,8 +3,8 @@
 @section('judul', 'Papan Peringkat')
 
 @push('aset')
-    {{-- Lewat @vite: berkas hasil build diberi hash (papan-peringkat-314-xxxx.css), jadi asset() tanpa hash tidak ditemukan --}}
-    @vite('resources/css/papan-peringkat-314.css')
+    {{-- Lewat @vite: ikut muat bingkai-avatar-015.css agar style bingkai tetap termuat saat pindah tab via AJAX --}}
+    @vite(['resources/css/papan-peringkat-314.css', 'resources/css/bingkai-avatar-015.css'])
 @endpush
 
 @section('isi')
@@ -205,6 +205,29 @@
                         @endforeach
                     </tbody>
                 </table>
+
+                {{-- Kontrol Paginasi Tabel Papan Peringkat --}}
+                @if ($totalHalaman > 1)
+                    <nav class="ct-paginasi" id="nav-paginasi-peringkat" aria-label="Navigasi halaman papan peringkat">
+                        <button type="button"
+                                class="ct-tombol ct-tombol--sekunder ct-paginasi__btn"
+                                id="btn-halaman-sebelumnya"
+                                onclick="gantiHalaman(stateHalaman - 1)"
+                                @disabled($halaman <= 1)>
+                            &larr; Sebelumnya
+                        </button>
+                        <span class="ct-paginasi__info" id="info-halaman-peringkat" aria-live="polite">
+                            Halaman {{ $halaman }} dari {{ $totalHalaman }}
+                        </span>
+                        <button type="button"
+                                class="ct-tombol ct-tombol--sekunder ct-paginasi__btn"
+                                id="btn-halaman-berikutnya"
+                                onclick="gantiHalaman(stateHalaman + 1)"
+                                @disabled($halaman >= $totalHalaman)>
+                            Berikutnya &rarr;
+                        </button>
+                    </nav>
+                @endif
             </div>
         @endif
     </div>
@@ -252,11 +275,31 @@
 <script>
     let statePeriode = '{{ $periode }}';
     let stateUrut = '{{ $urut }}';
+    let stateHalaman = {{ $halaman }};
+    let stateTotalHalaman = {{ $totalHalaman }};
     const myUserId = {{ auth()->id() ?? 0 }};
+    const urutanTab = ['minggu', 'bulan', 'semua'];
+
+    // Aksesibilitas: pindah tab periode memakai tombol panah kiri/kanan pada keyboard
+    document.querySelectorAll('.ct-tablist [role="tab"]').forEach((tabEl, idx) => {
+        tabEl.addEventListener('keydown', function(e) {
+            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+            e.preventDefault();
+            const arah = e.key === 'ArrowRight' ? 1 : -1;
+            const targetIdx = (idx + arah + urutanTab.length) % urutanTab.length;
+            const periodeTarget = urutanTab[targetIdx];
+            const tombolTarget = document.getElementById('tab-' + periodeTarget);
+            if (tombolTarget) {
+                tombolTarget.focus();
+                gantiPeriode(periodeTarget);
+            }
+        });
+    });
 
     function gantiPeriode(periodeBaru) {
         if (statePeriode === periodeBaru) return;
         statePeriode = periodeBaru;
+        stateHalaman = 1;
 
         // Perbarui atribut aria dan kelas aktif pada tab
         document.querySelectorAll('.ct-tab-item').forEach(btn => {
@@ -275,6 +318,13 @@
     function gantiUrutan(urutanBaru) {
         if (stateUrut === urutanBaru) return;
         stateUrut = urutanBaru;
+        stateHalaman = 1;
+        muatDataDariApi();
+    }
+
+    function gantiHalaman(halamanBaru) {
+        if (halamanBaru < 1 || halamanBaru > stateTotalHalaman || halamanBaru === stateHalaman) return;
+        stateHalaman = halamanBaru;
         muatDataDariApi();
     }
 
@@ -292,7 +342,7 @@
         if (wadahKonten) wadahKonten.style.opacity = '0.4';
 
         try {
-            const url = `{{ route('peringkat.data') }}?periode=${statePeriode}&urut=${stateUrut}&halaman=1`;
+            const url = `{{ route('peringkat.data') }}?periode=${statePeriode}&urut=${stateUrut}&halaman=${stateHalaman}`;
             const respon = await fetch(url, {
                 headers: {
                     'Accept': 'application/json',
@@ -332,7 +382,7 @@
         const gaya = escapeHtml(bingkai.gaya || 'cincin');
         const logam = escapeHtml(bingkai.logam || 'perunggu');
         const nama = escapeHtml(bingkai.nama || '');
-        return `<span class="ct-bingkai ct-bingkai--kecil ct-bingkai--${logam} ct-bingkai--${gaya}" data-bingkai="${Number(bingkai.id)}" title="Bingkai lencana ${nama}">${avatarHtml}</span>`;
+        return `<span class="ct-bingkai ct-bingkai--kecil ct-bingkai--${logam} ct-bingkai--${gaya}" data-bingkai="${Number(bingkai.id)}" title="Bingkai lencana ${nama}">${avatarHtml}<span class="ct-bingkai__lencana" aria-hidden="true">★</span><span class="sr-only">Memakai bingkai lencana ${nama}</span></span>`;
     }
 
     function renderPeringkat(json) {
@@ -396,6 +446,15 @@
             if (elStreak) elStreak.textContent = `🔥 ${json.saya.streak} hari`;
             if (elPenurunan) elPenurunan.textContent = json.saya.penurunan > 0 ? `${formatAngka(json.saya.penurunan)}%` : '-';
         }
+
+        // Perbarui status tombol paginasi
+        stateTotalHalaman = Math.max(1, Math.ceil(total / 20));
+        const infoHal = document.getElementById('info-halaman-peringkat');
+        const btnPrev = document.getElementById('btn-halaman-sebelumnya');
+        const btnNext = document.getElementById('btn-halaman-berikutnya');
+        if (infoHal) infoHal.textContent = `Halaman ${stateHalaman} dari ${stateTotalHalaman}`;
+        if (btnPrev) btnPrev.disabled = stateHalaman <= 1;
+        if (btnNext) btnNext.disabled = stateHalaman >= stateTotalHalaman;
     }
 </script>
 @endsection
