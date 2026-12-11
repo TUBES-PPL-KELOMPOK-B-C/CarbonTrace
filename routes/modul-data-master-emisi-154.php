@@ -2,15 +2,17 @@
 
 use App\Http\Controllers\ApplianceController;
 use App\Http\Controllers\ConversionUnitController;
-use App\Http\Controllers\EmissionFactorController;
+use App\Http\Controllers\ManajemenFaktorEmisiController154;
 use App\Http\Controllers\ManajemenKategoriEmisiController154;
 use App\Http\Controllers\PortionUnitController;
 use App\Http\Middleware\PastikanAdministrator314;
 use Illuminate\Support\Facades\Route;
 
-// Rute API publik/pengguna yang sudah ada (akan direvisi lengkap di PBI-08 & PBI-09)
+// Endpoint JSON Faktor Emisi aktif untuk form pencatatan aktivitas (akses: auth)
 Route::middleware('auth')->group(function () {
-    Route::get('/api/faktor-emisi', [EmissionFactorController::class, 'apiIndex'])
+    Route::get('/api/faktor-emisi', [ManajemenFaktorEmisiController154::class, 'data'])
+        ->name('faktor.data');
+    Route::get('/api/faktor-emisi-master', [ManajemenFaktorEmisiController154::class, 'data'])
         ->name('api.faktor-emisi.index');
 });
 
@@ -37,10 +39,22 @@ Route::middleware(['auth', PastikanAdministrator314::class])
             ->name('categories.index');
 
         // =========================================================================
-        // PBI-08 (SCRUM-9): Manajemen Faktor Emisi (sementara tetap aktif)
+        // PBI-08 (SCRUM-9): Manajemen Faktor Emisi
         // =========================================================================
-        Route::resource('emission-factors', EmissionFactorController::class)
-            ->except(['show']);
+        Route::get('/faktor-emisi', [ManajemenFaktorEmisiController154::class, 'index'])
+            ->name('faktor.index');
+        Route::post('/faktor-emisi', [ManajemenFaktorEmisiController154::class, 'store'])
+            ->name('faktor.store');
+        Route::put('/faktor-emisi/{faktor}', [ManajemenFaktorEmisiController154::class, 'update'])
+            ->name('faktor.update');
+        Route::patch('/faktor-emisi/{faktor}/arsip', [ManajemenFaktorEmisiController154::class, 'arsip'])
+            ->name('faktor.arsip');
+        Route::patch('/faktor-emisi/{faktor}/aktifkan', [ManajemenFaktorEmisiController154::class, 'aktifkan'])
+            ->name('faktor.aktifkan');
+
+        // Alias kompatibilitas URL lama (/admin/emission-factors)
+        Route::get('/emission-factors', [ManajemenFaktorEmisiController154::class, 'index'])
+            ->name('emission-factors.index');
 
         // =========================================================================
         // PBI-09 (SCRUM-10): Acuan Konversi Satuan (sementara tetap aktif)
