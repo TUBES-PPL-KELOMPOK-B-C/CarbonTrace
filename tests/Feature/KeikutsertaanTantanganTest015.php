@@ -760,4 +760,146 @@ class KeikutsertaanTantanganTest015 extends TestCase
         $this->assertNotSame(5.0, (float) $baris->baseline_emission);
         $this->assertSame('berjalan', $baris->status);
     }
+
+    // --- Tantangan Saya dipisah per bagian dan kartu mengajak mencatat (11 Des 2026) ----------
+
+    private function ikutLangsung(Challenge015 $tantangan, array $ubah = []): void
+    {
+        ChallengeUser015::query()->create($ubah + [
+            'user_id' => $this->pengguna->id,
+            'challenge_id' => $tantangan->id,
+            'status' => 'berjalan',
+            'progress' => 0,
+            'joined_at' => now(),
+        ]);
+    }
+
+    public function test_tantangan_saya_dipisah_berjalan_akan_datang_dan_riwayat(): void
+    {
+        $this->ikutLangsung($this->tantangan(['title' => 'Tantangan Lampau', 'start_date' => '2026-11-01', 'end_date' => '2026-11-10']), ['status' => 'gagal']);
+        $this->ikutLangsung($this->tantangan(['title' => 'Tantangan Nanti', 'start_date' => '2026-12-01', 'end_date' => '2026-12-14']));
+        $this->ikutLangsung($this->tantangan(['title' => 'Tantangan Kini']));
+
+        $this->actingAs($this->pengguna)->get(route('ikut.index'))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'id="bagian-berjalan"', 'Tantangan Kini',
+                'id="bagian-akan-datang"', 'Tantangan Nanti',
+                'id="bagian-riwayat"', 'Tantangan Lampau',
+            ], false);
+    }
+
+    public function test_bagian_berjalan_tetap_tampil_dengan_ajakan_saat_kosong(): void
+    {
+        $this->ikutLangsung($this->tantangan(['start_date' => '2026-11-01', 'end_date' => '2026-11-10']), ['status' => 'gagal']);
+
+        $this->actingAs($this->pengguna)->get(route('ikut.index'))
+            ->assertOk()
+            ->assertSee('Tidak ada tantangan yang sedang berjalan.')
+            ->assertSee('id="bagian-riwayat"', false)
+            ->assertDontSee('id="bagian-akan-datang"', false);
+    }
+
+    public function test_riwayat_menampilkan_poin_yang_benar_benar_diterima(): void
+    {
+        $lulus = $this->tantangan(['title' => 'Tantangan Lulus', 'start_date' => '2026-11-01', 'end_date' => '2026-11-10']);
+        $gagal = $this->tantangan(['title' => 'Tantangan Gagal', 'start_date' => '2026-11-01', 'end_date' => '2026-11-05']);
+        $this->ikutLangsung($lulus, ['status' => 'selesai', 'progress' => 30]);
+        $this->ikutLangsung($gagal, ['status' => 'gagal', 'progress' => 5]);
+        PointLog015::create([
+            'user_id' => $this->pengguna->id,
+            'points' => 150,
+            'reason' => PointLog015::alasanHadiah($lulus->id),
+            'created_at' => now(),
+        ]);
+
+        // Riwayat diurutkan dari yang paling baru berakhir.
+        $this->actingAs($this->pengguna)->get(route('ikut.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['Tantangan Lulus', 'Poin diperoleh', '150', 'Tantangan Gagal', 'Poin diperoleh', 'Tidak ada']);
+    }
+
+    public function test_kartu_berjalan_mengajak_mencatat_dan_menyebut_waktu_hitung(): void
+    {
+        $tantangan = $this->tantangan();
+
+        // Mendaftar langsung menghitung sekali, jadi waktunya tercatat pukul 09.00 WIB.
+        $this->actingAs($this->pengguna)->post(route('ikut.store', $tantangan));
+
+        $this->actingAs($this->pengguna)->get(route('ikut.index'))
+            ->assertOk()
+            ->assertSee('data-ajak-catat', false)
+            ->assertSee(route('aktivitas.create'), false)
+            ->assertSee('Terakhir dihitung 23 Nov, 09.00')
+            ->assertSee('Belum ada aktivitas yang tercatat selama tantangan.');
+    }
+
+    public function test_kartu_yang_belum_dihitung_tidak_mengaku_sudah_dihitung(): void
+    {
+        $this->ikutLangsung($this->tantangan());
+
+        $this->actingAs($this->pengguna)->get(route('ikut.index'))
+            ->assertOk()
+            ->assertSee('Belum dihitung. Angka pertamamu muncul setelah perhitungan malam nanti.')
+            ->assertDontSee('Terakhir dihitung');
+    }
+
+    public function test_tantangan_akan_datang_tidak_menampilkan_batang_kemajuan(): void
+    {
+        $tantangan = $this->tantangan(['start_date' => '2026-12-01', 'end_date' => '2026-12-14']);
+        $this->ikutLangsung($tantangan);
+
+        $this->actingAs($this->pengguna)->get(route('ikut.index'))
+            ->assertOk()
+            ->assertDontSee('data-kemajuan-isi="'.$tantangan->id.'"', false)
+            ->assertDontSee('data-ajak-catat', false);
+    }
+
+    public function test_perbarui_mencatat_waktu_hitung_walau_angkanya_tetap(): void
+    {
+        $tantangan = $this->tantangan();
+        $this->pesertaTerhitung($tantangan);
+        $penghitung = app(PenghitungKemajuanTantangan015::class);
+
+        // Satu jam kemudian, tanpa catatan baru: angkanya sama, tetapi waktu hitungnya maju.
+        Carbon::setTestNow(Carbon::parse('2026-11-23 10:00', 'Asia/Jakarta'));
+        $this->assertFalse($penghitung->perbarui($this->keikutsertaan($tantangan)));
+
+        $this->assertSame(
+            '2026-11-23 10:00',
+            $this->keikutsertaan($tantangan)->calculated_at->timezone('Asia/Jakarta')->format('Y-m-d H:i')
+        );
+    }
+
+    public function test_mendaftar_ulang_mengosongkan_waktu_hitung_lama(): void
+    {
+        $tantangan = $this->tantangan(['start_date' => '2026-12-01', 'end_date' => '2026-12-14']);
+        $this->ikutLangsung($tantangan, ['status' => 'mundur', 'calculated_at' => now()->subDay()]);
+
+        $this->actingAs($this->pengguna)->post(route('ikut.store', $tantangan));
+
+        // Tantangan yang belum mulai tetap dihitung saat mendaftar; yang penting waktu lamanya
+        // tidak terbawa: kalau ada, nilainya waktu pendaftaran kedua.
+        $waktu = $this->keikutsertaan($tantangan)->calculated_at;
+        $this->assertTrue($waktu === null || $waktu->equalTo(now()));
+    }
+
+    public function test_kartu_yang_baru_diikuti_disorot_dan_diberi_label(): void
+    {
+        $tantangan = $this->tantangan();
+        $lain = $this->tantangan(['title' => 'Tantangan Lain']);
+        $this->ikutLangsung($lain);
+
+        $this->actingAs($this->pengguna)->post(route('ikut.store', $tantangan))
+            ->assertSessionHas('baru_diikuti', $tantangan->id);
+
+        $this->actingAs($this->pengguna)->withSession(['baru_diikuti' => $tantangan->id])
+            ->get(route('ikut.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['data-baru-diikuti', 'ct-tantangan-kartu--baru', 'Baru kamu ikuti', 'Seminggu Tanpa Motor'], false);
+
+        // Tanpa penanda di sesi, tidak ada kartu yang disorot.
+        $this->actingAs($this->pengguna)->get(route('ikut.index'))
+            ->assertDontSee('Baru kamu ikuti');
+    }
 }

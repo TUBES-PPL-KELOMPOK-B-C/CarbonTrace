@@ -143,9 +143,10 @@ class PenghitungKemajuanTantangan015
             || $keikutsertaan->baseline_is_fallback !== $hasil['garis_dasar_pengganti']
             || $this->angkaBerbeda($keikutsertaan->current_avg, $hasil['rata_sekarang']);
 
-        if ($berubah) {
-            $keikutsertaan->simpanKolom($nilai);
-        }
+        // Waktu hitung selalu ditulis, juga saat angkanya tetap: kartu menampilkan "Terakhir
+        // dihitung", dan angka yang tidak berubah tetap hasil hitungan malam itu. Nilai kembalian
+        // tetap $berubah, karena perintah penjadwal menghitung baris yang angkanya berubah.
+        $keikutsertaan->simpanKolom($nilai + ['calculated_at' => CarbonImmutable::now()]);
 
         if ($status === 'selesai') {
             $dibayar = $this->bayarHadiah($keikutsertaan->pengguna, $tantangan);

@@ -1373,3 +1373,55 @@
 @media (prefers-reduced-motion: reduce) {
     .ct-segmen__pilih > span, .ct-tahap__warna .ct-opsi__logam { transition: none; }
 }
+
+/* --------------------------------------------------------------------------
+   PBI-15 Tantangan Saya: bagian Berjalan, Akan Datang, Riwayat
+   -------------------------------------------------------------------------- */
+.ct-tantangan-bagian + .ct-tantangan-bagian {
+    margin-top: var(--ct-s6, 32px);
+}
+
+.ct-tantangan-bagian__judul {
+    display: flex;
+    align-items: center;
+    gap: var(--ct-s2);
+    margin: 0 0 var(--ct-s3);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ct-text);
+}
+
+.ct-tantangan-bagian__jumlah {
+    min-width: 22px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--ct-surface-2, var(--ct-border));
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 20px;
+    text-align: center;
+    color: var(--ct-text-muted);
+}
+
+/* Label teks, bukan hanya sorotan warna: kartu baru tetap dikenali tanpa animasi. */
+.ct-tantangan-kartu__baru-label {
+    margin: var(--ct-s2) 0 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ct-primary);
+}
+
+/* Keadaan berhasil (README): kartu yang baru diikuti masuk dengan gerak singkat, lalu
+   bingkainya menyala sekali. Hanya untuk yang tidak memilih kurangi gerak. */
+@media (prefers-reduced-motion: no-preference) {
+    .ct-tantangan-kartu--baru {
+        animation:
+            ct-kartu-masuk 420ms cubic-bezier(.2, .7, .2, 1) both,
+            ct-kartu-sorot 1600ms ease-out 450ms both;
+    }
+}
+
+@keyframes ct-kartu-masuk {
+    from { opacity: 0; transform: translateY(12px) scale(.98); }
+    to   { opacity: 1; transform: none; }
+}

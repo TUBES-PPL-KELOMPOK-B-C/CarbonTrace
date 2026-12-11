@@ -466,8 +466,15 @@ class GamifikasiTest015 extends DuskTestCase
         $this->browse(function (Browser $browser) use ($pengguna, $tantangan) {
             $modal = '#modal-mundur-'.$tantangan->id;
 
+            $tombol = '[data-buka-modal="modal-mundur-'.$tantangan->id.'"]';
+
+            // Tombol digulir ke tengah dulu: tanpa itu WebDriver hanya menggulir sampai tepi bawah
+            // layar, tempat bilah navigasi bawah menutupi tombolnya dan menerima kliknya.
             $browser->loginAs($pengguna)->visit('/tantangan-saya')
-                ->click('[data-buka-modal="modal-mundur-'.$tantangan->id.'"]')
+                ->waitFor($tombol)
+                ->script("document.querySelector('{$tombol}').scrollIntoView({block: 'center'});");
+
+            $browser->click($tombol)
                 ->waitFor($modal)
                 ->assertSeeIn($modal, 'Poin yang sudah kamu peroleh tidak ditarik kembali')
                 ->within($modal, fn (Browser $m) => $m->press('Ya, mundur'))

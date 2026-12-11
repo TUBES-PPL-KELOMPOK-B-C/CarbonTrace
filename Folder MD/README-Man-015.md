@@ -647,6 +647,21 @@ emisi sebelum ikut. Perhitungan pembanding inilah yang membuatnya berat.
 - Poin hadiah yang masuk membersihkan cache papan peringkat PBI-20 (`papan_peringkat_{periode}_{urut}`),
   supaya poin baru langsung terlihat.
 - Peserta tantangan yang ditutup admin tidak dihitung ulang (lihat PBI-14).
+- Waktu hitung terakhir disimpan di `challenge_user.calculated_at` dan selalu ditulis setiap kali
+  kemajuan dihitung, juga saat angkanya tetap. `updated_at` tidak dipakai karena hanya bergeser
+  saat angkanya berubah. Mendaftar ulang mengosongkannya.
+
+**Peningkatan Tantangan Saya (11 Des 2026)**
+
+- Halaman dipisah menjadi tiga bagian: **Berjalan** (paling dekat berakhir di atas), **Akan Datang**,
+  dan **Riwayat** (tantangan yang sudah lewat atau dibatalkan admin). Bagian Berjalan selalu tampil;
+  saat kosong, kalimatnya mengarahkan ke Cari Tantangan.
+- Kartu Berjalan punya tombol utama **Catat Aktivitas** (ke `aktivitas.create`) dan tulisan
+  "Terakhir dihitung 11 Des, 00.30", atau "Belum dihitung" kalau penjadwal belum menghitungnya.
+- Kartu Akan Datang tidak menampilkan batang kemajuan, karena tantangannya belum dimulai.
+- Kartu Riwayat menampilkan **Poin diperoleh** dari `point_logs`, bukan janji `reward_points`.
+- Keadaan berhasil: setelah mendaftar, kartu yang baru diikuti diberi label "Baru kamu ikuti",
+  digulir ke layar, dan masuk dengan animasi singkat (dilewati bila pengguna memilih kurangi gerak).
 #### Skema Migrasi
 
 ```php
@@ -770,7 +785,7 @@ hitungan penjadwal harian, bukan dihitung ulang pada setiap pemuatan halaman. `g
 - [x] Memastikan: poin hadiah muncul di point_logs tepat satu kali
 - [x] Memastikan: papan peringkat membaca angka ini tanpa perubahan apa pun di modul Akun
 
-Seluruhnya ada di `tests/Feature/KeikutsertaanTantanganTest015.php` (32 tes), termasuk penjadwal
+Seluruhnya ada di `tests/Feature/KeikutsertaanTantanganTest015.php` (42 tes), termasuk penjadwal
 dengan lebih dari 200 peserta, filter kategori, garis dasar pengganti, mendaftar ulang setelah
 mundur, dan API yang membaca angka tersimpan tanpa menghitung ulang.
 
@@ -790,6 +805,8 @@ mundur, dan API yang membaca angka tersimpan tanpa menghitung ulang.
 | Command | `app/Console/Commands/HitungKemajuanTantangan015.php` (`tantangan:hitung-kemajuan`) |
 | View tantangan saya | `resources/views/gamifikasi/keikutsertaan-tantangan-015/index.blade.php` |
 | View cari tantangan | `resources/views/gamifikasi/keikutsertaan-tantangan-015/daftar.blade.php` |
+| Partial kartu tantangan saya | `resources/views/gamifikasi/keikutsertaan-tantangan-015/_kartu-tantangan-saya-015.blade.php` |
+| Migration | `database/migrations/2026_12_11_000001_tambah_waktu_hitung_challenge_user_table_015.php` |
 | Seeder | `database/seeders/KeikutsertaanTantanganSeeder015.php` |
 | Feature Test | `tests/Feature/KeikutsertaanTantanganTest015.php` |
 
