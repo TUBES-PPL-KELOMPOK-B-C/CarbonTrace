@@ -139,10 +139,11 @@
     text-align: center;
 }
 
-/* Pin di rak tidak dipasang lurus semua: kemiringan kecil yang berselang, lalu tegak dan
-   sedikit naik saat disentuh. */
+/* Pita di rak tergantung dari gespernya dan tidak lurus semua: kemiringan kecil yang
+   berselang, lalu tegak dan sedikit naik saat disentuh. */
 .ct-rak__medali .ct-medali {
     margin-bottom: var(--ct-s1);
+    transform-origin: 50% 0;
     transform: rotate(var(--g015-miring, 0deg));
     transition: transform 200ms ease-out;
 }
@@ -195,6 +196,9 @@
 }
 
 .ct-lencana__gembok svg { width: 12px; height: 12px; }
+
+.ct-medali--kecil .ct-lencana__gembok { width: 16px; height: 16px; right: -5px; bottom: 2px; }
+.ct-medali--kecil .ct-lencana__gembok svg { width: 9px; height: 9px; }
 
 .ct-lencana__status {
     font-size: 12px;

@@ -178,7 +178,7 @@
          kali bentuk, ikon, angka, atau logam tahap berubah. --}}
     <div class="ct-pratinjau-medali" data-pratinjau-medali>
         @include('gamifikasi.manajemen-lencana-015._medali-015', [
-            'lencana' => $lencana ?? new Badge015(['shape' => 'bulat', 'metal' => $logamAkhir, 'icon' => 'bintang']),
+            'lencana' => $lencana ?? new Badge015(['shape' => Badge015::bentukUntukJenis($jenisDipilih), 'metal' => $logamAkhir, 'icon' => 'bintang']),
             'ukuran' => 'besar',
         ])
         <div class="ct-pratinjau-medali__isi">
@@ -197,7 +197,7 @@
                     <span class="ct-opsi__kartu">
                         @include('gamifikasi.manajemen-lencana-015._medali-015', [
                             'lencana' => new Badge015(['shape' => $kunci, 'metal' => 'perak']),
-                            'ukuran' => 'mikro', 'tanpaIkon' => true,
+                            'ukuran' => 'kecil', 'tanpaIkon' => true,
                         ])
                         <span class="ct-opsi__label">{{ $label }}</span>
                     </span>

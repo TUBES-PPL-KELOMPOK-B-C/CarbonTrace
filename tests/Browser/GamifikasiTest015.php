@@ -276,10 +276,10 @@ class GamifikasiTest015 extends DuskTestCase
                 ->waitFor('#tambah-name')
                 // Tiga tahap bawaan: perunggu, perak, emas. Medali penuh memakai logam tahap terakhir.
                 ->assertAttributeContains($pratinjau, 'class', 'ct-medali--emas')
-                ->click('label[for="tambah-shape-perisai"]')
+                ->click('label[for="tambah-shape-walet"]')
                 ->click('label[for="tambah-tiers-2-logam-obsidian"]')
                 ->click('label[for="tambah-icon-mahkota"]')
-                ->assertAttributeContains($pratinjau, 'class', 'ct-medali--perisai')
+                ->assertAttributeContains($pratinjau, 'class', 'ct-medali--walet')
                 ->assertAttributeContains($pratinjau, 'class', 'ct-medali--obsidian')
                 // Contoh bingkai ikut berganti ke logam tahap terakhir.
                 ->assertAttributeContains('label[for="tambah-frame_style-gerigi"] .ct-bingkai', 'class', 'ct-bingkai--obsidian')
@@ -294,14 +294,14 @@ class GamifikasiTest015 extends DuskTestCase
         });
 
         $lencana = Badge015::where('name', 'Juara Desember')->first();
-        $this->assertSame(['perisai', 'obsidian', 'mahkota', 'gerigi'], [$lencana->shape, $lencana->metal, $lencana->icon, $lencana->frame_style]);
+        $this->assertSame(['walet', 'obsidian', 'mahkota', 'gerigi'], [$lencana->shape, $lencana->metal, $lencana->icon, $lencana->frame_style]);
         $this->assertSame(['perunggu', 'perak', 'obsidian'], array_column($lencana->tahapan(), 'logam'));
     }
 
     public function test_pengguna_memakai_lalu_melepas_bingkai_dari_galeri(): void
     {
         $pengguna = $this->buatPengguna();
-        $lencana = Badge015::create(['name' => 'Juara Desember', 'icon' => 'mahkota', 'shape' => 'perisai', 'metal' => 'emas',
+        $lencana = Badge015::create(['name' => 'Juara Desember', 'icon' => 'mahkota', 'shape' => 'walet', 'metal' => 'emas',
             'frame_style' => 'aurora', 'type' => 'aktivitas', 'required_value' => 50, 'is_active' => true]);
         DB::table('badge_user')->insert(['user_id' => $pengguna->id, 'badge_id' => $lencana->id, 'earned_at' => now()]);
 

@@ -811,7 +811,7 @@ class ManajemenLencanaTest015 extends TestCase
         $this->actingAs($this->admin)
             ->post(route('lencana.store'), $this->isian(['shape' => 'segitiga', 'metal' => 'plastik']))
             ->assertSessionHasErrors([
-                'shape' => 'Bentuk medali belum benar. Pilih bulat, perisai, heksagon, bintang, atau belah ketupat.',
+                'shape' => 'Bentuk medali belum benar. Pilih runcing, datar, lengkung, ekor walet, atau zigzag.',
                 'metal' => 'Warna logam belum benar. Pilih perunggu, perak, emas, zamrud, atau obsidian.',
             ]);
 
@@ -821,7 +821,7 @@ class ManajemenLencanaTest015 extends TestCase
     public function test_admin_merakit_medali_dan_menandai_pemberi_bingkai(): void
     {
         $this->actingAs($this->admin)
-            ->post(route('lencana.store'), $this->isian(['shape' => 'perisai', 'metal' => 'emas', 'frame_style' => 'daun']))
+            ->post(route('lencana.store'), $this->isian(['shape' => 'walet', 'metal' => 'emas', 'frame_style' => 'daun']))
             ->assertSessionHasNoErrors();
         // Tanpa medali di isian: rupa bawaan, sama dengan tampilan sebelum fitur ini.
         $this->actingAs($this->admin)
@@ -829,32 +829,32 @@ class ManajemenLencanaTest015 extends TestCase
             ->assertSessionHasNoErrors();
 
         $rakitan = Badge015::where('name', 'Pengumpul Poin')->first();
-        $this->assertSame('ct-medali--perisai ct-medali--emas', $rakitan->kelasMedali());
+        $this->assertSame('ct-medali--walet ct-medali--emas', $rakitan->kelasMedali());
         $this->assertSame('daun', $rakitan->frame_style);
 
         $polos = Badge015::where('name', 'Polos')->first();
-        $this->assertSame('ct-medali--bulat ct-medali--zamrud', $polos->kelasMedali());
+        $this->assertSame('ct-medali--runcing ct-medali--zamrud', $polos->kelasMedali());
         $this->assertNull($polos->frame_style);
     }
 
-    public function test_bentuk_bawaan_mengikuti_jenis_syarat_dan_belah_ketupat_diterima(): void
+    public function test_bentuk_bawaan_mengikuti_jenis_syarat_dan_zigzag_diterima(): void
     {
         // Tanpa bentuk di isian: bentuk bawaan jenisnya, bukan selalu bulat.
         $this->actingAs($this->admin)
             ->post(route('lencana.store'), $this->isian(['name' => 'Runtut', 'type' => 'runtutan', 'required_value' => '7']))
             ->assertSessionHasNoErrors();
-        $this->assertSame('ketupat', Badge015::where('name', 'Runtut')->value('shape'));
+        $this->assertSame('zigzag', Badge015::where('name', 'Runtut')->value('shape'));
 
-        // Admin tetap boleh memilih bentuk lain, termasuk belah ketupat untuk jenis apa pun.
+        // Admin tetap boleh memilih bentuk lain, termasuk zigzag untuk jenis apa pun.
         $this->actingAs($this->admin)
-            ->post(route('lencana.store'), $this->isian(['name' => 'Ketupat Poin', 'shape' => 'ketupat']))
+            ->post(route('lencana.store'), $this->isian(['name' => 'Zigzag Poin', 'shape' => 'zigzag']))
             ->assertSessionHasNoErrors();
-        $this->assertSame('ct-medali--ketupat ct-medali--zamrud', Badge015::where('name', 'Ketupat Poin')->first()->kelasMedali());
+        $this->assertSame('ct-medali--zigzag ct-medali--zamrud', Badge015::where('name', 'Zigzag Poin')->first()->kelasMedali());
 
-        // Formulir tambah langsung memilih bentuk jenis bawaannya (poin = bulat).
+        // Formulir tambah langsung memilih bentuk jenis bawaannya (poin = runcing).
         $this->actingAs($this->admin)->get(route('lencana.index'))->assertOk()
-            ->assertSee('value="ketupat"', false)
-            ->assertSee('Ketupat</span>', false);
+            ->assertSee('value="zigzag"', false)
+            ->assertSee('Ekor walet</span>', false);
     }
 
     public function test_bingkai_hanya_bisa_dipakai_dari_lencana_yang_diraih_dan_memberi_bingkai(): void
@@ -911,14 +911,14 @@ class ManajemenLencanaTest015 extends TestCase
             ['p' => $this->pengguna]);
         $this->assertSame('<span class="ap-avatar">M</span>', trim($polos));
 
-        $lencana = $this->lencana(['name' => 'Juara Musim', 'frame_style' => 'cincin', 'metal' => 'emas', 'shape' => 'perisai']);
+        $lencana = $this->lencana(['name' => 'Juara Musim', 'frame_style' => 'cincin', 'metal' => 'emas', 'shape' => 'walet']);
         $this->raih($lencana);
         app(\App\Services\BingkaiAvatar015::class)->pakai($this->pengguna, $lencana);
 
         $this->blade('<x-bingkai-avatar :pengguna="$p" ukuran="besar"><span class="ap-avatar">M</span></x-bingkai-avatar>',
             ['p' => $this->pengguna])
             ->assertSee('ct-bingkai ct-bingkai--besar ct-bingkai--emas ct-bingkai--cincin', false)
-            ->assertSee('ct-medali--perisai ct-medali--emas', false)
+            ->assertSee('ct-medali--walet ct-medali--emas', false)
             ->assertSee('<span class="ap-avatar">M</span>', false)
             ->assertSee('Memakai bingkai lencana Juara Musim');
     }
@@ -1169,9 +1169,9 @@ class ManajemenLencanaTest015 extends TestCase
         $this->assertSame('1000.5000', $lencana->required_value);
         $this->assertSame('emas', $lencana->metal);
         // Medali di galeri mengikuti tahap tertinggi yang dicapai; 0 = belum ada tahap.
-        $this->assertSame('ct-medali--bulat ct-medali--perunggu', $lencana->kelasMedali(0));
-        $this->assertSame('ct-medali--bulat ct-medali--perak', $lencana->kelasMedali(2));
-        $this->assertSame('ct-medali--bulat ct-medali--emas', $lencana->kelasMedali());
+        $this->assertSame('ct-medali--runcing ct-medali--perunggu', $lencana->kelasMedali(0));
+        $this->assertSame('ct-medali--runcing ct-medali--perak', $lencana->kelasMedali(2));
+        $this->assertSame('ct-medali--runcing ct-medali--emas', $lencana->kelasMedali());
     }
 
     public function test_angka_tahap_harus_naik_dan_paling_banyak_lima(): void

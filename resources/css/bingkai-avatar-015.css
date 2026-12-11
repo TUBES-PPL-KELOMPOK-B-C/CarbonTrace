@@ -27,94 +27,124 @@
     --g015-1: #7C8B96; --g015-2: #2B343B; --g015-3: #0A0E11; --g015-ikon: #A3E635;
 }
 
-/* --- Bentuk: satu clip-path dipakai lapisan luar dan dalam ----------------
-   Siluet harus terbaca di 40px, jadi lekukannya tegas. Bintang dan belah ketupat punya muka
-   yang lebih sempit, sehingga ikonnya sedikit diperkecil (--g015-ikon-skala). */
-.ct-medali--bulat    { --g015-bentuk: circle(50% at 50% 50%); }
-.ct-medali--perisai  { --g015-bentuk: polygon(50% 0, 94% 12%, 94% 50%, 82% 75%, 50% 100%, 18% 75%, 6% 50%, 6% 12%); }
-.ct-medali--heksagon { --g015-bentuk: polygon(25% 6.7%, 75% 6.7%, 100% 50%, 75% 93.3%, 25% 93.3%, 0 50%); }
-.ct-medali--bintang  {
-    --g015-bentuk: polygon(50% 2%, 68.2% 26.9%, 97.6% 36.5%, 79.5% 61.6%, 79.4% 92.5%, 50% 83%,
-        20.6% 92.5%, 20.5% 61.6%, 2.4% 36.5%, 31.8% 26.9%);
-    --g015-ikon-skala: 0.34;
+/* --- Ujung pita: potongan bawah kain --------------------------------------- */
+.ct-medali--runcing  { --g015-bentuk: polygon(0 0, 100% 0, 100% 76.9%, 50% 100%, 0 76.9%); }
+.ct-medali--datar    { --g015-bentuk: polygon(0 0, 100% 0, 100% 96%, 95% 100%, 5% 100%, 0 96%); }
+.ct-medali--lengkung {
+    --g015-bentuk: polygon(0 0, 100% 0, 100% 76.9%, 98.3% 82.9%, 93.3% 88.5%, 85.4% 93.2%, 75% 96.9%,
+        62.9% 99.2%, 50% 100%, 37.1% 99.2%, 25% 96.9%, 14.6% 93.2%, 6.7% 88.5%, 1.7% 82.9%, 0 76.9%);
 }
-.ct-medali--bintang .ct-medali__ikon { transform: translateY(6%); }
-.ct-medali--ketupat  { --g015-bentuk: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); --g015-ikon-skala: 0.4; }
+.ct-medali--walet    { --g015-bentuk: polygon(0 0, 100% 0, 100% 100%, 50% 80.8%, 0 100%); }
+.ct-medali--zigzag   { --g015-bentuk: polygon(0 0, 100% 0, 100% 100%, 75% 86.5%, 50% 100%, 25% 86.5%, 0 100%); }
 
-/* --- Medali: pin enamel ---------------------------------------------------
-   Tepi logam dua nada (terang di atas, gelap di bawah) dan muka enamel datar satu nada.
-   Ketebalan pin dari bayangan tegas 2px, bukan bayangan kabur. */
+/* --- Medali: pita kain bordir ------------------------------------------------
+   Kain bertekstur tenun berwarna logam tahap, jahitan putus-putus di tepi, gesper logam di
+   atas, dan ikon dari benang terang yang timbul. Ketebalan dari bayangan tegas 2px. */
 .ct-medali {
-    --g015-ukuran: 64px;
-    --g015-ikon-skala: 0.5;
+    --g015-ukuran: 48px;
     position: relative;
-    display: inline-grid;
-    place-items: center;
+    display: inline-block;
     flex: none;
     width: var(--g015-ukuran);
-    height: var(--g015-ukuran);
-    filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.4));
+    height: calc(var(--g015-ukuran) * 1.625);
+    filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.45)) drop-shadow(0 5px 6px rgba(0, 0, 0, 0.22));
 }
 
-.ct-medali--mikro { --g015-ukuran: 28px; }
-.ct-medali--kecil { --g015-ukuran: 40px; }
-.ct-medali--besar { --g015-ukuran: 88px; }
+.ct-medali--mikro { --g015-ukuran: 18px; }
+.ct-medali--kecil { --g015-ukuran: 28px; }
+.ct-medali--besar { --g015-ukuran: 64px; }
 
-.ct-medali__logam,
-.ct-medali__dalam {
+.ct-medali__kain {
     position: absolute;
-    clip-path: var(--g015-bentuk);
-}
-
-/* Lapisan luar = tepi logam. */
-.ct-medali__logam {
     inset: 0;
-    background: linear-gradient(180deg, var(--g015-1) 0%, var(--g015-2) 50%, var(--g015-3) 100%);
+    clip-path: var(--g015-bentuk);
+    background:
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px 3px),
+        repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.12) 0 1px, transparent 1px 3px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.28), transparent 18%, rgba(255, 255, 255, 0.06) 50%, transparent 82%, rgba(0, 0, 0, 0.28)),
+        linear-gradient(180deg, color-mix(in srgb, var(--g015-2) 88%, #fff) 0%, var(--g015-2) 40%, color-mix(in srgb, var(--g015-2) 75%, #000) 100%);
 }
 
-/* Lapisan dalam = muka enamel: hampir datar, hanya sedikit lebih terang di atas. */
-.ct-medali__dalam {
-    inset: 10%;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--g015-1) 30%, var(--g015-2)) 0%, var(--g015-2) 55%);
+.ct-medali__gesper {
+    position: absolute;
+    top: 0;
+    left: -4%;
+    right: -4%;
+    height: 9%;
+    border-radius: 2px;
+    background: linear-gradient(180deg, var(--g015-1), var(--g015-2) 55%, var(--g015-3));
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
 }
 
+.ct-medali__jahit {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.ct-medali__jahit path {
+    display: none;
+    fill: none;
+    stroke: color-mix(in srgb, var(--g015-1) 85%, transparent);
+    stroke-width: 1.3;
+    stroke-dasharray: 3 2.4;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.ct-medali--runcing  .ct-medali__jahit [data-ujung="runcing"],
+.ct-medali--datar    .ct-medali__jahit [data-ujung="datar"],
+.ct-medali--lengkung .ct-medali__jahit [data-ujung="lengkung"],
+.ct-medali--walet    .ct-medali__jahit [data-ujung="walet"],
+.ct-medali--zigzag   .ct-medali__jahit [data-ujung="zigzag"] { display: inline; }
+
+/* Di ukuran mikro jahitan hanya jadi bintik, jadi dihilangkan. */
+.ct-medali--mikro .ct-medali__jahit { display: none; }
+
+/* Ikon bordir: benang terang dengan bayangan di bawah, seperti jahitan yang timbul. */
 .ct-medali__ikon {
-    position: relative;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 24%;
     display: grid;
     place-items: center;
-    color: var(--g015-ikon);
+    color: var(--g015-1);
 }
 
 .ct-medali__ikon svg {
-    width: calc(var(--g015-ukuran) * var(--g015-ikon-skala));
-    height: calc(var(--g015-ukuran) * var(--g015-ikon-skala));
-    stroke-width: 2.25;
+    width: calc(var(--g015-ukuran) * 0.5);
+    height: calc(var(--g015-ukuran) * 0.5);
+    stroke-width: 2.6;
+    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 -0.5px 0 rgba(255, 255, 255, 0.25));
 }
 
 .ct-medali--terkunci {
-    filter: grayscale(1) brightness(0.72) drop-shadow(0 2px 0 rgba(0, 0, 0, 0.4));
+    filter: grayscale(1) brightness(0.72) drop-shadow(0 2px 0 rgba(0, 0, 0, 0.45));
     opacity: 0.85;
 }
 
-/* Lencana pemberi bingkai: satu garis cahaya menyapu muka medali, sekali, saat medalinya
-   disentuh atau baru diraih. Tidak berulang sendiri. Hanya bila gerak diizinkan. */
+/* Lencana pemberi bingkai: satu garis cahaya menyapu kain, sekali, saat pitanya disentuh atau
+   baru diraih. Tidak berulang sendiri. Hanya bila gerak diizinkan. */
 @media (prefers-reduced-motion: no-preference) {
-    .ct-medali--berkilau .ct-medali__dalam::after {
+    .ct-medali--berkilau .ct-medali__kain::after {
         content: "";
         position: absolute;
         inset: 0;
-        background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.5) 50%, transparent 65%);
+        background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.45) 50%, transparent 65%);
         background-size: 250% 100%;
         background-position: 130% 0;
     }
 
-    :hover > .ct-medali--berkilau .ct-medali__dalam::after,
-    .ct-medali--berkilau:hover .ct-medali__dalam::after,
-    .ct-medali--berkilau.ct-medali--muncul .ct-medali__dalam::after {
+    :hover > .ct-medali--berkilau .ct-medali__kain::after,
+    .ct-medali--berkilau:hover .ct-medali__kain::after,
+    .ct-medali--berkilau.ct-medali--muncul .ct-medali__kain::after {
         animation: g015-kilau 900ms ease-out 1 both;
     }
 
-    .ct-medali--berkilau.ct-medali--muncul .ct-medali__dalam::after { animation-delay: 1s; }
+    .ct-medali--berkilau.ct-medali--muncul .ct-medali__kain::after { animation-delay: 1s; }
 }
 
 @keyframes g015-kilau {
@@ -210,7 +240,7 @@
 }
 
 .ct-bingkai__lencana.ct-medali {
-    --g015-ukuran: var(--g015-mini);
+    --g015-ukuran: calc(var(--g015-mini) * 0.7);
     position: absolute;
     right: calc(var(--g015-mini) * -0.25);
     bottom: calc(var(--g015-mini) * -0.25);

@@ -49,27 +49,26 @@ class Badge015 extends Model
     // di galeri memakai logam tahap tertinggi yang sudah dicapai, jadi lencana besar berganti
     // warna seiring kemajuan (misalnya 300 perunggu, 500 perak, 1000 emas).
     public const BENTUK = [
-        'bulat' => 'Bulat',
-        'perisai' => 'Perisai',
-        'heksagon' => 'Heksagon',
-        'bintang' => 'Bintang',
-        'ketupat' => 'Ketupat',
+        'runcing' => 'Runcing',
+        'datar' => 'Datar',
+        'lengkung' => 'Lengkung',
+        'walet' => 'Ekor walet',
+        'zigzag' => 'Zigzag',
     ];
 
-    // Bentuk bawaan per jenis syarat, supaya bentuk medali punya arti: poin = koin, aktivitas =
-    // perisai, emisi = heksagon (molekul), tantangan = bintang, runtutan = belah ketupat.
-    // Admin tetap boleh memilih bentuk lain di formulir.
+    // Medali berupa pita kain bordir; bentuk = potongan ujung bawah pitanya. Bawaan per jenis
+    // syarat supaya ujungnya punya arti. Admin tetap boleh memilih ujung lain di formulir.
     public const BENTUK_JENIS = [
-        'poin' => 'bulat',
-        'aktivitas' => 'perisai',
-        'emisi' => 'heksagon',
-        'tantangan' => 'bintang',
-        'runtutan' => 'ketupat',
+        'poin' => 'runcing',
+        'aktivitas' => 'datar',
+        'emisi' => 'lengkung',
+        'tantangan' => 'walet',
+        'runtutan' => 'zigzag',
     ];
 
     public static function bentukUntukJenis(?string $jenis): string
     {
-        return self::BENTUK_JENIS[$jenis] ?? 'bulat';
+        return self::BENTUK_JENIS[$jenis] ?? 'runcing';
     }
 
     public const LOGAM = [
@@ -144,12 +143,12 @@ class Badge015 extends Model
                     ->whereDate('ends_at', '>=', $hariIni)));
     }
 
-    // Kelas CSS medali rakitan: "ct-medali--perisai ct-medali--emas". Tanpa $tahap, logamnya dari
+    // Kelas CSS medali rakitan: "ct-medali--walet ct-medali--emas". Tanpa $tahap, logamnya dari
     // tahap terakhir (rupa lencana penuh). Dengan $tahap (1-based), logam tahap itu; 0 berarti
     // belum ada tahap, jadi logam tahap pertama. Nilai yang tidak dikenali jatuh ke bawaan.
     public function kelasMedali(?int $tahap = null): string
     {
-        $bentuk = array_key_exists((string) $this->shape, self::BENTUK) ? $this->shape : 'bulat';
+        $bentuk = array_key_exists((string) $this->shape, self::BENTUK) ? $this->shape : self::bentukUntukJenis($this->type);
 
         return "ct-medali--{$bentuk} ct-medali--".$this->logamTahap($tahap);
     }
