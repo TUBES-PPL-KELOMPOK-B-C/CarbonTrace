@@ -674,7 +674,7 @@ emisi sebelum ikut. Perhitungan pembanding inilah yang membuatnya berat.
 - Halaman dipisah menjadi tiga bagian: **Berjalan** (paling dekat berakhir di atas), **Akan Datang**,
   dan **Riwayat** (tantangan yang sudah lewat atau dibatalkan admin). Bagian Berjalan selalu tampil;
   saat kosong, kalimatnya mengarahkan ke Cari Tantangan.
-- Kartu Berjalan punya tombol utama **Catat Aktivitas** (ke `aktivitas.create`) dan tulisan
+- Kartu Berjalan punya tombol **Catat Aktivitas** (ke `aktivitas.create`) dan tulisan
   "Terakhir dihitung 11 Des, 00.30", atau "Belum dihitung" kalau penjadwal belum menghitungnya.
 - Kartu Akan Datang tidak menampilkan batang kemajuan, karena tantangannya belum dimulai.
 - Kartu Riwayat menampilkan **Poin diperoleh** dari `point_logs`, bukan janji `reward_points`.
@@ -753,8 +753,9 @@ hitungan penjadwal harian, bukan dihitung ulang pada setiap pemuatan halaman. `g
 
 **Komponen antarmuka**
 
-- Kartu tantangan: judul, kategori, sisa hari, target penurunan, poin hadiah
-- Batang kemajuan dengan persentase dan angka nyata di bawahnya: "Sebelum ikut 4,8 kg CO2e/hari, Sekarang 1,8 kg CO2e/hari", disertai catatan bila garis dasarnya perkiraan
+- Kartu Cari Tantangan: judul dan sisa hari, kategori dan periode, uraian, lalu target turun dan poin hadiah sebagai dua angka utama
+- Perbandingan emisi harian (`_banding-emisi-015`): batang "Sebelum ikut" dan "Sekarang" pada skala yang sama, garis tegak di batas target, lalu hasilnya ("Turun 18%, target turun 10%"). Batang berwarna kuning kalau emisinya naik. Menggantikan batang 0-100% (12 Des 2026), yang tampak hampir kosong walau target 10% sudah tercapai
+- Paling banyak satu catatan per kartu; garis dasar pengganti disebut di labelnya: "Sebelum ikut (rata-rata pengguna lain)"
 - Tombol "Ikuti" berubah jadi "Sedang Diikuti" setelah ditekan
 - Penanda sisa waktu yang berubah warna saat tersisa kurang dari tiga hari
 - Modal konfirmasi saat mengundurkan diri, menjelaskan poin tidak ditarik
@@ -782,7 +783,7 @@ hitungan penjadwal harian, bukan dihitung ulang pada setiap pemuatan halaman. `g
 
 **Komponen dan kelas CSS yang dipakai**
 
-`<x-kartu>`, `.ct-kemajuan`, `.ct-pelat`, `<x-modal>`, `<x-kosong>`, `<x-notifikasi>`
+`<x-kartu>`, `.ct-banding`, `.ct-tantangan-taruhan`, `.ct-pelat`, `<x-modal>`, `<x-kosong>`, `<x-notifikasi>`
 
 #### Kasus Batas
 

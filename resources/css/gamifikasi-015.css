@@ -827,42 +827,122 @@
     height: 100%;
 }
 
-.ct-tantangan-rincian {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--ct-s2) var(--ct-s4);
-    margin: var(--ct-s4) 0 0;
+.ct-tantangan-kartu__kepala {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--ct-s3);
 }
 
-.ct-tantangan-rincian dt {
-    font-size: 12px;
-    color: var(--ct-text-muted);
-}
+.ct-tantangan-kartu__kepala .ct-pelat { flex: none; white-space: nowrap; }
 
-.ct-tantangan-rincian dd {
+.ct-tantangan-kartu__judul {
     margin: 0;
-    font-size: 14px;
+    font-size: 17px;
     font-weight: 600;
+    line-height: 1.4;
     color: var(--ct-text);
 }
 
-.ct-kemajuan__teks {
-    margin: var(--ct-s2) 0 0;
+.ct-tantangan-kartu__meta,
+.ct-tantangan-kartu__catatan {
+    margin: var(--ct-s1) 0 0;
     font-size: 13px;
+    line-height: 1.5;
     color: var(--ct-text-muted);
 }
 
+.ct-tantangan-kartu__uraian {
+    margin: var(--ct-s3) 0 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ct-text);
+}
+
+.ct-tantangan-kartu__poin { margin: var(--ct-s4) 0 0; font-size: 14px; color: var(--ct-text-muted); }
+.ct-tantangan-kartu__poin strong { font-weight: 600; color: var(--ct-text); font-variant-numeric: tabular-nums; }
+
+/* Dua angka utama di Cari Tantangan. */
+.ct-tantangan-taruhan {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ct-s4);
+    margin: var(--ct-s4) 0 var(--ct-s2);
+}
+
+.ct-tantangan-taruhan dt { font-size: 13px; color: var(--ct-text-muted); }
+
+.ct-tantangan-taruhan dd {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--ct-text);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Perbandingan emisi harian: dua batang satu skala. Garis tegak menandai batas target. */
+.ct-banding { display: grid; gap: var(--ct-s3); margin-top: var(--ct-s5); }
+
+.ct-banding__baris {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--ct-s1) var(--ct-s3);
+    font-size: 13px;
+}
+
+.ct-banding__label { color: var(--ct-text-muted); }
+.ct-banding__angka { color: var(--ct-text); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.ct-banding__jalur {
+    position: relative;
+    grid-column: 1 / -1;
+    height: 8px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--ct-text) 10%, transparent);
+}
+
+.ct-banding__isi {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--ct-text) 42%, transparent);
+}
+
+.ct-banding__isi--kini { background: var(--ct-primary); }
+.ct-banding__isi--naik { background: var(--ct-warning); }
+
+.ct-banding__target {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--ct-text);
+    box-shadow: 0 0 0 2px #0a2a20; /* celah sewarna kartu supaya garisnya lepas dari batang */
+}
+
+.ct-banding__hasil { margin: var(--ct-s1) 0 0; font-size: 14px; color: var(--ct-text-muted); }
+.ct-banding__hasil strong { font-weight: 600; color: var(--ct-text); }
+.ct-banding__hasil strong.ct-banding__tercapai { color: var(--ct-primary); }
+
 /* Sisa waktu: tulisannya yang berubah, warnanya hanya penegas — bukan satu-satunya penanda. */
 .ct-sisa-waktu {
-    margin: var(--ct-s3) 0 0;
+    flex: none;
     font-size: 13px;
     color: var(--ct-text-muted);
+    white-space: nowrap;
 }
 
 .ct-sisa-waktu--mendesak {
     color: var(--ct-warning);
     font-weight: 600;
 }
+
+/* Mundur bisa dibatalkan orang kapan saja, tetapi bukan ajakan: warnanya diredam. */
+.ct-tantangan-kartu__aksi .ct-tombol.ct-tombol-mundur { color: var(--ct-text-muted); }
+.ct-tantangan-kartu__aksi .ct-tombol.ct-tombol-mundur:hover { color: var(--ct-text); }
 
 /* Tombol aksi didorong ke dasar kartu supaya seluruh kartu dalam satu baris rata bawahnya. */
 .ct-tantangan-kartu__aksi {

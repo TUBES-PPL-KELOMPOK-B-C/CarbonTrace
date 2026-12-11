@@ -111,9 +111,12 @@
                     (jawaban.data || []).forEach(function (baris) {
                         var isi = document.querySelector('[data-kemajuan-isi="' + baris.tantangan_id + '"]');
                         if (isi) {
-                            var batang = isi.querySelector('.ct-kemajuan__batang');
+                            var batang = isi.querySelector('[data-batang-kini]');
                             var wadah = isi.querySelector('[role="progressbar"]');
-                            if (batang) { batang.style.width = Math.min(100, Math.max(0, baris.progres)) + '%'; }
+                            if (batang && baris.rata_sekarang !== null && baris.garis_dasar !== null) {
+                                var skala = Math.max(baris.garis_dasar, baris.rata_sekarang, 0.0001);
+                                batang.style.width = (baris.rata_sekarang / skala * 100) + '%';
+                            }
                             if (wadah) { wadah.setAttribute('aria-valuenow', baris.progres); }
                         }
                         tampilkan(baris.tantangan_id);

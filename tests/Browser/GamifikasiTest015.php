@@ -519,8 +519,8 @@ class GamifikasiTest015 extends DuskTestCase
                 ->assertSee('5 kg CO2e/hari')
                 ->assertSee('4 kg CO2e/hari');
 
-            $lebar = $browser->script("return document.querySelector('{$isi} .ct-kemajuan__batang').style.width;")[0];
-            $this->assertSame('20%', $lebar);
+            $lebar = $browser->script("return document.querySelector('{$isi} [data-batang-kini]').style.width;")[0];
+            $this->assertSame('80%', $lebar, '4 dari 5 kg: batang Sekarang digambar pada skala emisi sebelum ikut');
         });
     }
 

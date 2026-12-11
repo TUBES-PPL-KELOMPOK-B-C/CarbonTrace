@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Badge015;
+use App\Models\Category;
 use App\Models\Challenge015;
 use App\Models\ChallengeUser015;
 use App\Models\User314;
@@ -38,27 +39,26 @@ class KondisiGamifikasiSeeder015 extends Seeder
     private function tantangan(PenghitungKemajuanTantangan015 $penghitung, $peserta, ?User314 $admin): void
     {
         $hariIni = Challenge015::hariIni();
-        // Kategori yang dipakai catatan aktivitas contoh, supaya kemajuan peserta bisa dihitung.
-        $kategori = DB::table('emission_factors')->orderBy('id')->value('category_id');
+        $this->catatanListrik($peserta);
 
         $daftar = [
-            // [judul, uraian, mulai (hari), akhir (hari), target %, poin, jumlah peserta, akhir cerita]
-            ['Pekan Cabut Colokan', 'Cabut colokan alat yang tidak dipakai sebelum tidur.', -6, 8, 10, 200, 4, null],
-            ['Seminggu Tanpa Lift', 'Pakai tangga untuk naik sampai tiga lantai.', -2, 9, 5, 100, 0, null],
-            ['Januari Hemat Energi', 'Awali tahun dengan pemakaian listrik yang lebih rendah.', 20, 50, 15, 400, 2, null],
-            ['Bawa Tumbler ke Kampus', 'Ganti botol sekali pakai dengan tumbler.', 7, 21, 8, 150, 0, null],
-            ['Kantin Tanpa Styrofoam', 'Bawa wadah makan sendiri ke kantin.', -10, 12, 12, 250, 3, 'ditutup'],
-            ['Tantangan Salah Periode', 'Dibuat dengan tanggal yang keliru.', 3, 17, 10, 100, 0, 'dihapus'],
-            ['Tantangan Ganda', 'Sama dengan tantangan yang sudah ada.', 5, 19, 20, 300, 0, 'dihapus'],
+            // [judul, kategori, uraian, mulai (hari), akhir (hari), target %, poin, jumlah peserta, akhir cerita]
+            ['Pekan Cabut Colokan', 'Listrik', 'Cabut colokan alat yang tidak dipakai sebelum tidur.', -6, 8, 10, 200, 4, null],
+            ['Seminggu Tanpa Lift', 'Listrik', 'Pakai tangga untuk naik sampai tiga lantai.', -2, 9, 5, 100, 0, null],
+            ['Januari Hemat Energi', 'Listrik', 'Awali tahun dengan pemakaian listrik yang lebih rendah.', 20, 50, 15, 400, 2, null],
+            ['Bawa Tumbler ke Kampus', 'Sampah & Limbah', 'Ganti botol sekali pakai dengan tumbler.', 7, 21, 8, 150, 0, null],
+            ['Kantin Tanpa Styrofoam', 'Sampah & Limbah', 'Bawa wadah makan sendiri ke kantin.', -10, 12, 12, 250, 3, 'ditutup'],
+            ['Tantangan Salah Periode', 'Listrik', 'Dibuat dengan tanggal yang keliru.', 3, 17, 10, 100, 0, 'dihapus'],
+            ['Tantangan Ganda', 'Listrik', 'Sama dengan tantangan yang sudah ada.', 5, 19, 20, 300, 0, 'dihapus'],
         ];
 
-        foreach ($daftar as [$judul, $uraian, $mulai, $akhir, $target, $poin, $jumlah, $akhirCerita]) {
+        foreach ($daftar as [$judul, $namaKategori, $uraian, $mulai, $akhir, $target, $poin, $jumlah, $akhirCerita]) {
             if (Challenge015::withTrashed()->where('title', $judul)->exists()) {
                 continue;
             }
 
             $baris = Challenge015::create([
-                'category_id' => $kategori,
+                'category_id' => Category::where('name', $namaKategori)->value('id'),
                 'title' => $judul,
                 'description' => $uraian,
                 'start_date' => $hariIni->addDays($mulai)->toDateString(),
@@ -89,6 +89,45 @@ class KondisiGamifikasiSeeder015 extends Seeder
                 $baris->delete();
             }
         }
+    }
+
+    // Catatan listrik harian peserta Pekan Cabut Colokan (target 10%), dengan hasil berbeda-beda
+    // supaya kartu Tantangan Saya memperlihatkan: lewat target, pas, belum sampai, dan naik.
+    private const CATATAN = 'Contoh catatan listrik (seeder kondisi)';
+
+    private function catatanListrik($peserta): void
+    {
+        $faktor = DB::table('emission_factors')
+            ->where('category_id', Category::where('name', 'Listrik')->value('id'))->orderBy('id')->first();
+
+        if (! $faktor || DB::table('activities')->where('note', self::CATATAN)->exists()) {
+            return;
+        }
+
+        $mulai = Challenge015::hariIni()->subDays(6);
+
+        foreach ($peserta->values() as $urutan => $orang) {
+            $turun = [0.18, 0.10, 0.04, -0.08][$urutan] ?? 0;
+
+            for ($hari = $mulai->subDays(15); ! $hari->greaterThan(Challenge015::hariIni()); $hari = $hari->addDay()) {
+                $kwh = $hari->lessThan($mulai) ? 5.0 : 5.0 * (1 - $turun);
+                DB::table('activities')->insert([
+                    'user_id' => $orang->id,
+                    'emission_factor_id' => $faktor->id,
+                    'amount' => $kwh,
+                    'emission' => round($kwh * (float) $faktor->factor_value, 4),
+                    'activity_date' => $hari->toDateString(),
+                    'note' => self::CATATAN,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        }
+
+        // Basis data yang sudah berisi tantangannya: kemajuan peserta dihitung ulang dari catatan baru.
+        ChallengeUser015::query()->with(['tantangan', 'pengguna'])
+            ->whereHas('tantangan', fn ($kueri) => $kueri->where('title', 'Pekan Cabut Colokan'))->get()
+            ->each(fn (ChallengeUser015 $ikut) => app(PenghitungKemajuanTantangan015::class)->perbarui($ikut));
     }
 
     private function lencana(PemeriksaSyaratLencana015 $pemeriksa, $peserta): void

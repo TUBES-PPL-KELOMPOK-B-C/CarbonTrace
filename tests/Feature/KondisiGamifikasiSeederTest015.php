@@ -35,7 +35,13 @@ class KondisiGamifikasiSeederTest015 extends TestCase
         $this->assertSame(0, $peraih('Legenda Tantangan'));
         $this->assertFalse((bool) Badge015::where('name', 'Edisi Percobaan')->value('is_active'));
 
-        $hitung = fn () => array_map(fn ($tabel) => DB::table($tabel)->count(), ['challenges', 'challenge_user', 'badges', 'badge_user', 'badge_milestones', 'point_logs']);
+        // Kategorinya sesuai isinya, dan peserta memperlihatkan hasil yang berbeda-beda.
+        $this->assertSame('Listrik', $jejak('Pekan Cabut Colokan')->kategori->name);
+        $this->assertSame('Sampah & Limbah', $jejak('Bawa Tumbler ke Kampus')->kategori->name);
+        $this->assertSame([18.0, 10.0, 4.0, 0.0], DB::table('challenge_user')->where('challenge_id', $jejak('Pekan Cabut Colokan')->id)
+            ->orderBy('user_id')->pluck('progress')->map(fn ($nilai) => round((float) $nilai, 1))->all());
+
+        $hitung = fn () => array_map(fn ($tabel) => DB::table($tabel)->count(), ['challenges', 'challenge_user', 'badges', 'badge_user', 'badge_milestones', 'point_logs', 'activities']);
         $sebelum = $hitung();
         $this->seed(KondisiGamifikasiSeeder015::class);
         $this->assertSame($sebelum, $hitung());

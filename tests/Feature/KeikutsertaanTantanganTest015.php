@@ -744,6 +744,16 @@ class KeikutsertaanTantanganTest015 extends TestCase
             ->assertDontSee('Perkiraan dari rata-rata pengguna lain');
     }
 
+    public function test_kartu_menyebut_emisi_yang_naik_dan_target_yang_tercapai(): void
+    {
+        $angka = ['baseline_emission' => 5, 'baseline_is_fallback' => false, 'calculated_at' => now()];
+        $this->ikutLangsung($this->tantangan(['title' => 'Emisi Naik', 'end_date' => '2026-12-01']), $angka + ['current_avg' => 6]);
+        $this->ikutLangsung($this->tantangan(['title' => 'Emisi Turun', 'end_date' => '2026-12-05', 'reduction_target' => 20]), $angka + ['current_avg' => 4, 'progress' => 20]);
+
+        $this->actingAs($this->pengguna)->get(route('ikut.index'))->assertOk()
+            ->assertSeeInOrder(['Emisi Naik', 'ct-banding__isi--naik', 'Naik 20%', 'Emisi Turun', 'ct-banding__tercapai', 'Turun 20%', 'target turun 20%'], false);
+    }
+
     public function test_mendaftar_ulang_menghitung_ulang_garis_dasar_dari_tanggal_baru(): void
     {
         $tantangan = $this->tantangan();
