@@ -4,8 +4,9 @@
      jadi boleh muncul berkali-kali di satu halaman.
      Dipanggil: @include('gamifikasi.manajemen-lencana-015._medali-015', [
          'lencana' => $lencana, 'ukuran' => 'sedang', 'terkunci' => false, 'tahap' => null, 'kelas' => ''])
-     ukuran (lebar pita; tingginya 1,625 kali): mikro (18px), kecil (28px, tabel dan baris galeri),
-     sedang (48px, rak galeri), besar (64px, pratinjau formulir).
+     ukuran (lebar pita; tingginya 1,625 kali): mikro (18px), kecil (28px, tabel admin),
+     sedang (48px, baris galeri dan pengumuman lencana baru), besar (64px, rak galeri dan
+     pratinjau formulir).
      tahap: null = rupa lencana penuh (logam tahap terakhir); angka = logam tahap itu.
      tanpaIkon: true = pita polos, misalnya di pilihan bentuk formulir admin. --}}
 @php
@@ -15,15 +16,22 @@
     $tahap = $tahap ?? null;
     $tanpaIkon = $tanpaIkon ?? false;
     $berkilau = ! $terkunci && $tahap === null && ($lencana?->memberiBingkai() ?? false);
-    // Angin acak per medali: lama ayunan, titik mulai, besar sudut, dan arah awalnya diundi tiap
-    // kali medali digambar, jadi medali yang bersebelahan tidak pernah bergoyang serempak.
+    // Angin acak per medali: lama ayunan, lama riak kain, titik mulai keduanya, besar sudut, dan
+    // arah awal diundi tiap kali medali digambar, jadi medali yang bersebelahan tidak pernah
+    // bergoyang serempak. Ayunan dan riak sengaja berbeda lamanya supaya gabungannya tidak
+    // berulang dengan pola yang sama.
     $angin = sprintf(
-        '--g015-angin-durasi: %.2fs; --g015-angin-tunda: -%.2fs; --g015-angin-sudut: %.2fdeg; --g015-angin-arah: %d',
-        mt_rand(280, 520) / 100,
-        mt_rand(0, 500) / 100,
-        mt_rand(150, 350) / 100,
+        '--g015-angin-durasi: %.2fs; --g015-angin-tunda: -%.2fs; --g015-angin-riak: %.2fs; '
+            .'--g015-angin-riak-tunda: -%.2fs; --g015-angin-sudut: %.2fdeg; --g015-angin-arah: %d',
+        mt_rand(220, 340) / 100,
+        mt_rand(0, 340) / 100,
+        mt_rand(150, 260) / 100,
+        mt_rand(0, 260) / 100,
+        mt_rand(120, 260) / 100,
         mt_rand(0, 1) ? 1 : -1,
     );
+    // Jeda acak animasi gulungan (kelas ct-medali--gulung), supaya medali tidak terbuka serempak.
+    $tundaBuka = sprintf('--g015-buka-tunda: %.2fs', mt_rand(10, 55) / 100);
 @endphp
 
 <span @class([
@@ -34,6 +42,7 @@
         'ct-medali--berkilau' => $berkilau,
         $kelas,
     ])
+    style="{{ $tundaBuka }}"
     aria-hidden="true">
     {{-- Bagian kain (kain, jahitan, ikon bordir) berayun tertiup angin dari bawah gesper;
          gesper dan gembok di luar pembungkus ini, jadi tetap diam. --}}

@@ -27,7 +27,7 @@
     ])
     @if ($baru) data-tahap-baru="{{ $baru['tahap'] }}" @endif>
     @include('gamifikasi.manajemen-lencana-015._medali-015', [
-        'lencana' => $lencana, 'ukuran' => 'kecil',
+        'lencana' => $lencana, 'ukuran' => 'sedang', 'kelas' => 'ct-medali--gulung',
         'terkunci' => $baris['tahap'] === 0,
         'tahap' => max(1, $baris['tahap']),
     ])

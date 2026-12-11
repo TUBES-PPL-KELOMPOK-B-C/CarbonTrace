@@ -136,15 +136,18 @@ class GamifikasiTest015 extends DuskTestCase
 
             // Animasinya benar-benar terpasang di Chrome, bukan hanya kelasnya. Chip poin sengaja
             // muncul lalu memudar, jadi yang diperiksa gayanya, bukan kelihatan-tidaknya saat ini.
-            [$isi, $chip, $angin] = $browser->script([
+            [$isi, $chip, $angin, $gesper] = $browser->script([
                 "return getComputedStyle(document.querySelector('[data-tahap-baru] .ct-jalur__isi')).animationName;",
                 "return getComputedStyle(document.querySelector('.ct-jalur__titik--baru .ct-jalur__chip')).animationName;",
-                "return getComputedStyle(document.querySelector('.ct-medali')).animationName;",
+                "return getComputedStyle(document.querySelector('.ct-medali__ayun')).animationName;",
+                "return getComputedStyle(document.querySelector('.ct-medali__gesper')).animationName;",
             ]);
             $this->assertSame('ct-jalur-gambar', $isi);
             $this->assertSame('ct-chip-naik', $chip);
-            // Pita medali berayun tertiup angin, termasuk yang masih terkunci.
-            $this->assertStringContainsString('ct-medali-angin', $angin);
+            // Kain medali berayun tertiup angin, termasuk yang masih terkunci; gespernya diam.
+            // Di galeri, kainnya juga terbuka dari gulungan saat halaman tampil.
+            $this->assertSame('ct-medali-buka, ct-medali-ayun, ct-medali-riak', $angin);
+            $this->assertSame('none', $gesper);
 
             // Pemuatan kedua: tahapnya tetap terlihat, perayaannya tidak diulang.
             $browser->visit('/lencana')

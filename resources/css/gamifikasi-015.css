@@ -1711,39 +1711,73 @@
 .ct-menu-baris__item--bahaya { color: var(--ct-danger); }
 
 /* --- Medali tertiup angin (PBI-13) --------------------------------------------
-   Semua pita medali berayun pelan dari gespernya, seperti tergantung di udara terbuka.
-   Memakai properti rotate dan scale tersendiri (bukan transform), jadi bertumpuk dengan
-   kemiringan rak, naik saat hover, dan animasi muncul tanpa saling menimpa. Scale X yang
-   sedikit menyempit memberi kesan kain berputar menghadap angin. */
+   Hanya bagian kain (kain, jahitan, ikon bordir di .ct-medali__ayun) yang bergerak, berporos
+   tepat di bawah gesper; gesper dan gembok tetap diam. Dua gerak halus yang ditumpuk:
+   1. ayunan  : properti rotate, bandul kiri-kanan bolak-balik (alternate) dengan kurva sinus,
+                jadi tidak ada jeda atau sentakan di tengah ayunan;
+   2. riak    : transform skewX, ujung bawah pita melambai lebih jauh daripada pangkalnya,
+                dengan lama yang berbeda dari ayunan sehingga gabungannya tidak terasa berulang.
+   Lama, fase, sudut, dan arahnya diundi per medali di _medali-015 (variabel --g015-angin-*);
+   nilai cadangan dipakai kalau variabelnya tidak ada. */
+.ct-medali__ayun {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 7%;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-    .ct-medali {
-        --g015-angin-durasi: 3.6s;
-        --g015-angin-tunda: 0s;
-        transform-origin: 50% 3%;
-        animation: ct-medali-angin var(--g015-angin-durasi) ease-in-out var(--g015-angin-tunda) infinite;
-    }
-
-    /* Supaya satu rak tidak bergoyang serempak: durasi dan fase berselang per posisi. Tunda
-       negatif berarti ayunan sudah berjalan sejak halaman terbuka, bukan mulai bersamaan. */
-    :nth-child(3n+2) > .ct-medali,
-    :nth-child(3n+2) > * > .ct-medali { --g015-angin-durasi: 4.1s; --g015-angin-tunda: -1.3s; }
-    :nth-child(3n+3) > .ct-medali,
-    :nth-child(3n+3) > * > .ct-medali { --g015-angin-durasi: 3.2s; --g015-angin-tunda: -2.4s; }
-
-    /* Medali yang baru diraih: animasi muncul dulu (porosnya di tengah seperti semula), lalu
-       angin. Dua animasi ditulis bersama karena properti animation tidak bisa ditambah. */
-    .ct-medali.ct-medali--muncul {
-        transform-origin: 50% 50%;
+    .ct-medali__ayun {
+        --g015-angin: calc(var(--g015-angin-sudut, 2deg) * var(--g015-angin-arah, 1));
+        --g015-sinus: cubic-bezier(.37, 0, .63, 1);
+        will-change: rotate, transform;
         animation:
-            ct-medali-muncul 900ms cubic-bezier(.2, .9, .3, 1.25) 150ms both,
-            ct-medali-angin var(--g015-angin-durasi) ease-in-out 1050ms infinite;
+            ct-medali-ayun var(--g015-angin-durasi, 2.8s) var(--g015-sinus) var(--g015-angin-tunda, 0s) infinite alternate,
+            ct-medali-riak var(--g015-angin-riak, 2s) var(--g015-sinus) var(--g015-angin-riak-tunda, 0s) infinite alternate;
     }
 }
 
-@keyframes ct-medali-angin {
-    0%, 100% { rotate: -2.5deg; scale: 1 1; }
-    22%      { rotate: 1deg;    scale: .96 1; }
-    48%      { rotate: 3deg;    scale: 1 1; }
-    70%      { rotate: .5deg;   scale: .98 1; }
-    86%      { rotate: -1.5deg; scale: 1 1; }
+@keyframes ct-medali-ayun {
+    from { rotate: calc(var(--g015-angin) * -1); }
+    to   { rotate: var(--g015-angin); }
+}
+
+@keyframes ct-medali-riak {
+    from { transform: skewX(calc(var(--g015-angin) * 0.35)) scaleX(1); }
+    to   { transform: skewX(calc(var(--g015-angin) * -0.35)) scaleX(.97); }
+}
+
+/* --- Medali terbuka dari gulungan (PBI-13, galeri) ------------------------------
+   Saat galeri tampil, pita medali (kelas ct-medali--gulung) terbuka dari bawah gesper ke
+   ujungnya lewat clip-path di .ct-medali__ayun. Jeda tiap medali diundi di _medali-015
+   (--g015-buka-tunda). Isi galeri baru ditampilkan setelah halaman siap, jadi animasi mulai
+   tepat saat pengguna melihatnya. Ayunan angin berjalan bersamaan, jadi pita sudah hidup sejak
+   mulai terbuka. */
+.ct-medali--gulung {
+    --g015-buka-durasi: 1.1s;
+    --g015-buka-kurva: cubic-bezier(.33, .1, .3, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .ct-medali--gulung .ct-medali__ayun {
+        animation:
+            ct-medali-buka var(--g015-buka-durasi) var(--g015-buka-kurva) var(--g015-buka-tunda, .1s) backwards,
+            ct-medali-ayun var(--g015-angin-durasi, 2.8s) var(--g015-sinus) var(--g015-angin-tunda, 0s) infinite alternate,
+            ct-medali-riak var(--g015-angin-riak, 2s) var(--g015-sinus) var(--g015-angin-riak-tunda, 0s) infinite alternate;
+    }
+
+    /* Gembok baru muncul setelah pitanya terbuka, supaya tidak melayang di udara kosong. */
+    .ct-medali--gulung .ct-lencana__gembok {
+        animation: ct-gembok-muncul 250ms ease-out calc(var(--g015-buka-tunda, .1s) + var(--g015-buka-durasi) * .85) backwards;
+    }
+}
+
+/* Sisi kiri-kanan diberi ruang lebih (-20%) supaya ayunan dan riak tidak terpotong. */
+@keyframes ct-medali-buka {
+    0%   { clip-path: inset(-20% -20% 91% -20%); }
+    88%  { clip-path: inset(-20% -20% -2% -20%); }
+    100% { clip-path: inset(-20% -20% -20% -20%); }
+}
+
+@keyframes ct-gembok-muncul {
+    from { opacity: 0; scale: .5; }
 }

@@ -119,7 +119,7 @@
                             @php $lencana = $baris['lencana']; @endphp
                             <li class="ct-rak__medali">
                                 @include('gamifikasi.manajemen-lencana-015._medali-015', [
-                                    'lencana' => $lencana, 'ukuran' => 'sedang',
+                                    'lencana' => $lencana, 'ukuran' => 'besar', 'kelas' => 'ct-medali--gulung',
                                 ])
                                 <h3 class="ct-rak__nama">{{ $lencana->namaTahap(count($lencana->ambangTahap())) }}</h3>
                                 @if ($baris['earned_at'])
@@ -176,7 +176,7 @@
                 @foreach ($baruDiraih as $lencana)
                     <li class="flex items-center gap-3">
                         @include('gamifikasi.manajemen-lencana-015._medali-015', [
-                            'lencana' => $lencana, 'ukuran' => 'kecil', 'kelas' => 'ct-medali--muncul',
+                            'lencana' => $lencana, 'ukuran' => 'sedang', 'kelas' => 'ct-medali--muncul',
                         ])
                         <span class="flex-1">
                             <strong class="block text-sm">{{ $lencana->name }}</strong>

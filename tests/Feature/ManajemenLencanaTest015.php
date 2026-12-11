@@ -1183,6 +1183,26 @@ class ManajemenLencanaTest015 extends TestCase
         $this->assertSame('Sekali Catat', $tunggal->namaTahap(1));
     }
 
+    public function test_tiap_medali_mendapat_angin_acak_sendiri_dan_gesper_di_luar_ayunan(): void
+    {
+        $this->lencana(['name' => 'Pencatat Rajin', 'type' => 'aktivitas', 'required_value' => 25]);
+        $this->lencana(['name' => 'Langkah Pertama', 'required_value' => 50]);
+
+        $html = $this->actingAs($this->pengguna)->get(route('lencana.galeri'))->assertOk()->getContent();
+
+        preg_match_all('/class="ct-medali__ayun" style="([^"]+)"/', $html, $cocok);
+        $this->assertGreaterThanOrEqual(2, count($cocok[1]));
+        $this->assertStringContainsString('--g015-angin-durasi', $cocok[1][0]);
+        $this->assertNotSame($cocok[1][0], $cocok[1][1]);
+
+        // Gesper ditulis sesudah pembungkus ayunan, bukan di dalamnya, jadi tidak ikut bergerak.
+        $this->assertMatchesRegularExpression('/<\/span>\s*<span class="ct-medali__gesper">/', $html);
+
+        // Medali galeri terbuka dari gulungan, masing-masing dengan jeda sendiri.
+        $this->assertStringContainsString('ct-medali--gulung', $html);
+        $this->assertStringContainsString('--g015-buka-tunda', $html);
+    }
+
     // --- Tahap buatan admin, warna per tahap, masa, dan template bingkai ---------------------
 
     private function isianTahap(array $tahap, array $ubah = []): array
