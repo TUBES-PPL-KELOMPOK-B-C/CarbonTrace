@@ -1425,3 +1425,86 @@
     from { opacity: 0; transform: translateY(12px) scale(.98); }
     to   { opacity: 1; transform: none; }
 }
+
+/* ==========================================================================
+   Kolom Aksi admin (PBI-13 dan PBI-14): tombol, hapus dua langkah, menu klik kanan
+   ========================================================================== */
+
+/* Tiga akibat, tiga rupa: Tutup (data tetap ada) bergaris kuning, Hapus merah, dan Hapus yang tidak
+   diizinkan kelabu. Ikon ikut berbeda supaya tidak bergantung pada warna saja. */
+.ct-tantangan__aksi .ct-tombol svg { width: 16px; height: 16px; flex: none; }
+
+.ct-tantangan__aksi .ct-tombol.ct-aksi-tutup,
+.ct-tantangan__aksi .ct-tombol.ct-aksi-tutup:hover:not(:disabled) {
+    background: transparent;
+    border-color: var(--ct-warning);
+    color: var(--ct-warning);
+}
+
+.ct-tantangan__aksi .ct-tombol.ct-aksi-tutup:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ct-warning) 14%, transparent);
+}
+
+.ct-tantangan__aksi .ct-tombol.ct-aksi-terkunci,
+.ct-tantangan__aksi .ct-tombol.ct-aksi-terkunci:hover:not(:disabled) {
+    background: transparent;
+    border-color: var(--ct-border);
+    color: var(--ct-text-muted);
+}
+
+.ct-petunjuk-menu {
+    margin: 0 0 var(--ct-s3);
+    font-size: 13px;
+    color: var(--ct-text-muted);
+}
+
+/* Layar sentuh tidak punya klik kanan. */
+@media (hover: none) { .ct-petunjuk-menu { display: none; } }
+
+.ct-hapus__langkah { margin: 0 0 var(--ct-s3); font-size: 13px; font-weight: 600; color: var(--ct-text-muted); }
+.ct-hapus__nama { margin: 0 0 var(--ct-s2); font-weight: 600; color: var(--ct-text); overflow-wrap: anywhere; }
+.ct-hapus__akibat { margin: 0; font-size: 14px; color: var(--ct-text-muted); }
+.ct-hapus__label { display: block; margin-bottom: var(--ct-s2); font-size: 14px; color: var(--ct-text); overflow-wrap: anywhere; }
+
+.ct-hapus__isian {
+    width: 100%;
+    height: 48px;
+    padding: 0 var(--ct-s4);
+    border: 1px solid var(--ct-border);
+    border-radius: var(--ct-r-ctrl);
+    background: var(--ct-surface);
+    color: var(--ct-text);
+    font: inherit;
+}
+
+#modal-hapus-015 .ct-tombol[hidden],
+#modal-hapus-ditolak-015 .ct-tombol[hidden] { display: none; }
+
+.ct-menu-baris {
+    position: fixed;
+    z-index: 60;
+    min-width: 200px;
+    padding: var(--ct-s2);
+    border: 1px solid var(--ct-border);
+    border-radius: var(--ct-r-ctrl);
+    background: var(--ct-surface-raised);
+    box-shadow: 0 16px 32px rgb(0 0 0 / .45);
+}
+
+.ct-menu-baris__item {
+    display: block;
+    width: 100%;
+    padding: 10px var(--ct-s3);
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ct-text);
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ct-menu-baris__item:hover,
+.ct-menu-baris__item:focus { background: color-mix(in srgb, var(--ct-primary) 16%, transparent); }
+.ct-menu-baris__item--bahaya { color: var(--ct-danger); }

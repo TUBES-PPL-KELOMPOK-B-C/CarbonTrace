@@ -371,6 +371,74 @@ class GamifikasiTest015 extends DuskTestCase
         $this->assertNotNull($tantangan->fresh()->closed_at);
     }
 
+    // Hapus dua langkah: nama yang salah tidak membuka tombolnya, lalu tantangan pindah ke tab Dihapus.
+    public function test_admin_menghapus_tantangan_dengan_dua_langkah_lalu_masuk_riwayat(): void
+    {
+        $faktor = $this->siapkanMasterEmisi();
+        $admin = $this->buatAdmin();
+        $tantangan = $this->tantangan($faktor['kategoriListrik']);
+
+        $this->browse(function (Browser $browser) use ($admin, $tantangan) {
+            $browser->loginAs($admin)->visit('/admin/tantangan')
+                ->waitForTextIn('[data-panel-tab="berjalan"]', 'Pekan Hemat Listrik')
+                ->click('[data-panel-tab="berjalan"] [data-hapus-url]')
+                ->waitForText('Langkah 1 dari 2')
+                ->assertMissing('[data-hapus-kirim]')
+                ->click('[data-hapus-lanjut]')
+                ->waitForText('Langkah 2 dari 2')
+                ->assertMissing('[data-hapus-lanjut]')
+                ->type('#hapus-ketik-nama-015', 'Pekan Hemat')
+                ->assertDisabled('[data-hapus-kirim]')
+                ->keys('#hapus-ketik-nama-015', WebDriverKeys::ENTER)
+                ->pause(300);
+            $this->assertNull($tantangan->fresh()->deleted_at);
+
+            $browser->type('#hapus-ketik-nama-015', 'pekan hemat listrik')
+                ->assertEnabled('[data-hapus-kirim]')
+                ->click('[data-hapus-kirim]')
+                ->waitForText('Catatannya ada di tab Dihapus.')
+                ->assertSeeIn('[data-panel-tab="dihapus"]', 'Pekan Hemat Listrik')
+                ->assertSeeIn('[data-panel-tab="dihapus"]', $admin->name);
+        });
+
+        $this->assertSoftDeleted('challenges', ['id' => $tantangan->id]);
+    }
+
+    public function test_klik_kanan_membuka_menu_yang_sama_dengan_kolom_aksi(): void
+    {
+        $faktor = $this->siapkanMasterEmisi();
+        $admin = $this->buatAdmin();
+        $tantangan = $this->tantangan($faktor['kategoriListrik']);
+        $this->ikutkan($this->buatPengguna()->id, $tantangan->id);
+        $lencana = Badge015::create(['name' => 'Sudah Diraih', 'icon' => 'mahkota', 'type' => 'aktivitas', 'required_value' => 50, 'is_active' => true]);
+        DB::table('badge_user')->insert(['user_id' => $admin->id, 'badge_id' => $lencana->id, 'earned_at' => now()]);
+
+        $this->browse(function (Browser $browser) use ($admin, $tantangan) {
+            $browser->loginAs($admin)->visit('/admin/tantangan')
+                ->waitForTextIn('[data-panel-tab="berjalan"]', 'Pekan Hemat Listrik')
+                ->rightClick('tr[data-menu-baris] .ct-tantangan__judul')
+                ->waitFor('.ct-menu-baris');
+            $this->assertSame("Lihat peserta\nUbah\nTutup", $browser->text('.ct-menu-baris'));
+
+            $browser->keys('.ct-menu-baris__item', WebDriverKeys::ESCAPE)
+                ->waitUntilMissing('.ct-menu-baris')
+                ->rightClick('tr[data-menu-baris] .ct-tantangan__judul')
+                ->waitFor('.ct-menu-baris')
+                ->click('.ct-menu-baris__item:nth-child(2)')
+                ->waitFor('#form-tantangan-ubah-'.$tantangan->id);
+
+            // Lencana yang sudah diraih: alasannya langsung muncul, dan draf ditawarkan.
+            $browser->visit('/admin/lencana')
+                ->waitFor('[data-hapus-ditolak]')
+                ->click('[data-hapus-ditolak]')
+                ->waitForText('Sudah diraih 1 pengguna')
+                ->click('[data-ditolak-draf]')
+                ->waitForText('Lencana dijadikan draf.');
+        });
+
+        $this->assertFalse((bool) Badge015::first()->is_active);
+    }
+
     // Laporan dampak: dari tab Berakhir ke halaman peserta, lalu kartunya ditumpuk di layar sempit.
     public function test_laporan_dampak_tantangan_berakhir_dari_tab_ke_halaman_peserta(): void
     {

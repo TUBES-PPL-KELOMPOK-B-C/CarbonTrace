@@ -8,11 +8,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 // PBI-14 Manajemen Tantangan (KF-15).
 class Challenge015 extends Model
 {
-    use HasFactory;
+    // SoftDeletes: tantangan yang dihapus admin hilang dari semua halaman, tetapi barisnya tetap ada
+    // untuk tab Dihapus di Kelola Tantangan.
+    use HasFactory, SoftDeletes;
 
     // Nama model berakhiran NIM, jadi tabelnya harus disebut sendiri.
     protected $table = 'challenges';
@@ -72,6 +75,20 @@ class Challenge015 extends Model
     public function kategori(): BelongsTo
     {
         return $this->belongsTo(Category::class, 'category_id');
+    }
+
+    // Admin yang menghapus tantangan ini, untuk tab Dihapus.
+    public function penghapus(): BelongsTo
+    {
+        return $this->belongsTo(User314::class, 'deleted_by');
+    }
+
+    // "12 Des 2026, 09.15" menurut WIB.
+    public function dihapusTerbaca(): string
+    {
+        $waktu = $this->deleted_at->copy()->timezone(self::ZONA);
+
+        return $waktu->day.' '.self::BULAN[$waktu->month].' '.$waktu->year.', '.$waktu->format('H.i');
     }
 
     // Peserta dicatat PBI-15; di sini hanya dibaca untuk jumlah peserta dan larangan ubah periode.

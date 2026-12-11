@@ -1275,7 +1275,17 @@ class ManajemenLencanaTest015 extends TestCase
         $this->tahapTercatat($lencana);
 
         $this->actingAs($this->admin)->get(route('lencana.index'))->assertOk()
-            ->assertSee('1 pengguna sudah mencapai tahapnya, jadikan draf saja');
+            ->assertSee('1 pengguna sudah mencapai tahapnya, jadikan draf saja')
+            ->assertDontSee('data-hapus-url="'.route('lencana.destroy', $lencana).'"', false);
+    }
+
+    public function test_lencana_yang_belum_dicapai_memakai_hapus_dua_langkah(): void
+    {
+        $lencana = $this->lencana(['name' => 'Belum Dicapai']);
+
+        $this->actingAs($this->admin)->get(route('lencana.index'))->assertOk()
+            ->assertSee('data-hapus-url="'.route('lencana.destroy', $lencana).'"', false)
+            ->assertSee('data-hapus-nama="Belum Dicapai"', false);
     }
 
     public function test_perpanjang_musim_akan_datang_tidak_boleh_sebelum_tanggal_mulai(): void

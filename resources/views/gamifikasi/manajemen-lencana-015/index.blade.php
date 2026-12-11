@@ -57,6 +57,8 @@
                 class="mb-4"
             />
 
+            <p class="ct-petunjuk-menu">Klik kanan pada baris juga membuka aksi yang sama dengan kolom Aksi.</p>
+
             {{-- Tab Tayang: lencana yang terlihat dan bisa diraih pengguna (selama musimnya berjalan). --}}
             <div data-panel-tab="tayang" role="tabpanel" aria-label="Tayang"
                  @unless ($tabTerbuka === 'tayang') hidden @endunless>
@@ -146,6 +148,8 @@
         </x-modal>
     @endforeach
 
+    @include('gamifikasi._aksi-admin-015')
+
     <script>
         (function () {
             // Kerangka muat diganti isi sesungguhnya begitu halaman selesai diurai.
@@ -218,12 +222,6 @@
                 if (e.key !== 'Escape') { return; }
                 document.querySelectorAll('.ct-latar-belakang:not(.hidden)').forEach(function (m) {
                     tutup(m.id);
-                });
-            });
-
-            document.querySelectorAll('form[data-konfirmasi]').forEach(function (form) {
-                form.addEventListener('submit', function (e) {
-                    if (!window.confirm(form.dataset.konfirmasi)) { e.preventDefault(); }
                 });
             });
 
