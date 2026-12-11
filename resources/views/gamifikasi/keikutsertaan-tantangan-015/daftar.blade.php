@@ -34,23 +34,26 @@
 
                 <li>
                     <x-kartu class="ct-tantangan-kartu">
-                        <div class="flex items-start justify-between gap-3">
-                            <div>
-                                <h3 class="ct-kartu__judul mb-1">{{ $tantangan->title }}</h3>
-                                <p class="ct-tantangan__kategori m-0">{{ $tantangan->kategori->name ?? 'Kategori kosong' }}</p>
-                            </div>
-                            <x-pelat :varian="$tantangan->varianPelat()">{{ $tantangan->statusTerbaca() }}</x-pelat>
+                        <div class="ct-tantangan-kartu__kepala">
+                            <h3 class="ct-tantangan-kartu__judul">{{ $tantangan->title }}</h3>
+                            {{-- Waktunya sekaligus menyebut statusnya: "Sisa" sudah berjalan, "Mulai" belum.
+                                 Mendesak tidak hanya ditandai warna, tulisannya ikut berubah. --}}
+                            @if ($sisaHari !== null)
+                                <span @class(['ct-sisa-waktu', 'ct-sisa-waktu--mendesak' => $sisaHari < 3])>
+                                    {{ $sisaHari === 0 ? 'Hari terakhir' : 'Sisa '.$sisaHari.' hari' }}
+                                </span>
+                            @else
+                                <span class="ct-sisa-waktu">{{ $tantangan->mulaiTerbaca() }}</span>
+                            @endif
                         </div>
+                        <p class="ct-tantangan-kartu__meta">{{ $tantangan->kategoriTerbaca() }} · {{ $tantangan->periodeTerbaca() }}</p>
 
                         @if ($tantangan->description)
-                            <p class="text-sm mt-3 mb-0" style="color: var(--ct-text-muted);">{{ $tantangan->description }}</p>
+                            <p class="ct-tantangan-kartu__uraian">{{ $tantangan->description }}</p>
                         @endif
 
-                        <dl class="ct-tantangan-rincian">
-                            <div>
-                                <dt>Periode</dt>
-                                <dd>{{ $tantangan->periodeTerbaca() }}</dd>
-                            </div>
+                        {{-- Dua angka yang menentukan keputusan ikut: seberapa berat dan apa hadiahnya. --}}
+                        <dl class="ct-tantangan-taruhan">
                             <div>
                                 <dt>Target turun</dt>
                                 <dd>{{ $tantangan->targetTerbaca() }}</dd>
@@ -59,21 +62,11 @@
                                 <dt>Poin hadiah</dt>
                                 <dd>{{ number_format($tantangan->reward_points, 0, ',', '.') }}</dd>
                             </div>
-                            <div>
-                                <dt>Peserta</dt>
-                                <dd>{{ $tantangan->jumlah_peserta }} orang</dd>
-                            </div>
                         </dl>
 
-                        {{-- Sisa waktu tidak hanya ditandai warna: tulisannya ikut berubah, supaya
-                             terbaca juga oleh yang tidak membedakan warna. --}}
-                        @if ($sisaHari !== null)
-                            <p class="ct-sisa-waktu @if ($sisaHari < 3) ct-sisa-waktu--mendesak @endif">
-                                {{ $sisaHari === 0 ? 'Hari terakhir' : 'Sisa '.$sisaHari.' hari' }}
-                            </p>
-                        @else
-                            <p class="ct-sisa-waktu">Mulai dalam {{ $tantangan->sisaHariMulai() }} hari</p>
-                        @endif
+                        <p class="ct-tantangan-kartu__catatan">
+                            {{ $tantangan->jumlah_peserta > 0 ? $tantangan->jumlah_peserta.' orang ikut' : 'Belum ada peserta' }}
+                        </p>
 
                         <div class="ct-tantangan-kartu__aksi" aria-live="polite">
                             @if ($sedangDiikuti)

@@ -179,6 +179,14 @@ class PemeriksaSyaratLencana015
         $dibayar = 0;
         $sekarang = now();
 
+        // Pasangan (lencana, tahap) yang sudah tercatat diambil sekali di depan, supaya tahap
+        // lama tidak membuka transaksi dan insertOrIgnore lagi di setiap pemeriksaan.
+        $tercatat = DB::table('badge_milestones')
+            ->where('user_id', $pengguna->id)
+            ->whereIn('badge_id', $lencanaTerbuka->pluck('id')->all() ?: [0])
+            ->get(['badge_id', 'tahap'])
+            ->mapWithKeys(fn ($baris) => [$baris->badge_id.':'.$baris->tahap => true]);
+
         foreach ($lencanaTerbuka as $lencana) {
             $capaianLencana = $this->capaianUntuk($pengguna, $lencana, $capaian);
 
@@ -192,6 +200,10 @@ class PemeriksaSyaratLencana015
             $poin = $lencana->type === 'poin' ? 0 : BadgeMilestone015::POIN_TAHAP;
 
             for ($tahap = 1; $tahap <= $tercapai; $tahap++) {
+                if ($tercatat->has($lencana->id.':'.$tahap)) {
+                    continue;
+                }
+
                 $dibayar += $this->tulisTahap($pengguna, $lencana, $tahap, $poin, $sekarang);
             }
         }

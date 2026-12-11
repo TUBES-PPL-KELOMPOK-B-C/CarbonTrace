@@ -13,7 +13,7 @@
         <div>
             <h2 class="text-xl font-bold m-0" style="color: var(--ct-text);">{{ $tantangan->title }}</h2>
             <p class="text-sm m-0 mt-1" style="color: var(--ct-text-muted);">
-                {{ $tantangan->kategori->name ?? 'Kategori kosong' }} ·
+                {{ $tantangan->kategoriTerbaca(untukAdmin: true) }} ·
                 {{ $tantangan->periodeTerbaca() }} ·
                 {{ $tantangan->garisWaktuTerbaca() }}
             </p>

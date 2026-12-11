@@ -43,6 +43,7 @@ class ManajemenLencanaSeeder015 extends Seeder
                     'description' => $uraian,
                     'icon' => $ikon,
                     'type' => $jenis,
+                    'shape' => Badge015::bentukUntukJenis($jenis),
                     'required_value' => $syarat,
                     'is_active' => $aktif,
                 ]

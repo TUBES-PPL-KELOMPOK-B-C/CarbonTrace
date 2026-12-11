@@ -337,15 +337,52 @@ class ManajemenTantanganTest015 extends TestCase
 
     // --- Pembatalan dan penutupan ------------------------------------------------------------
 
-    public function test_tantangan_tanpa_peserta_dihapus_permanen(): void
+    public function test_tantangan_tanpa_peserta_dihapus_dan_tercatat_siapa_yang_menghapus(): void
     {
         $tantangan = $this->tantangan();
 
         $this->actingAs($this->admin)
             ->delete(route('tantangan.destroy', $tantangan))
+            ->assertRedirect(route('tantangan.index', ['tab' => 'dihapus']))
             ->assertSessionHas('sukses');
 
-        $this->assertDatabaseMissing('challenges', ['id' => $tantangan->id]);
+        $this->assertSoftDeleted('challenges', ['id' => $tantangan->id, 'deleted_by' => $this->admin->id]);
+    }
+
+    public function test_tab_dihapus_menampilkan_riwayat_dengan_waktu_wib_dan_nama_admin(): void
+    {
+        $tantangan = $this->tantangan(['title' => 'Salah Buat']);
+        $this->actingAs($this->admin)->delete(route('tantangan.destroy', $tantangan));
+
+        $this->actingAs($this->admin)->get(route('tantangan.index', ['tab' => 'dihapus']))
+            ->assertOk()
+            ->assertSee('Dihapus (1)')
+            ->assertSee('Berjalan (0)')
+            ->assertSeeInOrder(['Salah Buat', '23 Nov 2026, 09.00 WIB', $this->admin->name])
+            // Riwayat hanya dibaca: tidak ada tombol yang menunjuk ke tantangan ini lagi.
+            ->assertDontSee(route('tantangan.destroy', $tantangan), false);
+    }
+
+    public function test_tantangan_yang_dihapus_hilang_dari_pengguna_dan_tidak_bisa_diikuti(): void
+    {
+        $tantangan = $this->tantangan(['title' => 'Salah Buat']);
+        $this->actingAs($this->admin)->delete(route('tantangan.destroy', $tantangan));
+
+        $this->actingAs($this->pengguna)->get(route('ikut.daftar'))->assertOk()->assertDontSee('Salah Buat');
+        $this->actingAs($this->pengguna)->post(route('ikut.store', $tantangan))->assertNotFound();
+        $this->assertSame(0, DB::table('challenge_user')->count());
+    }
+
+    public function test_tombol_tutup_dan_hapus_dibedakan_menurut_jejak_peserta(): void
+    {
+        $diikuti = $this->denganPeserta($this->tantangan(['title' => 'Sudah Diikuti']));
+        $kosong = $this->tantangan(['title' => 'Belum Diikuti']);
+
+        $this->actingAs($this->admin)->get(route('tantangan.index'))->assertOk()
+            ->assertSee('data-hapus-url="'.route('tantangan.destroy', $kosong).'"', false)
+            ->assertDontSee('data-hapus-url="'.route('tantangan.destroy', $diikuti).'"', false)
+            ->assertSee('data-menu-aksi="Tutup"', false)
+            ->assertDontSee('Batalkan dan hapus');
     }
 
     public function test_tantangan_berpeserta_hanya_ditutup_bukan_dihapus(): void
@@ -392,7 +429,8 @@ class ManajemenTantanganTest015 extends TestCase
 
         $this->actingAs($this->admin)->get(route('tantangan.index'))
             ->assertOk()
-            ->assertSee('Kategori kosong');
+            ->assertSee('Kategori dihapus')
+            ->assertDontSee('Kategori kosong');
     }
 
     public function test_menutup_tantangan_yang_mulai_hari_ini_langsung_berakhir_dan_tidak_bisa_diikuti(): void

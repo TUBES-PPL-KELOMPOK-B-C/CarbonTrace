@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SimpanKeikutsertaanTantangan015;
 use App\Models\Challenge015;
 use App\Models\ChallengeUser015;
+use App\Models\PointLog015;
 use App\Services\PenghitungKemajuanTantangan015;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -46,27 +47,50 @@ class KeikutsertaanTantangan015 extends Controller
         ]);
     }
 
-    // GET /tantangan-saya: tantangan yang sedang atau pernah diikuti, beserta kemajuannya.
+    // GET /tantangan-saya: tantangan yang sedang atau pernah diikuti, dipisah menjadi tiga bagian:
+    // Berjalan, Akan Datang, dan Riwayat. Satu daftar campur membuat tantangan yang sudah lewat
+    // bersaing tempat dengan yang masih bisa diperjuangkan.
     public function index(Request $request): View
     {
         Gate::authorize('viewAny', ChallengeUser015::class);
 
+        $pengguna = $request->user();
+
         $keikutsertaan = ChallengeUser015::query()
             ->with(['tantangan.kategori'])
-            ->where('user_id', $request->user()->id)
+            ->where('user_id', $pengguna->id)
             ->masihIkut()
-            ->get()
-            // Yang masih berjalan di atas, lalu yang akan datang (paling dekat mulainya), lalu
-            // yang paling baru berakhir.
-            ->sortBy(fn (ChallengeUser015 $baris) => match ($baris->tantangan->status()) {
-                'berjalan' => [0, $baris->tantangan->end_date->getTimestamp()],
-                'akan-datang' => [1, $baris->tantangan->start_date->getTimestamp()],
-                default => [2, -$baris->tantangan->end_date->getTimestamp()],
-            })
-            ->values();
+            ->get();
+
+        // status() sudah memperlakukan tantangan yang ditutup admin sebagai berakhir, jadi
+        // tantangan yang dibatalkan otomatis masuk Riwayat.
+        $bagian = $keikutsertaan->groupBy(fn (ChallengeUser015 $baris) => $baris->tantangan->status());
+
+        // Poin yang benar-benar diterima, dibaca dari point_logs — sumber yang sama dengan papan
+        // peringkat — bukan dari reward_points tantangan: peserta yang gagal tidak menerima apa pun.
+        $alasan = $keikutsertaan->mapWithKeys(fn (ChallengeUser015 $baris) => [
+            PointLog015::alasanHadiah((int) $baris->challenge_id) => (int) $baris->challenge_id,
+        ]);
+
+        $poinDiperoleh = PointLog015::query()
+            ->where('user_id', $pengguna->id)
+            ->whereIn('reason', $alasan->keys())
+            ->get(['reason', 'points'])
+            ->groupBy(fn (PointLog015 $log) => $alasan[$log->reason])
+            ->map(fn ($log) => (int) $log->sum('points'));
 
         return view('gamifikasi.keikutsertaan-tantangan-015.index', [
             'daftar' => $keikutsertaan,
+            // Yang paling dekat berakhir di atas: itu yang paling butuh dicatat hari ini.
+            'berjalan' => ($bagian['berjalan'] ?? collect())
+                ->sortBy(fn (ChallengeUser015 $baris) => $baris->tantangan->end_date->getTimestamp())->values(),
+            'akanDatang' => ($bagian['akan-datang'] ?? collect())
+                ->sortBy(fn (ChallengeUser015 $baris) => $baris->tantangan->start_date->getTimestamp())->values(),
+            // Yang paling baru berakhir di atas.
+            'riwayat' => ($bagian['berakhir'] ?? collect())
+                ->sortByDesc(fn (ChallengeUser015 $baris) => $baris->tantangan->end_date->getTimestamp())->values(),
+            'poinDiperoleh' => $poinDiperoleh,
+            'baruDiikuti' => session('baru_diikuti'),
         ]);
     }
 
@@ -87,6 +111,7 @@ class KeikutsertaanTantangan015 extends Controller
             'baseline_emission' => null,
             'baseline_is_fallback' => null,
             'current_avg' => null,
+            'calculated_at' => null,
             'joined_at' => CarbonImmutable::now(),
         ];
 
@@ -117,7 +142,9 @@ class KeikutsertaanTantangan015 extends Controller
         // Hitung sekali di sini supaya kartunya tidak tampil 0% sampai penjadwal berjalan malam.
         $this->penghitung->perbarui($keikutsertaan);
 
+        // baru_diikuti menandai kartu yang perlu disorot dan digulir ke layar di Tantangan Saya.
         return redirect()->route('ikut.index')
+            ->with('baru_diikuti', (int) $tantangan->id)
             ->with('sukses', 'Kamu mengikuti '.$tantangan->title.'. Catat aktivitasmu tiap hari supaya kemajuannya terbaca.');
     }
 

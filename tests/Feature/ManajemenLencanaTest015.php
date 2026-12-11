@@ -326,7 +326,7 @@ class ManajemenLencanaTest015 extends TestCase
             ->assertSee('Tujuh Hari Lurus')
             ->assertSee('Terkunci, belum ada tahap')
             ->assertSee('0 dari 50 poin')
-            ->assertSee('Tinggal 13 poin lagi ke tahap 1');
+            ->assertSee('Tinggal 13 poin lagi ke Langkah Pertama I');
 
         $this->assertDatabaseCount('badge_user', 0);
     }
@@ -337,15 +337,16 @@ class ManajemenLencanaTest015 extends TestCase
         $this->catatAktivitas(4);
 
         $pertama = $this->actingAs($this->pengguna)->get(route('lencana.galeri'))->assertOk();
-        $pertama->assertSee('Perak, tahap 2 dari 4')
+        $pertama->assertSee('Perak, 2 dari 4 tahap')
+            ->assertSee('<h3 class="ct-lencana__nama">Pencatat Rajin II</h3>', false)
             ->assertSee('data-tahap-baru', false)
             ->assertSee('ct-jalur__titik--baru', false)
-            ->assertSee('Pencatat Rajin naik ke Perak (tahap 2).')
+            ->assertSee('Kamu meraih Pencatat Rajin II (Perak).')
             ->assertSee('<strong>+10 poin</strong> masuk ke akunmu.', false);
 
         // Muat ulang: tahapnya tetap terlihat, perayaannya tidak diulang.
         $this->actingAs($this->pengguna)->get(route('lencana.galeri'))->assertOk()
-            ->assertSee('Perak, tahap 2 dari 4')
+            ->assertSee('Perak, 2 dari 4 tahap')
             ->assertDontSee('data-tahap-baru', false)
             ->assertDontSee('ct-jalur__titik--baru', false);
     }
@@ -811,7 +812,7 @@ class ManajemenLencanaTest015 extends TestCase
         $this->actingAs($this->admin)
             ->post(route('lencana.store'), $this->isian(['shape' => 'segitiga', 'metal' => 'plastik']))
             ->assertSessionHasErrors([
-                'shape' => 'Bentuk medali belum benar. Pilih bulat, perisai, heksagon, atau bintang.',
+                'shape' => 'Bentuk medali belum benar. Pilih runcing, datar, lengkung, ekor walet, atau zigzag.',
                 'metal' => 'Warna logam belum benar. Pilih perunggu, perak, emas, zamrud, atau obsidian.',
             ]);
 
@@ -821,7 +822,7 @@ class ManajemenLencanaTest015 extends TestCase
     public function test_admin_merakit_medali_dan_menandai_pemberi_bingkai(): void
     {
         $this->actingAs($this->admin)
-            ->post(route('lencana.store'), $this->isian(['shape' => 'perisai', 'metal' => 'emas', 'frame_style' => 'daun']))
+            ->post(route('lencana.store'), $this->isian(['shape' => 'walet', 'metal' => 'emas', 'frame_style' => 'daun']))
             ->assertSessionHasNoErrors();
         // Tanpa medali di isian: rupa bawaan, sama dengan tampilan sebelum fitur ini.
         $this->actingAs($this->admin)
@@ -829,12 +830,32 @@ class ManajemenLencanaTest015 extends TestCase
             ->assertSessionHasNoErrors();
 
         $rakitan = Badge015::where('name', 'Pengumpul Poin')->first();
-        $this->assertSame('ct-medali--perisai ct-medali--emas', $rakitan->kelasMedali());
+        $this->assertSame('ct-medali--walet ct-medali--emas', $rakitan->kelasMedali());
         $this->assertSame('daun', $rakitan->frame_style);
 
         $polos = Badge015::where('name', 'Polos')->first();
-        $this->assertSame('ct-medali--bulat ct-medali--zamrud', $polos->kelasMedali());
+        $this->assertSame('ct-medali--runcing ct-medali--zamrud', $polos->kelasMedali());
         $this->assertNull($polos->frame_style);
+    }
+
+    public function test_bentuk_bawaan_mengikuti_jenis_syarat_dan_zigzag_diterima(): void
+    {
+        // Tanpa bentuk di isian: bentuk bawaan jenisnya, bukan selalu bulat.
+        $this->actingAs($this->admin)
+            ->post(route('lencana.store'), $this->isian(['name' => 'Runtut', 'type' => 'runtutan', 'required_value' => '7']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame('zigzag', Badge015::where('name', 'Runtut')->value('shape'));
+
+        // Admin tetap boleh memilih bentuk lain, termasuk zigzag untuk jenis apa pun.
+        $this->actingAs($this->admin)
+            ->post(route('lencana.store'), $this->isian(['name' => 'Zigzag Poin', 'shape' => 'zigzag']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame('ct-medali--zigzag ct-medali--zamrud', Badge015::where('name', 'Zigzag Poin')->first()->kelasMedali());
+
+        // Formulir tambah langsung memilih bentuk jenis bawaannya (poin = runcing).
+        $this->actingAs($this->admin)->get(route('lencana.index'))->assertOk()
+            ->assertSee('value="zigzag"', false)
+            ->assertSee('Ekor walet</span>', false);
     }
 
     public function test_bingkai_hanya_bisa_dipakai_dari_lencana_yang_diraih_dan_memberi_bingkai(): void
@@ -891,16 +912,44 @@ class ManajemenLencanaTest015 extends TestCase
             ['p' => $this->pengguna]);
         $this->assertSame('<span class="ap-avatar">M</span>', trim($polos));
 
-        $lencana = $this->lencana(['name' => 'Juara Musim', 'frame_style' => 'cincin', 'metal' => 'emas', 'shape' => 'perisai']);
+        $lencana = $this->lencana(['name' => 'Juara Musim', 'frame_style' => 'cincin', 'metal' => 'emas', 'shape' => 'walet']);
         $this->raih($lencana);
         app(\App\Services\BingkaiAvatar015::class)->pakai($this->pengguna, $lencana);
 
         $this->blade('<x-bingkai-avatar :pengguna="$p" ukuran="besar"><span class="ap-avatar">M</span></x-bingkai-avatar>',
             ['p' => $this->pengguna])
             ->assertSee('ct-bingkai ct-bingkai--besar ct-bingkai--emas ct-bingkai--cincin', false)
-            ->assertSee('ct-medali--perisai ct-medali--emas', false)
+            // Pita mini di pojok foto sudah dihapus; nama lencananya tetap dibacakan.
+            ->assertDontSee('ct-medali', false)
+            ->assertSee('ct-bingkai__svg', false)
             ->assertSee('<span class="ap-avatar">M</span>', false)
             ->assertSee('Memakai bingkai lencana Juara Musim');
+    }
+
+    public function test_bingkai_mesir_hanya_untuk_lencana_bermusim_dan_membawa_matahari_bersayap(): void
+    {
+        // Permanen + Mesir ditolak dengan pesan yang menyebut jalan keluarnya.
+        $this->actingAs($this->admin)
+            ->post(route('lencana.store'), $this->isian(['name' => 'Festival Ra', 'frame_style' => 'mesir', 'masa' => 'permanen']))
+            ->assertSessionHasErrors(['frame_style' => 'Bingkai Mesir hanya untuk lencana bermusim. Pilih Bermusim di Masa berlaku, atau pilih bingkai lain.']);
+
+        // Bermusim + Mesir diterima.
+        $this->actingAs($this->admin)
+            ->post(route('lencana.store'), $this->isian([
+                'name' => 'Festival Ra', 'frame_style' => 'mesir', 'masa' => 'bermusim',
+                'starts_at' => '2026-11-20', 'ends_at' => '2026-11-30',
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $lencana = Badge015::where('name', 'Festival Ra')->firstOrFail();
+        $this->raih($lencana);
+        app(\App\Services\BingkaiAvatar015::class)->pakai($this->pengguna, $lencana);
+
+        // Matahari bersayap (lambang Ra) ikut tampil di bingkai foto.
+        $this->blade('<x-bingkai-avatar :pengguna="$p"><span class="ap-avatar">M</span></x-bingkai-avatar>', ['p' => $this->pengguna])
+            ->assertSee('ct-bingkai--mesir', false)
+            ->assertSee('ct-bingkai__svg', false)
+            ->assertSee('#F59E0B', false);
     }
 
     public function test_bingkai_banyak_pengguna_dibaca_dengan_satu_kueri(): void
@@ -1097,7 +1146,7 @@ class ManajemenLencanaTest015 extends TestCase
         $this->assertSame([2.0, 4.0, 6.0, 8.0], $baris['ambang']);
         $this->assertSame(2, $baris['tahap']);
         $this->assertSame(4, $baris['jumlah_tahap']);
-        $this->assertSame('Tinggal 1 aktivitas lagi ke tahap 3', $baris['ajakan']);
+        $this->assertSame('Tinggal 1 aktivitas lagi ke Delapan Catatan III', $baris['ajakan']);
 
         $rayakan = $jawaban->viewData('tahapBaru');
         $this->assertCount(1, $rayakan);
@@ -1120,7 +1169,38 @@ class ManajemenLencanaTest015 extends TestCase
             ->viewData('daftar')->firstWhere('lencana.id', $lencana->id);
 
         $this->assertSame(3, $baris['tahap']);
-        $this->assertSame('Tinggal 1 aktivitas lagi untuk meraih lencana ini', $baris['ajakan']);
+        $this->assertSame('Tinggal 1 aktivitas lagi untuk meraih Delapan Catatan IV', $baris['ajakan']);
+    }
+
+    public function test_nama_tahap_memakai_angka_romawi_kecuali_lencana_satu_tahap(): void
+    {
+        $bertahap = $this->lencana(['name' => 'Pencatat Rajin', 'type' => 'aktivitas', 'required_value' => 25]);
+        $tunggal = $this->lencana(['name' => 'Sekali Catat', 'type' => 'aktivitas', 'required_value' => 1]);
+
+        $this->assertSame('Pencatat Rajin I', $bertahap->namaTahap(1));
+        $this->assertSame('Pencatat Rajin IV', $bertahap->namaTahap(4));
+        $this->assertSame('Pencatat Rajin V', $bertahap->namaTahap(5));
+        $this->assertSame('Sekali Catat', $tunggal->namaTahap(1));
+    }
+
+    public function test_tiap_medali_mendapat_angin_acak_sendiri_dan_gesper_di_luar_ayunan(): void
+    {
+        $this->lencana(['name' => 'Pencatat Rajin', 'type' => 'aktivitas', 'required_value' => 25]);
+        $this->lencana(['name' => 'Langkah Pertama', 'required_value' => 50]);
+
+        $html = $this->actingAs($this->pengguna)->get(route('lencana.galeri'))->assertOk()->getContent();
+
+        preg_match_all('/class="ct-medali__ayun" style="([^"]+)"/', $html, $cocok);
+        $this->assertGreaterThanOrEqual(2, count($cocok[1]));
+        $this->assertStringContainsString('--g015-angin-durasi', $cocok[1][0]);
+        $this->assertNotSame($cocok[1][0], $cocok[1][1]);
+
+        // Gesper ditulis sesudah pembungkus ayunan, bukan di dalamnya, jadi tidak ikut bergerak.
+        $this->assertMatchesRegularExpression('/<\/span>\s*<span class="ct-medali__gesper">/', $html);
+
+        // Medali galeri terbuka dari gulungan, masing-masing dengan jeda sendiri.
+        $this->assertStringContainsString('ct-medali--gulung', $html);
+        $this->assertStringContainsString('--g015-buka-tunda', $html);
     }
 
     // --- Tahap buatan admin, warna per tahap, masa, dan template bingkai ---------------------
@@ -1149,9 +1229,9 @@ class ManajemenLencanaTest015 extends TestCase
         $this->assertSame('1000.5000', $lencana->required_value);
         $this->assertSame('emas', $lencana->metal);
         // Medali di galeri mengikuti tahap tertinggi yang dicapai; 0 = belum ada tahap.
-        $this->assertSame('ct-medali--bulat ct-medali--perunggu', $lencana->kelasMedali(0));
-        $this->assertSame('ct-medali--bulat ct-medali--perak', $lencana->kelasMedali(2));
-        $this->assertSame('ct-medali--bulat ct-medali--emas', $lencana->kelasMedali());
+        $this->assertSame('ct-medali--runcing ct-medali--perunggu', $lencana->kelasMedali(0));
+        $this->assertSame('ct-medali--runcing ct-medali--perak', $lencana->kelasMedali(2));
+        $this->assertSame('ct-medali--runcing ct-medali--emas', $lencana->kelasMedali());
     }
 
     public function test_angka_tahap_harus_naik_dan_paling_banyak_lima(): void
@@ -1211,7 +1291,7 @@ class ManajemenLencanaTest015 extends TestCase
 
         $lencana = Badge015::first();
         $this->assertTrue($lencana->memberiBingkai());
-        $this->assertSame('Bingkai Orbit', $lencana->bingkaiTerbaca());
+        $this->assertSame('Bingkai Kompas', $lencana->bingkaiTerbaca());
 
         $this->raih($lencana);
         app(\App\Services\BingkaiAvatar015::class)->pakai($this->pengguna, $lencana);
@@ -1246,5 +1326,115 @@ class ManajemenLencanaTest015 extends TestCase
             ->assertSessionHasNoErrors();
         $this->assertSame('obsidian', $lencana->fresh()->logamTahap());
         $this->assertSame('zamrud', $lencana->fresh()->logamTahap(1));
+    }
+
+    // --- Perbaikan hasil tinjauan PM (PR #32) -------------------------------------------------
+
+    private function tahapTercatat(Badge015 $lencana, int $tahap = 1): void
+    {
+        DB::table('badge_milestones')->insert([
+            'user_id' => $this->pengguna->id, 'badge_id' => $lencana->id, 'tahap' => $tahap, 'points' => 5, 'reached_at' => now(),
+        ]);
+    }
+
+    public function test_lencana_yang_tahapnya_sudah_dicapai_tidak_dapat_dihapus_permanen(): void
+    {
+        $lencana = $this->lencana(['name' => 'Baru Tahap Satu']);
+        $this->tahapTercatat($lencana);
+
+        $this->actingAs($this->admin)->delete(route('lencana.destroy', $lencana))
+            ->assertSessionHas('galat', 'Sudah ada pengguna yang mencapai tahap lencana ini. Jadikan draf saja.');
+
+        $this->assertDatabaseHas('badges', ['id' => $lencana->id]);
+        $this->assertDatabaseCount('badge_milestones', 1);
+    }
+
+    public function test_tombol_hapus_menyebut_pengguna_yang_sudah_mencapai_tahap(): void
+    {
+        $lencana = $this->lencana(['name' => 'Baru Tahap Satu']);
+        $this->tahapTercatat($lencana);
+
+        $this->actingAs($this->admin)->get(route('lencana.index'))->assertOk()
+            ->assertSee('1 pengguna sudah mencapai tahapnya, jadikan draf saja')
+            ->assertDontSee('data-hapus-url="'.route('lencana.destroy', $lencana).'"', false);
+    }
+
+    public function test_lencana_yang_belum_dicapai_memakai_hapus_dua_langkah(): void
+    {
+        $lencana = $this->lencana(['name' => 'Belum Dicapai']);
+
+        $this->actingAs($this->admin)->get(route('lencana.index'))->assertOk()
+            ->assertSee('data-hapus-url="'.route('lencana.destroy', $lencana).'"', false)
+            ->assertSee('data-hapus-nama="Belum Dicapai"', false);
+    }
+
+    public function test_perpanjang_musim_akan_datang_tidak_boleh_sebelum_tanggal_mulai(): void
+    {
+        $lencana = $this->lencanaMusim('2026-12-01', '2026-12-31', ['name' => 'Akan Datang']);
+
+        // 25 Nov sudah lewat hari ini (23 Nov) tetapi masih sebelum musimnya mulai (1 Des).
+        $this->actingAs($this->admin)
+            ->patch(route('lencana.perpanjang', $lencana), ['ends_at' => '2026-11-25'])
+            ->assertSessionHasErrors('ends_at');
+        $this->assertSame('2026-12-31', $lencana->fresh()->ends_at->toDateString());
+
+        $this->actingAs($this->admin)
+            ->patch(route('lencana.perpanjang', $lencana), ['ends_at' => '2026-12-01'])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('sukses', 'Musim lencana diperpanjang.');
+        $this->assertSame('2026-12-01', $lencana->fresh()->ends_at->toDateString());
+    }
+
+    public function test_perpanjang_lencana_permanen_ditolak_sebelum_validasi_tanggal(): void
+    {
+        $lencana = $this->lencana(['name' => 'Selamanya']);
+
+        $this->actingAs($this->admin)
+            ->patch(route('lencana.perpanjang', $lencana), [])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('galat', 'Lencana ini permanen, tidak punya musim.');
+    }
+
+    public function test_jenis_syarat_dikunci_setelah_ada_yang_mencapai_tahap(): void
+    {
+        $tahap = [['ambang' => '10', 'logam' => 'perunggu'], ['ambang' => '20', 'logam' => 'perak']];
+        $this->actingAs($this->admin)->post(route('lencana.store'), $this->isianTahap($tahap));
+        $lencana = Badge015::first();
+
+        // Sebelum ada kemajuan, jenis syarat masih boleh diganti.
+        $this->actingAs($this->admin)
+            ->put(route('lencana.update', $lencana), $this->isianTahap($tahap, ['type' => 'aktivitas']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame('aktivitas', $lencana->fresh()->type);
+
+        $this->tahapTercatat($lencana);
+
+        $this->actingAs($this->admin)
+            ->put(route('lencana.update', $lencana), $this->isianTahap($tahap, ['type' => 'poin']))
+            ->assertSessionHasErrors(['type']);
+        $this->assertSame('aktivitas', $lencana->fresh()->type);
+    }
+
+    public function test_menu_kelola_lencana_tetap_aktif_di_halaman_pengguna_lencana(): void
+    {
+        $lencana = $this->lencana();
+
+        $html = $this->actingAs($this->admin)->get(route('lencana.pengguna', $lencana))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/title="Kelola Lencana"\s+aria-current="page"/', $html);
+    }
+
+    public function test_pemeriksaan_ulang_tidak_menulis_ulang_tahap_yang_sudah_tercatat(): void
+    {
+        $tahap = [['ambang' => '1', 'logam' => 'perunggu'], ['ambang' => '2', 'logam' => 'perak'], ['ambang' => '9', 'logam' => 'emas']];
+        $this->actingAs($this->admin)->post(route('lencana.store'), $this->isianTahap($tahap, ['type' => 'aktivitas']));
+        $lencana = Badge015::first();
+        $pemeriksa = app(PemeriksaSyaratLencana015::class);
+
+        $this->assertSame(10, $pemeriksa->catatTahap($this->pengguna, ['aktivitas' => 2]));
+        $this->assertSame(0, $pemeriksa->catatTahap($this->pengguna, ['aktivitas' => 2]));
+
+        $this->assertDatabaseCount('badge_milestones', 2);
+        $this->assertSame(1, DB::table('point_logs')->where('reason', 'like', 'Tahap lencana #'.$lencana->id.' ke-1')->count());
     }
 }

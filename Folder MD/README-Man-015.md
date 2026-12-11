@@ -83,7 +83,7 @@ pengguna berubah.
 | **Create** | Menambah lencana beserta jenis syarat dan nilai ambang perolehannya. |
 | **Read** | Bagi admin, tabel lencana dalam dua tab (Tayang, Draf) beserta musim dan jumlah pengguna yang meraih dan sedang menuju; bagi pengguna, galeri miliknya sendiri beserta status terkunci atau terbuka. |
 | **Update** | Mengubah nama, gambar, jenis syarat, nilai ambang, atau musim. Lencana yang musimnya selesai hanya bisa diperpanjang. |
-| **Delete** | Menonaktifkan lencana. Lencana yang sudah diraih tidak boleh dihapus permanen karena badge_user merujuk padanya. |
+| **Delete** | Menghapus lencana yang belum dicapai siapa pun, dengan dua langkah konfirmasi. Lencana yang sudah diraih atau tahapnya sudah dicapai hanya bisa dijadikan draf. |
 
 **Aturan validasi**
 
@@ -344,7 +344,7 @@ galeri.
 - [x] Memastikan: template bingkai divalidasi dan dipakai komponen bingkai
 - [x] Memastikan: angka tahap dikunci setelah ada kemajuan, logam tetap boleh diganti
 
-Seluruhnya ada di `tests/Feature/ManajemenLencanaTest015.php` (69 tes), termasuk kasus batas
+Seluruhnya ada di `tests/Feature/ManajemenLencanaTest015.php` (77 tes), termasuk kasus batas
 syarat diturunkan/dinaikkan, lencana nonaktif, pemberian otomatis saat aktivitas dicatat dan
 saat tantangan selesai, kabar lonceng yang hanya muncul sekali, seluruh aturan tahapan, dan
 musim berlaku.
@@ -415,7 +415,7 @@ perlu perhatian pada peralihan status.
 | **Create** | Membuat tantangan: judul, uraian, kategori sasaran, periode, target penurunan, dan poin hadiah. |
 | **Read** | Daftar tantangan berjalan, akan datang, dan telah berakhir, beserta jumlah pesertanya. |
 | **Update** | Mengubah periode, target, atau poin hadiah selama tantangan belum dimulai. |
-| **Delete** | Membatalkan tantangan. Jika sudah ada peserta, tantangan hanya ditutup, bukan dihapus. |
+| **Delete** | Menghapus tantangan yang belum pernah diikuti, dengan dua langkah konfirmasi; catatannya pindah ke tab Dihapus. Jika pernah diikuti, tantangan hanya ditutup. |
 
 **Aturan validasi**
 
@@ -439,6 +439,23 @@ perlu perhatian pada peralihan status.
   tanpa poin hadiah. Poin yang sudah diperoleh sebelumnya tidak ditarik.
 - Tantangan yang sudah berakhir tidak bisa diubah lagi; tombol ubah dan tutupnya disembunyikan.
 - Jumlah peserta dan kunci periode hanya menghitung peserta yang tidak mundur.
+
+#### Kolom Aksi, Hapus Dua Langkah, dan Riwayat (12 Des 2026)
+
+Dipakai bersama PBI-13 dan PBI-14 lewat `resources/views/gamifikasi/_aksi-admin-015.blade.php`.
+
+- **Tombol dibedakan menurut akibatnya.** Tutup (pernah diikuti, data tetap ada) bergaris kuning
+  dengan ikon gembok; Hapus (belum pernah diikuti) merah dengan ikon tempat sampah. Sebelumnya
+  keduanya merah, dan tombol "Batalkan" ternyata menghapus.
+- **Hapus dua langkah.** Langkah 1 menjelaskan akibatnya, langkah 2 meminta nama diketik ulang
+  (huruf besar-kecil diabaikan). Ini pencegah salah klik di layar; aturan server tidak berubah.
+- **Lencana yang sudah dicapai:** tombol Hapus kelabu, dan mengkliknya menjelaskan alasannya serta
+  menawarkan "Jadikan draf".
+- **Klik kanan pada baris** (atau Shift+F10) membuka menu berisi aksi yang sama. Menu hanya jalan
+  pintas; kolom Aksi selalu terlihat.
+- **Tab Dihapus** (`?tab=dihapus`) menampilkan tantangan yang dihapus beserta waktu (WIB) dan
+  adminnya, dari `challenges.deleted_at` (SoftDeletes) dan `challenges.deleted_by`. Hanya dibaca.
+  Tantangan yang dihapus sebelum migrasi ini tidak tercatat.
 
 #### Laporan Dampak Tantangan Berakhir
 
@@ -502,7 +519,7 @@ Schema::table('challenges', function (Blueprint $table) {
 
 **Layar yang dibuat**
 
-- `/admin/tantangan` — tabel dengan tiga tab: Berjalan, Akan Datang, Berakhir
+- `/admin/tantangan` — tabel dengan tiga tab status (Berjalan, Akan Datang, Berakhir) dan tab riwayat Dihapus
 - Modal lebar dua kolom untuk tambah dan ubah, disamakan dengan formulir lencana (PBI-13): kolom
   kiri judul, uraian, kategori (kartu pilihan seperti "Jenis syarat"), dan target; kolom kanan
   periode (kotak seperti "Masa berlaku") dan poin hadiah. Kotak periode memuat kalimat pembeda
@@ -545,7 +562,7 @@ Schema::table('challenges', function (Blueprint $table) {
 
 - Tantangan dibuat dengan tanggal mulai hari ini: langsung berstatus berjalan dan bisa diikuti seketika.
 - Admin menutup tantangan yang sedang berjalan: peserta tidak kehilangan poin yang sudah diperoleh, statusnya menjadi dibatalkan.
-- Kategori tantangan dihapus: tantangan tetap ada, kategorinya ditandai kosong.
+- Kategori tantangan dihapus: tantangan tetap ada, kategorinya ditandai kosong. Admin membaca "Kategori dihapus"; pengguna membaca "Semua kategori", karena kemajuannya lalu dihitung dari semua aktivitas.
 - Tantangan berakhir tepat tengah malam: peralihan status memakai zona waktu Asia/Jakarta, bukan UTC.
 
 #### Pengujian yang Wajib Ada
@@ -563,7 +580,7 @@ Schema::table('challenges', function (Blueprint $table) {
 - [x] Memastikan: tantangan belum berakhir tanpa laporan, tantangan ditutup "Tidak dinilai"
 - [x] Memastikan: formulir memakai modal dua kolom dan kartu kategori seperti lencana; galat validasi membuka lagi modal yang dikirim tanpa mengisi modal lain
 
-Seluruhnya ada di `tests/Feature/ManajemenTantanganTest015.php` (38 tes), termasuk peralihan
+Seluruhnya ada di `tests/Feature/ManajemenTantanganTest015.php` (41 tes), termasuk peralihan
 status tengah malam Asia/Jakarta, kategori dihapus, penutupan tantangan yang mulai hari ini atau
 akan datang, peserta tantangan yang ditutup tidak dinilai, dan laporan dampak.
 
@@ -573,6 +590,7 @@ akan datang, peserta tantangan yang ditutup tidak dinilai, dan laporan dampak.
 |---|---|
 | Migration | `database/migrations/2026_11_23_000003_create_challenges_table_015.php` |
 | Migration | `database/migrations/2026_12_04_000001_ubah_kategori_dan_penutupan_challenges_table_015.php` |
+| Migration | `database/migrations/2026_12_12_000001_tambah_riwayat_hapus_challenges_table_015.php` |
 | Model | `app/Models/Challenge015.php` |
 | Controller | `app/Http/Controllers/ManajemenTantangan015.php` |
 | Service | `app/Services/DampakTantangan015.php` (laporan dampak) |
@@ -647,6 +665,21 @@ emisi sebelum ikut. Perhitungan pembanding inilah yang membuatnya berat.
 - Poin hadiah yang masuk membersihkan cache papan peringkat PBI-20 (`papan_peringkat_{periode}_{urut}`),
   supaya poin baru langsung terlihat.
 - Peserta tantangan yang ditutup admin tidak dihitung ulang (lihat PBI-14).
+- Waktu hitung terakhir disimpan di `challenge_user.calculated_at` dan selalu ditulis setiap kali
+  kemajuan dihitung, juga saat angkanya tetap. `updated_at` tidak dipakai karena hanya bergeser
+  saat angkanya berubah. Mendaftar ulang mengosongkannya.
+
+**Peningkatan Tantangan Saya (11 Des 2026)**
+
+- Halaman dipisah menjadi tiga bagian: **Berjalan** (paling dekat berakhir di atas), **Akan Datang**,
+  dan **Riwayat** (tantangan yang sudah lewat atau dibatalkan admin). Bagian Berjalan selalu tampil;
+  saat kosong, kalimatnya mengarahkan ke Cari Tantangan.
+- Kartu Berjalan punya tombol **Catat Aktivitas** (ke `aktivitas.create`) dan tulisan
+  "Terakhir dihitung 11 Des, 00.30", atau "Belum dihitung" kalau penjadwal belum menghitungnya.
+- Kartu Akan Datang tidak menampilkan batang kemajuan, karena tantangannya belum dimulai.
+- Kartu Riwayat menampilkan **Poin diperoleh** dari `point_logs`, bukan janji `reward_points`.
+- Keadaan berhasil: setelah mendaftar, kartu yang baru diikuti diberi label "Baru kamu ikuti",
+  digulir ke layar, dan masuk dengan animasi singkat (dilewati bila pengguna memilih kurangi gerak).
 #### Skema Migrasi
 
 ```php
@@ -720,8 +753,9 @@ hitungan penjadwal harian, bukan dihitung ulang pada setiap pemuatan halaman. `g
 
 **Komponen antarmuka**
 
-- Kartu tantangan: judul, kategori, sisa hari, target penurunan, poin hadiah
-- Batang kemajuan dengan persentase dan angka nyata di bawahnya: "Sebelum ikut 4,8 kg CO2e/hari, Sekarang 1,8 kg CO2e/hari", disertai catatan bila garis dasarnya perkiraan
+- Kartu Cari Tantangan: judul dan sisa hari, kategori dan periode, uraian, lalu target turun dan poin hadiah sebagai dua angka utama
+- Perbandingan emisi harian (`_banding-emisi-015`): batang "Sebelum ikut" dan "Sekarang" pada skala yang sama, garis tegak di batas target, lalu hasilnya ("Turun 18%, target turun 10%"). Batang berwarna kuning kalau emisinya naik. Menggantikan batang 0-100% (12 Des 2026), yang tampak hampir kosong walau target 10% sudah tercapai
+- Paling banyak satu catatan per kartu; garis dasar pengganti disebut di labelnya: "Sebelum ikut (rata-rata pengguna lain)"
 - Tombol "Ikuti" berubah jadi "Sedang Diikuti" setelah ditekan
 - Penanda sisa waktu yang berubah warna saat tersisa kurang dari tiga hari
 - Modal konfirmasi saat mengundurkan diri, menjelaskan poin tidak ditarik
@@ -749,7 +783,7 @@ hitungan penjadwal harian, bukan dihitung ulang pada setiap pemuatan halaman. `g
 
 **Komponen dan kelas CSS yang dipakai**
 
-`<x-kartu>`, `.ct-kemajuan`, `.ct-pelat`, `<x-modal>`, `<x-kosong>`, `<x-notifikasi>`
+`<x-kartu>`, `.ct-banding`, `.ct-tantangan-taruhan`, `.ct-pelat`, `<x-modal>`, `<x-kosong>`, `<x-notifikasi>`
 
 #### Kasus Batas
 
@@ -770,7 +804,7 @@ hitungan penjadwal harian, bukan dihitung ulang pada setiap pemuatan halaman. `g
 - [x] Memastikan: poin hadiah muncul di point_logs tepat satu kali
 - [x] Memastikan: papan peringkat membaca angka ini tanpa perubahan apa pun di modul Akun
 
-Seluruhnya ada di `tests/Feature/KeikutsertaanTantanganTest015.php` (32 tes), termasuk penjadwal
+Seluruhnya ada di `tests/Feature/KeikutsertaanTantanganTest015.php` (42 tes), termasuk penjadwal
 dengan lebih dari 200 peserta, filter kategori, garis dasar pengganti, mendaftar ulang setelah
 mundur, dan API yang membaca angka tersimpan tanpa menghitung ulang.
 
@@ -790,6 +824,8 @@ mundur, dan API yang membaca angka tersimpan tanpa menghitung ulang.
 | Command | `app/Console/Commands/HitungKemajuanTantangan015.php` (`tantangan:hitung-kemajuan`) |
 | View tantangan saya | `resources/views/gamifikasi/keikutsertaan-tantangan-015/index.blade.php` |
 | View cari tantangan | `resources/views/gamifikasi/keikutsertaan-tantangan-015/daftar.blade.php` |
+| Partial kartu tantangan saya | `resources/views/gamifikasi/keikutsertaan-tantangan-015/_kartu-tantangan-saya-015.blade.php` |
+| Migration | `database/migrations/2026_12_11_000001_tambah_waktu_hitung_challenge_user_table_015.php` |
 | Seeder | `database/seeders/KeikutsertaanTantanganSeeder015.php` |
 | Feature Test | `tests/Feature/KeikutsertaanTantanganTest015.php` |
 
