@@ -597,3 +597,32 @@
         padding: 10px 14px;
     }
 }
+
+/* ---------- Kontrol Paginasi Papan Peringkat ---------- */
+.ct-paginasi {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ct-s3, 12px);
+    padding: var(--ct-s4, 16px) 20px;
+    border-top: 1px solid var(--ct-border, #1E2B26);
+    background: rgba(6, 19, 14, 0.3);
+}
+
+.ct-paginasi__info {
+    font-size: 13px;
+    color: var(--ct-text-muted, #8CA099);
+    font-weight: 500;
+}
+
+.ct-paginasi__btn {
+    height: 38px;
+    padding: 0 14px;
+    font-size: 13px;
+}
+
+@media (max-width: 640px) {
+    .ct-paginasi {
+        flex-direction: column;
+    }
+}

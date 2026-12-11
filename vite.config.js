@@ -29,6 +29,7 @@ export default defineConfig({
                 'resources/css/bingkai-avatar-015.css',
                 'resources/css/rumah-tangga-314.css',
                 'resources/css/papan-peringkat-314.css',
+                'resources/css/manajemen-pengguna-314.css',
             ],
             refresh: true,
             fonts: [

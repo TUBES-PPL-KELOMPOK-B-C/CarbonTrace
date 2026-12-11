@@ -158,4 +158,71 @@ class ManajemenPenggunaTest314 extends TestCase
             'name' => 'Pengguna Baru Dari Admin',
         ]);
     }
+
+    /**
+     * Pencarian berdasarkan nama atau surel menampilkan hasil yang cocok.
+     */
+    public function test_pencarian_pengguna_menurut_nama_dan_surel(): void
+    {
+        User314::factory()->create([
+            'role_id' => $this->userRoleId,
+            'name' => 'Siti Khadijah',
+            'email' => 'siti.khadijah@carbontrace.id',
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($this->admin)->get('/admin/pengguna?cari=Khadijah');
+        $response->assertStatus(200);
+        $response->assertSee('Siti Khadijah');
+        $response->assertDontSee($this->penggunaBiasa->email);
+    }
+
+    /**
+     * Kasus batas KF-04: pencarian mengandung tanda kutip tidak menimbulkan galat SQL.
+     */
+    public function test_pencarian_dengan_tanda_kutip_tidak_menimbulkan_galat(): void
+    {
+        $response = $this->actingAs($this->admin)->get("/admin/pengguna?cari=O'Brien\"--");
+        $response->assertStatus(200);
+        $response->assertSee('Tidak Ada Pengguna Ditemukan');
+    }
+
+    /**
+     * Penyaringan pengguna menurut peran dan status aktif/nonaktif bekerja akurat.
+     */
+    public function test_penyaringan_menurut_peran_dan_status_aktif(): void
+    {
+        $nonaktif = User314::factory()->create([
+            'role_id' => $this->userRoleId,
+            'name' => 'Akun Diblokir Uji',
+            'is_active' => false,
+        ]);
+
+        // Filter status nonaktif
+        $resNonaktif = $this->actingAs($this->admin)->get('/admin/pengguna?status=0');
+        $resNonaktif->assertStatus(200);
+        $resNonaktif->assertSee('Akun Diblokir Uji');
+        $resNonaktif->assertDontSee($this->penggunaBiasa->name);
+
+        // Filter peran administrator
+        $resAdmin = $this->actingAs($this->admin)->get('/admin/pengguna?peran=' . $this->adminRoleId);
+        $resAdmin->assertStatus(200);
+        $resAdmin->assertSee($this->admin->email);
+        $resAdmin->assertDontSee($nonaktif->email);
+    }
+
+    /**
+     * Menolak penambahan akun jika surel sudah digunakan akun lain.
+     */
+    public function test_menolak_tambah_akun_dengan_surel_duplikat(): void
+    {
+        $response = $this->actingAs($this->admin)->post('/admin/pengguna', [
+            'name' => 'Duplikat Email',
+            'email' => $this->penggunaBiasa->email,
+            'password' => 'Password123!',
+            'role_id' => $this->userRoleId,
+        ]);
+
+        $response->assertSessionHasErrors('email');
+    }
 }

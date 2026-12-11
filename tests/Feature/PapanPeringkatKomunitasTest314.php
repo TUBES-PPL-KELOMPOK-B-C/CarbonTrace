@@ -459,4 +459,63 @@ class PapanPeringkatKomunitasTest314 extends TestCase
         $profilRes->assertStatus(200);
         $profilRes->assertSee('data-bingkai="' . $badgeId . '"', false);
     }
+
+    /**
+     * Memastikan kontrol paginasi tampil dan halaman 2 mengembalikan peserta berikutnya.
+     */
+    public function test_paginasi_papan_peringkat_menampilkan_navigasi_dan_halaman_kedua(): void
+    {
+        Cache::flush();
+
+        // Buat 11 peserta tambahan (total 12 peserta aktif termasuk $this->user)
+        for ($i = 1; $i <= 11; $i++) {
+            User314::factory()->create([
+                'role_id' => $this->user->role_id,
+                'name' => "Peserta Paginasi {$i}",
+                'is_active' => true,
+                'points' => 1000 - ($i * 10),
+            ]);
+        }
+
+        $resHal1 = $this->actingAs($this->user)->get('/papan-peringkat?periode=semua&urut=poin&halaman=1');
+        $resHal1->assertStatus(200);
+        $resHal1->assertSee('Halaman 1 dari 2');
+
+        $resHal2 = $this->actingAs($this->user)->get('/papan-peringkat?periode=semua&urut=poin&halaman=2');
+        $resHal2->assertStatus(200);
+        $resHal2->assertSee('Halaman 2 dari 2');
+    }
+
+    /**
+     * Memastikan aturan tie-breaker: poin sama diurutkan berdasarkan streak tertinggi.
+     */
+    public function test_urutan_tie_breaker_poin_sama_berdasarkan_streak_tertinggi(): void
+    {
+        Cache::flush();
+
+        $streakRendah = User314::factory()->create([
+            'role_id' => $this->user->role_id,
+            'name' => 'Streak Rendah',
+            'is_active' => true,
+            'points' => 500,
+            'streak_count' => 2,
+        ]);
+
+        $streakTinggi = User314::factory()->create([
+            'role_id' => $this->user->role_id,
+            'name' => 'Streak Tinggi',
+            'is_active' => true,
+            'points' => 500,
+            'streak_count' => 14,
+        ]);
+
+        $res = $this->actingAs($this->user)->getJson('/api/papan-peringkat?periode=semua&urut=poin');
+        $res->assertStatus(200);
+
+        $data = collect($res->json('data'));
+        $peringkatTinggi = $data->firstWhere('user_id', $streakTinggi->id)['peringkat'];
+        $peringkatRendah = $data->firstWhere('user_id', $streakRendah->id)['peringkat'];
+
+        $this->assertLessThan($peringkatRendah, $peringkatTinggi);
+    }
 }
