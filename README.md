@@ -285,9 +285,9 @@ Fullstack Developer. Modul Akun dan Administrasi.
 
 | Kode | Pekerjaan | Status | Catatan |
 |---|---|:---:|---|
-| PBI-01 | Manajemen Profil Pengguna | 🟩 | Edit identitas, unggah/hapus foto otomatis, modal ubah sandi, soft delete multi-sesi (`PastikanAkunAktif314`), integrasi `<x-bingkai-avatar>` (PR #3, PR #6) |
+| PBI-01 | Manajemen Profil Pengguna | 🟩 | Edit identitas, unggah/hapus foto otomatis, modal ubah sandi, soft delete multi-sesi (`PastikanAkunAktif314`), integrasi `<x-bingkai-avatar>` (PR #3, PR #6, PR #35) |
 | PBI-02 | Pengaturan Konsumsi Rumah Tangga | 🟩 | Slider penghuni 1–20, daya PLN `<x-isian>`, simulasi beban per kapita, 1 baris per pengguna via transaksi, modal integrasi di Profil (PR #6) |
-| PBI-20 | Papan Peringkat Komunitas | 🟩 | Agregasi `leftJoinSub` (bebas Cartesian product), filter status `mundur`, 3 periode & 3 urutan AJAX, cache 5 menit sinkron `PointLog015`, `<x-bingkai-avatar>` anti N+1 (PR #6, PR #34) |
+| PBI-20 | Papan Peringkat Komunitas | 🟩 | Agregasi `leftJoinSub` (bebas Cartesian product), filter status `mundur`, 3 periode & 3 urutan AJAX, navigasi keyboard & paginasi, cache 5 menit sinkron `PointLog015`, `<x-bingkai-avatar>` anti N+1 (PR #6, PR #34, PR #35) |
 
 ### Man Rezki Setiawan
 
