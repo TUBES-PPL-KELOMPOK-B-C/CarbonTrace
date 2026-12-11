@@ -3,8 +3,8 @@
 @section('judul', 'Papan Peringkat')
 
 @push('aset')
-    {{-- Lewat @vite: berkas hasil build diberi hash (papan-peringkat-314-xxxx.css), jadi asset() tanpa hash tidak ditemukan --}}
-    @vite('resources/css/papan-peringkat-314.css')
+    {{-- Lewat @vite: ikut muat bingkai-avatar-015.css agar style bingkai tetap termuat saat pindah tab via AJAX --}}
+    @vite(['resources/css/papan-peringkat-314.css', 'resources/css/bingkai-avatar-015.css'])
 @endpush
 
 @section('isi')
@@ -332,7 +332,7 @@
         const gaya = escapeHtml(bingkai.gaya || 'cincin');
         const logam = escapeHtml(bingkai.logam || 'perunggu');
         const nama = escapeHtml(bingkai.nama || '');
-        return `<span class="ct-bingkai ct-bingkai--kecil ct-bingkai--${logam} ct-bingkai--${gaya}" data-bingkai="${Number(bingkai.id)}" title="Bingkai lencana ${nama}">${avatarHtml}</span>`;
+        return `<span class="ct-bingkai ct-bingkai--kecil ct-bingkai--${logam} ct-bingkai--${gaya}" data-bingkai="${Number(bingkai.id)}" title="Bingkai lencana ${nama}">${avatarHtml}<span class="ct-bingkai__lencana" aria-hidden="true">★</span><span class="sr-only">Memakai bingkai lencana ${nama}</span></span>`;
     }
 
     function renderPeringkat(json) {
