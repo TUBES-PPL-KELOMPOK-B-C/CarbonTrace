@@ -139,7 +139,22 @@
     text-align: center;
 }
 
-.ct-rak__medali .ct-medali { margin-bottom: var(--ct-s1); }
+/* Pin di rak tidak dipasang lurus semua: kemiringan kecil yang berselang, lalu tegak dan
+   sedikit naik saat disentuh. */
+.ct-rak__medali .ct-medali {
+    margin-bottom: var(--ct-s1);
+    transform: rotate(var(--g015-miring, 0deg));
+    transition: transform 200ms ease-out;
+}
+
+.ct-rak__medali:nth-child(4n+1) .ct-medali { --g015-miring: -4deg; }
+.ct-rak__medali:nth-child(4n+2) .ct-medali { --g015-miring: 3deg; }
+.ct-rak__medali:nth-child(4n+3) .ct-medali { --g015-miring: -2deg; }
+
+.ct-rak__medali:hover .ct-medali,
+.ct-rak__medali:focus-within .ct-medali {
+    transform: translateY(-3px) rotate(0deg);
+}
 
 .ct-rak__nama {
     margin: 0;

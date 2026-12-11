@@ -811,7 +811,7 @@ class ManajemenLencanaTest015 extends TestCase
         $this->actingAs($this->admin)
             ->post(route('lencana.store'), $this->isian(['shape' => 'segitiga', 'metal' => 'plastik']))
             ->assertSessionHasErrors([
-                'shape' => 'Bentuk medali belum benar. Pilih bulat, perisai, heksagon, atau bintang.',
+                'shape' => 'Bentuk medali belum benar. Pilih bulat, perisai, heksagon, bintang, atau belah ketupat.',
                 'metal' => 'Warna logam belum benar. Pilih perunggu, perak, emas, zamrud, atau obsidian.',
             ]);
 
@@ -835,6 +835,26 @@ class ManajemenLencanaTest015 extends TestCase
         $polos = Badge015::where('name', 'Polos')->first();
         $this->assertSame('ct-medali--bulat ct-medali--zamrud', $polos->kelasMedali());
         $this->assertNull($polos->frame_style);
+    }
+
+    public function test_bentuk_bawaan_mengikuti_jenis_syarat_dan_belah_ketupat_diterima(): void
+    {
+        // Tanpa bentuk di isian: bentuk bawaan jenisnya, bukan selalu bulat.
+        $this->actingAs($this->admin)
+            ->post(route('lencana.store'), $this->isian(['name' => 'Runtut', 'type' => 'runtutan', 'required_value' => '7']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame('ketupat', Badge015::where('name', 'Runtut')->value('shape'));
+
+        // Admin tetap boleh memilih bentuk lain, termasuk belah ketupat untuk jenis apa pun.
+        $this->actingAs($this->admin)
+            ->post(route('lencana.store'), $this->isian(['name' => 'Ketupat Poin', 'shape' => 'ketupat']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame('ct-medali--ketupat ct-medali--zamrud', Badge015::where('name', 'Ketupat Poin')->first()->kelasMedali());
+
+        // Formulir tambah langsung memilih bentuk jenis bawaannya (poin = bulat).
+        $this->actingAs($this->admin)->get(route('lencana.index'))->assertOk()
+            ->assertSee('value="ketupat"', false)
+            ->assertSee('Ketupat</span>', false);
     }
 
     public function test_bingkai_hanya_bisa_dipakai_dari_lencana_yang_diraih_dan_memberi_bingkai(): void

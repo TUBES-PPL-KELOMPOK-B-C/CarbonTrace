@@ -53,7 +53,24 @@ class Badge015 extends Model
         'perisai' => 'Perisai',
         'heksagon' => 'Heksagon',
         'bintang' => 'Bintang',
+        'ketupat' => 'Ketupat',
     ];
+
+    // Bentuk bawaan per jenis syarat, supaya bentuk medali punya arti: poin = koin, aktivitas =
+    // perisai, emisi = heksagon (molekul), tantangan = bintang, runtutan = belah ketupat.
+    // Admin tetap boleh memilih bentuk lain di formulir.
+    public const BENTUK_JENIS = [
+        'poin' => 'bulat',
+        'aktivitas' => 'perisai',
+        'emisi' => 'heksagon',
+        'tantangan' => 'bintang',
+        'runtutan' => 'ketupat',
+    ];
+
+    public static function bentukUntukJenis(?string $jenis): string
+    {
+        return self::BENTUK_JENIS[$jenis] ?? 'bulat';
+    }
 
     public const LOGAM = [
         'perunggu' => 'Perunggu',

@@ -57,8 +57,8 @@ class SimpanManajemenLencana015 extends FormRequest
 
         $this->merge($gabung);
 
-        // Formulir lama dan klien API yang belum mengirim medali mendapat rupa bawaan.
-        $this->mergeIfMissing(['shape' => 'bulat']);
+        // Formulir lama dan klien API yang belum mengirim medali mendapat bentuk bawaan jenisnya.
+        $this->mergeIfMissing(['shape' => Badge015::bentukUntukJenis($this->input('type'))]);
     }
 
     public function rules(): array
@@ -145,7 +145,7 @@ class SimpanManajemenLencana015 extends FormRequest
             'tiers.*.logam.required' => 'Pilih warna logam tahap :position.',
             'tiers.*.logam.in' => 'Warna logam tahap :position belum benar.',
             'shape.required' => 'Bentuk medali wajib dipilih.',
-            'shape.in' => 'Bentuk medali belum benar. Pilih bulat, perisai, heksagon, atau bintang.',
+            'shape.in' => 'Bentuk medali belum benar. Pilih bulat, perisai, heksagon, bintang, atau belah ketupat.',
             'metal.in' => 'Warna logam belum benar. Pilih perunggu, perak, emas, zamrud, atau obsidian.',
             'frame_style.in' => 'Template bingkai belum benar. Pilih tanpa bingkai, cincin, daun, gerigi, orbit, atau aurora.',
             'masa.in' => 'Pilih Permanen atau Bermusim.',

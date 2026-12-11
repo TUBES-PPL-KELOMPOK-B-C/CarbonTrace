@@ -157,9 +157,9 @@ class KondisiGamifikasiSeeder015 extends Seeder
             ['Pencatat Teladan', 'Catat 100 aktivitas.', 'buku', 'perisai', 'cincin', 'aktivitas', 100, null],
             ['Legenda Tantangan', 'Selesaikan 20 tantangan dengan target tercapai.', 'mahkota', 'bintang', 'aurora', 'tantangan', 20, null],
             ['Hijau Bulan Ini', 'Catat 200 aktivitas selama bulan ini.', 'bumi', 'heksagon', 'daun', 'aktivitas', 200, $bulanIni],
-            ['Hijau Bulan Lalu', 'Catat 20 aktivitas selama bulan lalu.', 'kalender', 'bulat', null, 'aktivitas', 20, $bulanLalu],
-            ['Hijau Bulan Depan', 'Catat 20 aktivitas selama bulan depan.', 'api', 'bulat', 'orbit', 'aktivitas', 20, $bulanDepan],
-            ['Edisi Percobaan', 'Lencana uji coba yang sudah ditarik.', 'roket', 'bulat', null, 'aktivitas', 40, null],
+            ['Hijau Bulan Lalu', 'Catat 20 aktivitas selama bulan lalu.', 'kalender', 'perisai', null, 'aktivitas', 20, $bulanLalu],
+            ['Hijau Bulan Depan', 'Catat 20 aktivitas selama bulan depan.', 'api', 'perisai', 'orbit', 'aktivitas', 20, $bulanDepan],
+            ['Edisi Percobaan', 'Lencana uji coba yang sudah ditarik.', 'roket', 'perisai', null, 'aktivitas', 40, null],
         ];
 
         foreach ($daftar as [$nama, $uraian, $ikon, $bentuk, $bingkai, $jenis, $syarat, $musim]) {

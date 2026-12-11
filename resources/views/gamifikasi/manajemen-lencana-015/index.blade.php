@@ -356,7 +356,7 @@
                     if (pratinjau) {
                         var logamAkhir = logam[logam.length - 1] || 'emas';
                         pratinjau.className = pratinjau.className
-                            .replace(/ct-medali--(bulat|perisai|heksagon|bintang|perunggu|perak|emas|zamrud|obsidian)/g, '')
+                            .replace(/ct-medali--(bulat|perisai|heksagon|bintang|ketupat|perunggu|perak|emas|zamrud|obsidian)/g, '')
                             .replace(/\s+/g, ' ').trim()
                             + ' ct-medali--' + (pilihan('shape') || 'bulat') + ' ct-medali--' + logamAkhir;
                         pratinjau.classList.toggle('ct-medali--berkilau', pilihan('frame_style') !== '');
@@ -392,9 +392,17 @@
                 }
 
                 var kalimatJenis = form.querySelector('[data-satuan-jenis]');
+                // Bentuk mengikuti jenis syarat sampai admin memilih bentuknya sendiri.
+                var bentukJenis = @json(\App\Models\Badge015::BENTUK_JENIS);
+                var bentukDipilih = form.id !== 'form-lencana-tambah';
                 form.addEventListener('change', function (e) {
+                    if (e.target.name === 'shape') { bentukDipilih = true; }
                     if (e.target.name === 'type' && kalimatJenis) {
                         kalimatJenis.textContent = 'Diukur dalam ' + e.target.dataset.satuan + '.';
+                    }
+                    if (e.target.name === 'type' && !bentukDipilih) {
+                        var bentuk = form.querySelector('input[name="shape"][value="' + (bentukJenis[e.target.value] || 'bulat') + '"]');
+                        if (bentuk) { bentuk.checked = true; }
                     }
                     perbarui();
                 });

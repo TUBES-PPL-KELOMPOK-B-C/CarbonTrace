@@ -193,11 +193,11 @@
             @foreach (Badge015::BENTUK as $kunci => $label)
                 <label class="ct-opsi" for="{{ $awalan }}shape-{{ $kunci }}">
                     <input type="radio" name="shape" value="{{ $kunci }}" id="{{ $awalan }}shape-{{ $kunci }}"
-                           @checked($lama('shape', $lencana?->shape ?? 'bulat') === $kunci)>
+                           @checked($lama('shape', $lencana?->shape ?? Badge015::bentukUntukJenis($jenisDipilih)) === $kunci)>
                     <span class="ct-opsi__kartu">
                         @include('gamifikasi.manajemen-lencana-015._medali-015', [
-                            'lencana' => new Badge015(['shape' => $kunci, 'metal' => 'perak', 'icon' => 'bintang']),
-                            'ukuran' => 'mikro',
+                            'lencana' => new Badge015(['shape' => $kunci, 'metal' => 'perak']),
+                            'ukuran' => 'mikro', 'tanpaIkon' => true,
                         ])
                         <span class="ct-opsi__label">{{ $label }}</span>
                     </span>
