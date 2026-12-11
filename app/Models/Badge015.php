@@ -190,7 +190,8 @@ class Badge015 extends Model
         return $this->memberiBingkai() ? 'Bingkai '.self::BINGKAI[$this->frame_style] : null;
     }
 
-    // Lencana yang musimnya sudah lewat. Dipakai tab "Selesai" di halaman admin.
+    // Lencana bermusim yang musimnya sudah lewat. Halaman admin tidak lagi punya tab Selesai:
+    // lencana seperti ini tetap di tab Tayang atau Draf dengan pelat "Musim selesai".
     public function scopeSelesai(Builder $kueri): Builder
     {
         return $kueri->whereNotNull('ends_at')->whereDate('ends_at', '<', self::hariIni()->toDateString());

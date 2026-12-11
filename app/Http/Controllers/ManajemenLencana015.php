@@ -108,8 +108,10 @@ class ManajemenLencana015 extends Controller
         return redirect()->route('lencana.index', $this->tabUntuk($lencana))->with('sukses', 'Syarat lencana diperbarui.');
     }
 
-    // PATCH /admin/lencana/{lencana}/musim: memperpanjang musim lencana dari tab Selesai. Hanya
-    // tanggal selesai yang berubah; syarat dan peraihnya tetap. Lencananya kembali ke tab Berjalan.
+    // PATCH /admin/lencana/{lencana}/musim: memperpanjang musim lencana bermusim lewat tombol
+    // "Perpanjang musim" (muncul pada lencana berpelat "Musim selesai" di tab Tayang atau Draf).
+    // Hanya tanggal selesai yang berubah; syarat dan peraihnya tetap, dan lencananya tetap di
+    // tab yang sama.
     public function perpanjang(Request $request, Badge015 $lencana): RedirectResponse
     {
         Gate::authorize('update', $lencana);

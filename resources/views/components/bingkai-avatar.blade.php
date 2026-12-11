@@ -23,9 +23,12 @@
 @endphp
 
 @if ($lencanaBingkai)
-    @once
+    {{-- CSS bingkai masuk ke <head> lewat @stack('aset') di layout, sekali per halaman. Isi
+         papan peringkat yang dimuat ulang lewat AJAX tidak butuh ini, karena halamannya sudah
+         memuat CSS yang sama di head-nya sendiri. --}}
+    @pushOnce('aset')
         @vite(['resources/css/bingkai-avatar-015.css'])
-    @endonce
+    @endPushOnce
     {{-- Bingkai bergaya bingkai avatar game (_bingkai-svg-015), berwarna logam tahap terakhir.
          Template musiman (Badge015::BINGKAI_MUSIMAN) membawa palet dan ornamennya sendiri. --}}
     <span {{ $attributes->merge(['class' => 'ct-bingkai ct-bingkai--'.$ukuran
