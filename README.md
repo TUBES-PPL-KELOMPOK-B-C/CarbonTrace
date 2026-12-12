@@ -57,7 +57,7 @@ flowchart TD
 1. **Coba dulu.** Pengunjung menghitung satu aktivitas lewat kalkulator publik tanpa membuat akun.
 2. **Daftar dan atur.** Pengguna membuat akun, mengisi kuis awal sebagai garis dasar emisi, lalu mengatur jumlah penghuni rumah supaya emisi listrik dibagi dengan tepat.
 3. **Catat.** Pilih kategori, isi jumlahnya, dan sistem menghitung emisinya. Aktivitas rutin bisa disimpan sebagai template.
-4. **Pantau.** Dashboard menampilkan emisi hari ini, bulan ini, garis dasar kuis awal, dan sisa kuota target.
+4. **Pantau.** Dashboard menampilkan emisi hari ini, bulan ini, garis dasar kuis awal, grafik tren harian, dan sisa kuota target.
 5. **Tetapkan target.** Batas bulanan diberi status Aman, Hampir, atau Terlampaui.
 6. **Evaluasi & konsisten.** Susun serta unduh laporan PDF per periode, ikuti tantangan pengurangan emisi, raih lencana, dan pantau posisi di papan peringkat.
 
@@ -101,12 +101,13 @@ Keterangan: 🟩 done · 🟨 masih setengah pekerjaan · ⬜ belum dikerjakan �
 | | Pengingat pencatatan harian lewat email dan lonceng notifikasi | 🟩 |
 | | Laporan jejak karbon dengan pratinjau, grafik SVG, dan unduhan PDF | 🟩 |
 | **Dashboard** | Ringkasan angka, garis dasar kuis awal, aktivitas terbaru, dan lonceng notifikasi | 🟩 |
-| | Grafik tren dan rincian per kategori | ⬜ |
+| | Grafik tren emisi (7 hari, 30 hari, dan periode target) | 🟩 |
+| | Rincian emisi per kategori (grafik donat) | 🟩 |
 | **Gamifikasi** | Papan peringkat komunitas | 🟩 |
 | | Lencana, tantangan berjangka, dan keikutsertaan tantangan | 🟩 |
-| **Edukasi** | Artikel edukasi | 🟨 |
+| **Edukasi** | Artikel edukasi | 🟩 |
 | | Rekomendasi aksi, pengumuman, dan balasan artikel | ⬜ |
-| | Statistik dampak komunitas | ⬜ |
+| | Statistik dampak komunitas | 🟩 |
 
 ## Cara Emisi Dihitung
 
@@ -197,6 +198,7 @@ Semua jawaban berbentuk JSON. Selain kalkulator, daftar, dan masuk, pengguna har
 | `POST` | `/api/kalkulator` | Menghitung emisi tanpa akun |
 | `POST` | `/api/daftar`, `/api/masuk`, `/api/keluar` | Autentikasi |
 | `GET` | `/api/saya` | Data pengguna yang sedang masuk |
+| `GET` | `/api/dashboard/tren` | Data grafik tren emisi harian (`?rentang=7\|30\|target`) |
 | `POST` | `/api/aktivitas/pratinjau` | Menghitung emisi sebelum dicatat |
 | `GET` | `/api/target/berjalan` | Sisa kuota target berjalan |
 | `POST` | `/api/laporan/pratinjau` | Angka laporan tanpa menyimpan |
@@ -234,28 +236,39 @@ Sebagian besar berkas berakhiran tiga angka yang menandai pembuatnya, misalnya `
 
 Keterangan status: 🟩 done · 🟨 masih setengah pekerjaan · ⬜ belum dikerjakan · 🟥 ada error/bug
 
+### Ringkasan Progres Anggota
+
+| Anggota | Modul / Peran | Status | Ringkasan Pengerjaan di `main` |
+|---|---|:---:|---|
+| **Alvin Hibatullah** | Ketua, PM, Scrum Master, Fullstack & UI/UX Lead | 🟩 | **Selesai penuh** — PBI-10, 11, 12; lanjutan PBI-04, 05, 06; seluruh fitur pendukung (KF-01, 04, 20–25, 27), desain Midnight Emerald + latar air WebGL 120fps, & Dusk |
+| **Hadi Dwi Pranoto** | Modul Pencatatan Aktivitas *(pindah ke STAN)* | 🟩 | **Selesai** — kode awal PBI-04, 05, 06 oleh Hadi, dilanjutkan & diselesaikan penuh oleh Alvin |
+| **Rosi Rahmawati** | Modul Akun & Administrasi | 🟩 | **Selesai penuh** — PBI-01, PBI-02, PBI-20, & penyempurnaan KF-04 (PR #3, #6, #34, #35, #38; 53 Feature Tests & 7 Dusk Tests lolos) |
+| **Man Rezki Setiawan** | Modul Gamifikasi | 🟩 | **Selesai penuh** — PBI-13, PBI-14, PBI-15, tahapan medali & `<x-bingkai-avatar>`, plus tes Dusk (PR #11, #25, #28, #32) |
+| **Tio Maria Anggita Sinaga** | Modul Edukasi & Komunitas | 🟨 | **1 dari 4 PBI selesai** — PBI-16 Artikel Edukasi selesai (PR #30, 8 Feature Tests lolos); PBI-17, 18, 19 belum dikerjakan |
+| **Renaya Marvela Adoe** | Modul Data Master Emisi | 🟥 | **Belum masuk `main`** — perbaikan PBI-07, 08, 09 (SCRUM-8 & SCRUM-9) masih berjalan di branch `renaya-emisi_branch` |
+
 ### Alvin Hibatullah
 
 Ketua, Project Manager, Scrum Master, Fullstack Developer, Quality Assurance, Front-End Lead (UI/UX). Penanggung jawab modul Target, Pengingat, dan Laporan, modul Pencatatan Aktivitas, serta seluruh fitur pendukung dan pengujian integrasi.
 
 | Kode | Pekerjaan | Status | Catatan |
 |---|---|:---:|---|
-| PBI-10 | Manajemen Target Emisi Bulanan | 🟩 | |
-| PBI-11 | Pengingat Pencatatan Harian | 🟩 | Terhubung ke email dan lonceng notifikasi |
+| PBI-10 | Manajemen Target Emisi Bulanan | 🟩 | Cincin progres real-time, aturan anti-tumpang tindih, & riwayat anti N+1 |
+| PBI-11 | Pengingat Pencatatan Harian | 🟩 | Terhubung ke email dan lonceng notifikasi (penjadwal WIB otomatis) |
 | PBI-12 | Laporan Jejak Karbon | 🟩 | Termasuk unduhan PDF grafik SVG sisi server; rentang > 92 hari lewat antrean |
 | PBI-04 | Pencatatan Aktivitas Emisi Harian | 🟩 | Dilanjutkan dari Hadi Dwi Pranoto |
 | PBI-05 | Template Aktivitas Rutin | 🟩 | Dilanjutkan dari Hadi Dwi Pranoto |
 | PBI-06 | Manajemen Bank Pertanyaan Kuis | 🟩 | Dilanjutkan dari Hadi Dwi Pranoto |
 | KF-01 | Registrasi, login, logout, dan lupa kata sandi | 🟩 | Termasuk pilihan masuk Pengguna/Administrator |
-| KF-04 | Manajemen Pengguna dan Peran | 🟩 | Kode awal oleh Rosi Rahmawati; aturan 1 admin dengan serah terima |
+| KF-04 | Manajemen Pengguna dan Peran | 🟩 | Kode awal & penyempurnaan aksesibilitas/CSS oleh Rosi (PR #38); aturan 1 admin dengan serah terima |
 | KF-20 | Perhitungan Emisi Otomatis | 🟩 | |
-| KF-21 | Dashboard Jejak Karbon | 🟩 | |
-| KF-22 | Grafik Tren Emisi | ⬜ | Target Sprint 2 berikutnya |
-| KF-23 | Rincian Emisi per Kategori | ⬜ | Target Sprint 2 berikutnya |
+| KF-21 | Dashboard Jejak Karbon | 🟩 | Tema Midnight Emerald (`#0E3B2E`), latar air cair WebGL GPU 120fps, sidebar & bilah atas melayang bulat, logo baru, dan animasi pembuka (PR #36, PR #37) |
+| KF-22 | Grafik Tren Emisi | 🟩 | Grafik SVG 7/30 hari & periode target, garis pembanding, API `/api/dashboard/tren` (PR #31) |
+| KF-23 | Rincian Emisi per Kategori | 🟩 | Donat SVG per kategori, legenda tertaut ke Riwayat, persen sama dengan PDF, API `/api/dashboard/kategori` (PR #33) |
 | KF-24 | Kalkulator Jejak Karbon Publik | 🟩 | |
 | KF-25 | Kuis Awal dan Garis Dasar | 🟩 | Ditambah halaman Hasil Kuis Awal untuk admin |
-| KF-27 | Statistik Dampak Komunitas | ⬜ | Target Sprint 2 berikutnya |
-| Pendukung | Lonceng Notifikasi & Tes Browser Laravel Dusk | 🟩 | Pengingat otomatis 24 jam + 26 tes browser Dusk |
+| KF-27 | Statistik Dampak Komunitas | 🟩 | Halaman publik `/komunitas`, empat angka gabungan juga di beranda, cache 1 jam, API `/api/komunitas/statistik` (PR #33) |
+| Pendukung | Lonceng Notifikasi & Tes Browser Laravel Dusk | 🟩 | Pengingat otomatis 24 jam, sapaan masuk, dan tes browser Dusk (alur utama, grafik tren, responsif 1440/768/375px) |
 
 ### Hadi Dwi Pranoto
 
@@ -265,7 +278,7 @@ Fullstack Developer.
 
 | Kode | Pekerjaan | Status | Catatan |
 |---|---|:---:|---|
-| PBI-04, PBI-05, PBI-06 | Modul Pencatatan Aktivitas | 🟩 | Kode awal oleh Hadi, kini dipegang Alvin |
+| PBI-04, PBI-05, PBI-06 | Modul Pencatatan Aktivitas | 🟩 | Kode awal oleh Hadi, kini dipegang & diselesaikan oleh Alvin |
 
 ### Renaya Marvela Adoe
 
@@ -273,19 +286,20 @@ Fullstack Developer. Modul Data Master Emisi.
 
 | Kode | Pekerjaan | Status | Catatan |
 |---|---|:---:|---|
-| PBI-07 | Manajemen Kategori Emisi | 🟥 | Belum ada proteksi admin (user biasa bisa akses/ubah/hapus), rute `/admin/kategori-emisi` `404`, belum ada feature test |
-| PBI-08 | Manajemen Faktor Emisi | 🟥 | Belum ada proteksi admin, hapus faktor terpakai error `500` (FK), `/api/faktor-emisi` & arsip `404`, belum ada feature test |
+| PBI-07 | Manajemen Kategori Emisi | 🟥 | Di `main` belum ada proteksi admin, `/admin/kategori-emisi` `404`, & 0 tes *(perbaikan SCRUM-8 sedang berjalan di branch `renaya-emisi_branch`, belum digabung)* |
+| PBI-08 | Manajemen Faktor Emisi | 🟥 | Belum ada proteksi admin, hapus faktor terpakai error `500` (FK), `/api/faktor-emisi` & arsip `404`, belum ada feature test *(perbaikan SCRUM-9 berjalan di `renaya-emisi_branch`)* |
 | PBI-09 | Manajemen Acuan Konversi Satuan | 🟥 | Belum ada proteksi admin, validasi kategori porsi/perangkat belum dibatasi, belum ada feature test |
 
 ### Rosi Rahmawati
 
 Fullstack Developer. Modul Akun dan Administrasi.
 
-| Kode | Pekerjaan | Status |
-|---|---|:---:|
-| PBI-01 | Manajemen Profil Pengguna | 🟩 |
-| PBI-02 | Pengaturan Konsumsi Rumah Tangga | 🟩 |
-| PBI-20 | Papan Peringkat Komunitas | 🟩 |
+| Kode | Pekerjaan | Status | Catatan |
+|---|---|:---:|---|
+| PBI-01 | Manajemen Profil Pengguna | 🟩 | Edit identitas, unggah/hapus foto otomatis, modal ubah sandi, soft delete multi-sesi (`PastikanAkunAktif314`), integrasi `<x-bingkai-avatar>` (PR #3, PR #6, PR #35) |
+| PBI-02 | Pengaturan Konsumsi Rumah Tangga | 🟩 | Slider penghuni 1–20, daya PLN `<x-isian>`, simulasi beban per kapita, 1 baris per pengguna via transaksi, modal integrasi di Profil (PR #6) |
+| PBI-20 | Papan Peringkat Komunitas | 🟩 | Agregasi `leftJoinSub` (bebas Cartesian product), filter status `mundur`, 3 periode & 3 urutan AJAX, navigasi keyboard & paginasi, cache 5 menit sinkron `PointLog015`, `<x-bingkai-avatar>` SSR & AJAX selaras (PR #6, PR #34, PR #35, PR #38) |
+| KF-04 | Penyempurnaan Manajemen Pengguna | 🟩 | Ekstraksi `manajemen-pengguna-314.css` ke Vite, aksesibilitas ARIA, `<x-isian>`, serta 53 Feature Tests & 7 Dusk Tests lolos (PR #38) |
 
 ### Man Rezki Setiawan
 
@@ -293,9 +307,9 @@ Fullstack Developer. Modul Gamifikasi.
 
 | Kode | Pekerjaan | Status | Catatan |
 |---|---|:---:|---|
-| PBI-13 | Manajemen Lencana | 🟩 | Galeri lencana & pengelolaan admin (PR #11); perbaikan tinjauan di branch `Mann` |
-| PBI-14 | Manajemen Tantangan | 🟩 | CRUD tantangan berjangka, 3 tab status, daftar peserta (PR #25); perbaikan tinjauan di branch `Mann` |
-| PBI-15 | Keikutsertaan Tantangan | 🟩 | Ikut serta, kemajuan terjadwal harian, poin hadiah (PR #25); perbaikan tinjauan di branch `Mann` |
+| PBI-13 | Manajemen Lencana | 🟩 | Galeri lencana, kelola admin, tahapan logam & medali rakitan, komponen `<x-bingkai-avatar>`, jenis lencana tantangan & notifikasi otomatis (PR #11, PR #28, PR #32) |
+| PBI-14 | Manajemen Tantangan | 🟩 | CRUD tantangan berjangka, 3 tab status, `closed_at`, `nullOnDelete`, daftar peserta, & tes browser Dusk (PR #25, PR #28, PR #32) |
+| PBI-15 | Keikutsertaan Tantangan | 🟩 | Ikut serta, filter kategori, kemajuan terjadwal harian, garis dasar tersimpan, poin hadiah, & tes browser Dusk (PR #25, PR #28, PR #32) |
 
 ### Tio Maria Anggita Sinaga
 
@@ -303,7 +317,7 @@ Fullstack Developer. Modul Edukasi dan Komunitas.
 
 | Kode | Pekerjaan | Status | Catatan |
 |---|---|:---:|---|
-| PBI-16 | Manajemen Artikel Edukasi | 🟨 | Baru backend/rute, tampilan Blade belum ada (`GET` masih `500`) dan belum ada proteksi admin |
+| PBI-16 | Manajemen Artikel Edukasi | 🟩 | CRUD artikel edukasi, pencarian & filter kategori/status, tampilan Blade (`index` & `form`), serta 8 feature test lolos (PR #30) |
 | PBI-17 | Manajemen Rekomendasi Aksi | ⬜ | |
 | PBI-18 | Manajemen Pengumuman | ⬜ | |
 | PBI-19 | Manajemen Balasan Artikel | ⬜ | |

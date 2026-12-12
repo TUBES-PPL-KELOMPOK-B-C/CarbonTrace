@@ -12,6 +12,18 @@ class KerangkaAplikasiTest extends DuskTestCase
 {
     use DatabaseMigrations, SiapkanData;
 
+    public function test_klik_logo_sidebar_kembali_ke_dashboard(): void
+    {
+        $pengguna = $this->buatPengguna();
+
+        $this->browse(function (Browser $browser) use ($pengguna) {
+            $browser->resize(1440, 900)->loginAs($pengguna)->visit('/pengingat')
+                ->click('.ap-merek')
+                ->waitForLocation('/dashboard')
+                ->assertSeeIn('.ds-kepala__judul', 'Selamat');
+        });
+    }
+
     public function test_aktivitas_dan_target_terbuka_bawaan_dan_pilihan_tutup_diingat(): void
     {
         $pengguna = $this->buatPengguna();

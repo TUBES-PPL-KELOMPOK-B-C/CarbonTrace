@@ -18,6 +18,8 @@ class PapanPeringkatKomunitasTest314 extends TestCase
     {
         parent::setUp();
 
+        $this->withoutVite();
+
         // Bersihkan cache sebelum setiap pengujian
         Cache::flush();
 
@@ -237,5 +239,283 @@ class PapanPeringkatKomunitasTest314 extends TestCase
 
         $response->assertStatus(200);
         $this->assertLessThan(2.0, $duration, "Waktu muat {$duration}s melebihi batas 2.0 detik.");
+    }
+
+    /**
+     * Regresi SCRUM-24 #1: Poin tidak boleh berlipat ganda (Cartesian Product)
+     * ketika pengguna memiliki banyak baris point_logs dan ikut banyak tantangan.
+     */
+    public function test_poin_tidak_berlipat_ganda_saat_banyak_point_logs_dan_tantangan(): void
+    {
+        Cache::flush();
+
+        $peserta = User314::factory()->create([
+            'role_id' => $this->user->role_id,
+            'name' => 'Peserta Multi Tantangan',
+            'is_active' => true,
+            'points' => 30,
+        ]);
+
+        // 2 baris point_logs dengan total 30 poin (10 + 20)
+        DB::table('point_logs')->insert([
+            [
+                'user_id' => $peserta->id,
+                'points' => 10,
+                'reason' => 'Catatan harian 1',
+                'created_at' => now()->subDay(),
+            ],
+            [
+                'user_id' => $peserta->id,
+                'points' => 20,
+                'reason' => 'Catatan harian 2',
+                'created_at' => now()->subDays(2),
+            ],
+        ]);
+
+        $categoryId = DB::table('categories')->insertGetId([
+            'name' => 'Listrik Uji',
+            'code' => 'listrik-uji',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        // 3 tantangan berbeda yang diikuti peserta
+        for ($i = 1; $i <= 3; $i++) {
+            $challengeId = DB::table('challenges')->insertGetId([
+                'category_id' => $categoryId,
+                'title' => "Tantangan Uji {$i}",
+                'description' => 'Deskripsi uji',
+                'start_date' => now()->subDays(5)->toDateString(),
+                'end_date' => now()->addDays(10)->toDateString(),
+                'reduction_target' => 20,
+                'reward_points' => 50,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('challenge_user')->insert([
+                'user_id' => $peserta->id,
+                'challenge_id' => $challengeId,
+                'status' => 'aktif',
+                'progress' => 25.0000,
+                'joined_at' => now()->subDays(3),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        foreach (['minggu', 'bulan', 'semua'] as $periode) {
+            Cache::flush();
+            $res = $this->actingAs($this->user)->getJson("/api/papan-peringkat?periode={$periode}&urut=poin");
+            $res->assertStatus(200);
+
+            $barisPeserta = collect($res->json('data'))->firstWhere('user_id', $peserta->id);
+            $this->assertNotNull($barisPeserta);
+            $this->assertSame(30, $barisPeserta['poin'], "Total poin periode {$periode} tidak boleh berlipat ganda.");
+        }
+    }
+
+    /**
+     * Regresi SCRUM-24 #2: Peserta tantangan berstatus 'mundur' tidak ikut masuk
+     * dalam perhitungan rata-rata penurunan emisi.
+     */
+    public function test_tantangan_berstatus_mundur_dikecualikan_dari_rata_rata_penurunan(): void
+    {
+        Cache::flush();
+
+        $peserta = User314::factory()->create([
+            'role_id' => $this->user->role_id,
+            'name' => 'Peserta Dengan Mundur',
+            'is_active' => true,
+            'points' => 100,
+        ]);
+
+        $categoryId = DB::table('categories')->insertGetId([
+            'name' => 'Transportasi Uji',
+            'code' => 'transportasi-uji',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $cAktif = DB::table('challenges')->insertGetId([
+            'category_id' => $categoryId,
+            'title' => 'Tantangan Aktif',
+            'description' => 'Aktif',
+            'start_date' => now()->subDays(5)->toDateString(),
+            'end_date' => now()->addDays(10)->toDateString(),
+            'reduction_target' => 20,
+            'reward_points' => 50,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $cMundur = DB::table('challenges')->insertGetId([
+            'category_id' => $categoryId,
+            'title' => 'Tantangan Mundur',
+            'description' => 'Mundur',
+            'start_date' => now()->subDays(5)->toDateString(),
+            'end_date' => now()->addDays(10)->toDateString(),
+            'reduction_target' => 20,
+            'reward_points' => 50,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('challenge_user')->insert([
+            [
+                'user_id' => $peserta->id,
+                'challenge_id' => $cAktif,
+                'status' => 'aktif',
+                'progress' => 40.0000,
+                'joined_at' => now()->subDays(3),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'user_id' => $peserta->id,
+                'challenge_id' => $cMundur,
+                'status' => 'mundur',
+                'progress' => 100.0000,
+                'joined_at' => now()->subDays(3),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        $res = $this->actingAs($this->user)->getJson('/api/papan-peringkat?periode=semua&urut=penurunan');
+        $res->assertStatus(200);
+
+        $barisPeserta = collect($res->json('data'))->firstWhere('user_id', $peserta->id);
+        $this->assertNotNull($barisPeserta);
+        $this->assertEquals(40.0, $barisPeserta['penurunan']);
+    }
+
+    /**
+     * SCRUM-24 #4: Respons JSON /api/papan-peringkat menyertakan field bingkai.
+     */
+    public function test_api_papan_peringkat_menyertakan_field_bingkai(): void
+    {
+        Cache::flush();
+
+        $res = $this->actingAs($this->user)->getJson('/api/papan-peringkat');
+        $res->assertStatus(200);
+        $res->assertJsonStructure([
+            'periode',
+            'urut',
+            'data' => [
+                '*' => ['peringkat', 'user_id', 'nama', 'foto', 'poin', 'streak', 'penurunan', 'bingkai'],
+            ],
+            'saya' => ['peringkat', 'poin', 'streak', 'penurunan', 'bingkai'],
+            'total_peserta',
+        ]);
+    }
+
+    /**
+     * Catatan Lanjutan SCRUM-24 #2: Ketika pengguna memiliki bingkai lencana aktif
+     * (badge_user.frame_active = true), metadata bingkai tampil lengkap pada API dan Blade.
+     */
+    public function test_bingkai_avatar_aktif_tampil_di_api_dan_halaman_papan_peringkat(): void
+    {
+        Cache::flush();
+
+        $badgeId = DB::table('badges')->insertGetId([
+            'name' => 'Pejuang Hijau',
+            'description' => 'Lencana dengan bingkai aktif untuk uji papan peringkat.',
+            'icon' => 'daun',
+            'type' => 'poin',
+            'required_value' => 100,
+            'is_active' => true,
+            'frame_style' => 'cincin',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('badge_user')->insert([
+            'user_id' => $this->user->id,
+            'badge_id' => $badgeId,
+            'earned_at' => now(),
+            'frame_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        // Verifikasi lewat API JSON
+        $apiRes = $this->actingAs($this->user)->getJson('/api/papan-peringkat');
+        $apiRes->assertStatus(200);
+        $apiRes->assertJsonPath('saya.bingkai.id', $badgeId);
+        $apiRes->assertJsonPath('saya.bingkai.nama', 'Pejuang Hijau');
+        $apiRes->assertJsonPath('saya.bingkai.gaya', 'cincin');
+
+        $barisSaya = collect($apiRes->json('data'))->firstWhere('user_id', $this->user->id);
+        $this->assertNotNull($barisSaya);
+        $this->assertSame($badgeId, $barisSaya['bingkai']['id']);
+
+        // Verifikasi lewat Blade halaman /papan-peringkat dan /profil
+        $webRes = $this->actingAs($this->user)->get('/papan-peringkat');
+        $webRes->assertStatus(200);
+        $webRes->assertSee('data-bingkai="' . $badgeId . '"', false);
+
+        $profilRes = $this->actingAs($this->user)->get('/profil');
+        $profilRes->assertStatus(200);
+        $profilRes->assertSee('data-bingkai="' . $badgeId . '"', false);
+    }
+
+    /**
+     * Memastikan kontrol paginasi tampil dan halaman 2 mengembalikan peserta berikutnya.
+     */
+    public function test_paginasi_papan_peringkat_menampilkan_navigasi_dan_halaman_kedua(): void
+    {
+        Cache::flush();
+
+        // Buat 11 peserta tambahan (total 12 peserta aktif termasuk $this->user)
+        for ($i = 1; $i <= 11; $i++) {
+            User314::factory()->create([
+                'role_id' => $this->user->role_id,
+                'name' => "Peserta Paginasi {$i}",
+                'is_active' => true,
+                'points' => 1000 - ($i * 10),
+            ]);
+        }
+
+        $resHal1 = $this->actingAs($this->user)->get('/papan-peringkat?periode=semua&urut=poin&halaman=1');
+        $resHal1->assertStatus(200);
+        $resHal1->assertSee('Halaman 1 dari 2');
+
+        $resHal2 = $this->actingAs($this->user)->get('/papan-peringkat?periode=semua&urut=poin&halaman=2');
+        $resHal2->assertStatus(200);
+        $resHal2->assertSee('Halaman 2 dari 2');
+    }
+
+    /**
+     * Memastikan aturan tie-breaker: poin sama diurutkan berdasarkan streak tertinggi.
+     */
+    public function test_urutan_tie_breaker_poin_sama_berdasarkan_streak_tertinggi(): void
+    {
+        Cache::flush();
+
+        $streakRendah = User314::factory()->create([
+            'role_id' => $this->user->role_id,
+            'name' => 'Streak Rendah',
+            'is_active' => true,
+            'points' => 500,
+            'streak_count' => 2,
+        ]);
+
+        $streakTinggi = User314::factory()->create([
+            'role_id' => $this->user->role_id,
+            'name' => 'Streak Tinggi',
+            'is_active' => true,
+            'points' => 500,
+            'streak_count' => 14,
+        ]);
+
+        $res = $this->actingAs($this->user)->getJson('/api/papan-peringkat?periode=semua&urut=poin');
+        $res->assertStatus(200);
+
+        $data = collect($res->json('data'));
+        $peringkatTinggi = $data->firstWhere('user_id', $streakTinggi->id)['peringkat'];
+        $peringkatRendah = $data->firstWhere('user_id', $streakRendah->id)['peringkat'];
+
+        $this->assertLessThan($peringkatRendah, $peringkatTinggi);
     }
 }

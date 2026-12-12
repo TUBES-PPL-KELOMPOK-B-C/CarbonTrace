@@ -220,14 +220,72 @@
                     });
                 });
 
+            // Modal mundur harus bisa dipakai hanya dengan papan ketik (README, aturan aksesibilitas 2):
+            // fokus pindah ke dalam modal saat terbuka, Tab tidak keluar dari modal, Esc menutupnya,
+            // dan fokus kembali ke tombol Mundur setelah modal tertutup.
+            var modalTerbuka = null;
+            var pemicu = null;
+
+            function dapatDifokus(m) {
+                return Array.prototype.filter.call(
+                    m.querySelectorAll('button, [href], input, select, textarea'),
+                    function (el) { return !el.disabled && el.offsetParent !== null; }
+                );
+            }
+
+            function bukaModal(m, tombol) {
+                pemicu = tombol;
+                modalTerbuka = m;
+                m.removeAttribute('hidden');
+                m.classList.remove('hidden');
+                m.style.display = 'flex';
+                var daftar = dapatDifokus(m);
+                if (daftar.length) { daftar[0].focus(); }
+            }
+
+            function tutupModal(m) {
+                m.classList.add('hidden');
+                m.setAttribute('hidden', '');
+                m.style.display = 'none';
+                modalTerbuka = null;
+                if (pemicu) { pemicu.focus(); }
+            }
+
             document.querySelectorAll('[data-buka-modal]').forEach(function (tombol) {
                 tombol.addEventListener('click', function () {
                     var m = document.getElementById(tombol.dataset.bukaModal);
-                    if (!m) { return; }
-                    m.removeAttribute('hidden');
-                    m.classList.remove('hidden');
-                    m.style.display = 'flex';
+                    if (m) { bukaModal(m, tombol); }
                 });
+            });
+
+            // Tombol silang, Batal, dan klik latar sudah menyembunyikan modal lewat komponen
+            // bersama x-modal; di sini fokusnya saja yang dikembalikan ke tombol Mundur.
+            document.querySelectorAll('[id^="modal-mundur-"]').forEach(function (m) {
+                m.addEventListener('click', function (e) {
+                    var tombol = e.target.closest('button');
+                    if (e.target === m || (tombol && tombol.type !== 'submit')) { tutupModal(m); }
+                });
+            });
+
+            document.addEventListener('keydown', function (e) {
+                if (!modalTerbuka) { return; }
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    tutupModal(modalTerbuka);
+                    return;
+                }
+                if (e.key !== 'Tab') { return; }
+                var daftar = dapatDifokus(modalTerbuka);
+                if (!daftar.length) { return; }
+                var pertama = daftar[0];
+                var terakhir = daftar[daftar.length - 1];
+                if (e.shiftKey && document.activeElement === pertama) {
+                    e.preventDefault();
+                    terakhir.focus();
+                } else if (!e.shiftKey && document.activeElement === terakhir) {
+                    e.preventDefault();
+                    pertama.focus();
+                }
             });
         })();
     </script>
