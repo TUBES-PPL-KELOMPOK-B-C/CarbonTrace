@@ -518,4 +518,79 @@ class PapanPeringkatKomunitasTest314 extends TestCase
 
         $this->assertLessThan($peringkatRendah, $peringkatTinggi);
     }
+
+    /**
+     * Regresi paginasi 10 konsisten: 25 peserta -> SSR halaman 1 "Halaman 1 dari 3",
+     * API halaman=2 mengembalikan peringkat #11-#20 dengan total_halaman = 3 dan total_peserta = 25.
+     */
+    public function test_api_halaman_kedua_mulai_dari_peringkat_sebelas_dan_sinkron_dengan_render_awal(): void
+    {
+        Cache::flush();
+
+        // 24 peserta tambahan + $this->user = 25 peserta aktif
+        for ($i = 1; $i <= 24; $i++) {
+            User314::factory()->create([
+                'role_id' => $this->user->role_id,
+                'name' => "Peserta Urut {$i}",
+                'is_active' => true,
+                'points' => 2500 - ($i * 50),
+            ]);
+        }
+
+        $renderAwal = $this->actingAs($this->user)->get('/papan-peringkat?periode=semua&urut=poin&halaman=1');
+        $renderAwal->assertStatus(200);
+        $renderAwal->assertSee('Halaman 1 dari 3');
+
+        $apiHal2 = $this->actingAs($this->user)->getJson('/api/papan-peringkat?periode=semua&urut=poin&halaman=2');
+        $apiHal2->assertStatus(200);
+        $apiHal2->assertJsonPath('halaman', 2);
+        $apiHal2->assertJsonPath('total_halaman', 3);
+        $apiHal2->assertJsonPath('total_peserta', 25);
+
+        $dataHal2 = $apiHal2->json('data');
+        $this->assertCount(10, $dataHal2);
+        $this->assertSame(11, $dataHal2[0]['peringkat']);
+        $this->assertSame(20, $dataHal2[9]['peringkat']);
+    }
+
+    /**
+     * Memastikan API menyertakan podium_html berisi 3 besar sesuai periode yang dipilih.
+     */
+    public function test_api_menyertakan_podium_tiga_besar_sesuai_periode(): void
+    {
+        Cache::flush();
+
+        $juara1 = User314::factory()->create([
+            'role_id' => $this->user->role_id,
+            'name' => 'Juara Satu Mingguan',
+            'is_active' => true,
+            'points' => 900,
+        ]);
+        $juara2 = User314::factory()->create([
+            'role_id' => $this->user->role_id,
+            'name' => 'Juara Dua Mingguan',
+            'is_active' => true,
+            'points' => 700,
+        ]);
+        $juara3 = User314::factory()->create([
+            'role_id' => $this->user->role_id,
+            'name' => 'Juara Tiga Mingguan',
+            'is_active' => true,
+            'points' => 500,
+        ]);
+
+        DB::table('point_logs')->insert([
+            ['user_id' => $juara1->id, 'points' => 900, 'reason' => 'Mingguan 1', 'created_at' => now()->subDay()],
+            ['user_id' => $juara2->id, 'points' => 700, 'reason' => 'Mingguan 2', 'created_at' => now()->subDay()],
+            ['user_id' => $juara3->id, 'points' => 500, 'reason' => 'Mingguan 3', 'created_at' => now()->subDay()],
+        ]);
+
+        $res = $this->actingAs($this->user)->getJson('/api/papan-peringkat?periode=minggu&urut=poin');
+        $res->assertStatus(200);
+
+        $podiumHtml = (string) $res->json('podium_html');
+        $this->assertStringContainsString('wadah-podium', $podiumHtml);
+        $this->assertStringContainsString('Juara Satu Mingguan', $podiumHtml);
+        $this->assertStringContainsString('Juara Tiga Mingguan', $podiumHtml);
+    }
 }
