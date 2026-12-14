@@ -72,9 +72,18 @@ class ManajemenProfilPengguna314 extends Controller
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
         ]);
 
-        $request->user()->update([
+        $user->forceFill([
             'password' => Hash::make($validated['password']),
-        ]);
+            'remember_token' => null,
+        ])->save();
+
+        // Putus seluruh sesi pengguna di perangkat lain (kecuali sesi yang sedang aktif)
+        if (Schema::hasTable('sessions')) {
+            DB::table('sessions')
+                ->where('user_id', $user->id)
+                ->where('id', '!=', $request->session()->getId())
+                ->delete();
+        }
 
         return redirect()->route('profil.index')->with('sukses', 'Kata sandi berhasil diperbarui.');
     }
