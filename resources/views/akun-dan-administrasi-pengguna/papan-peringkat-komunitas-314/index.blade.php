@@ -69,88 +69,10 @@
                 </a>
             </div>
         @else
-            {{-- Podium 3 Besar --}}
-            @if (count($podium) >= 3)
-                <div class="ct-podium-wadah" id="wadah-podium">
-                    {{-- Juara 2 (Kiri) --}}
-                    @php $p2 = $podium[1]; @endphp
-                    <div class="ct-podium-item ct-podium-item--2">
-                        <div class="ct-podium-lencana">2</div>
-                        <x-bingkai-avatar :bingkai="$bingkaiPeta[$p2['user_id']] ?? null" ukuran="sedang">
-                            <div class="ct-podium-foto-wadah">
-                                @if ($p2['foto'])
-                                    <img src="{{ $p2['foto'] }}" alt="{{ $p2['nama'] }}" class="ct-podium-foto">
-                                @else
-                                    <div class="ct-podium-foto">{{ \Illuminate\Support\Str::upper(substr($p2['nama'], 0, 1)) }}</div>
-                                @endif
-                            </div>
-                        </x-bingkai-avatar>
-                        <h4 class="ct-podium-nama" title="{{ $p2['nama'] }}">{{ $p2['nama'] }}</h4>
-                        <div class="ct-podium-skor">
-                            <span class="ct-podium-angka">{{ number_format($p2['poin'], 0, ',', '.') }}</span>
-                            <span class="ct-podium-satuan">Poin Jejak</span>
-                        </div>
-                        <div class="ct-podium-badge-bar">
-                            <span class="ct-pelat ct-pelat--aman">🔥 {{ $p2['streak'] }} Hari</span>
-                            @if ($p2['penurunan'] > 0)
-                                <span class="ct-pelat ct-pelat--hampir">📉 {{ number_format($p2['penurunan'], 1, ',', '.') }}%</span>
-                            @endif
-                        </div>
-                    </div>
-
-                    {{-- Juara 1 (Tengah) --}}
-                    @php $p1 = $podium[0]; @endphp
-                    <div class="ct-podium-item ct-podium-item--1">
-                        <div class="ct-podium-lencana">👑 1</div>
-                        <x-bingkai-avatar :bingkai="$bingkaiPeta[$p1['user_id']] ?? null" ukuran="besar">
-                            <div class="ct-podium-foto-wadah">
-                                @if ($p1['foto'])
-                                    <img src="{{ $p1['foto'] }}" alt="{{ $p1['nama'] }}" class="ct-podium-foto">
-                                @else
-                                    <div class="ct-podium-foto">{{ \Illuminate\Support\Str::upper(substr($p1['nama'], 0, 1)) }}</div>
-                                @endif
-                            </div>
-                        </x-bingkai-avatar>
-                        <h4 class="ct-podium-nama" title="{{ $p1['nama'] }}">{{ $p1['nama'] }}</h4>
-                        <div class="ct-podium-skor">
-                            <span class="ct-podium-angka" style="color: #F59E0B;">{{ number_format($p1['poin'], 0, ',', '.') }}</span>
-                            <span class="ct-podium-satuan">Poin Jejak</span>
-                        </div>
-                        <div class="ct-podium-badge-bar">
-                            <span class="ct-pelat ct-pelat--aman">🔥 {{ $p1['streak'] }} Hari</span>
-                            @if ($p1['penurunan'] > 0)
-                                <span class="ct-pelat ct-pelat--hampir">📉 {{ number_format($p1['penurunan'], 1, ',', '.') }}%</span>
-                            @endif
-                        </div>
-                    </div>
-
-                    {{-- Juara 3 (Kanan) --}}
-                    @php $p3 = $podium[2]; @endphp
-                    <div class="ct-podium-item ct-podium-item--3">
-                        <div class="ct-podium-lencana">3</div>
-                        <x-bingkai-avatar :bingkai="$bingkaiPeta[$p3['user_id']] ?? null" ukuran="sedang">
-                            <div class="ct-podium-foto-wadah">
-                                @if ($p3['foto'])
-                                    <img src="{{ $p3['foto'] }}" alt="{{ $p3['nama'] }}" class="ct-podium-foto">
-                                @else
-                                    <div class="ct-podium-foto">{{ \Illuminate\Support\Str::upper(substr($p3['nama'], 0, 1)) }}</div>
-                                @endif
-                            </div>
-                        </x-bingkai-avatar>
-                        <h4 class="ct-podium-nama" title="{{ $p3['nama'] }}">{{ $p3['nama'] }}</h4>
-                        <div class="ct-podium-skor">
-                            <span class="ct-podium-angka">{{ number_format($p3['poin'], 0, ',', '.') }}</span>
-                            <span class="ct-podium-satuan">Poin Jejak</span>
-                        </div>
-                        <div class="ct-podium-badge-bar">
-                            <span class="ct-pelat ct-pelat--aman">🔥 {{ $p3['streak'] }} Hari</span>
-                            @if ($p3['penurunan'] > 0)
-                                <span class="ct-pelat ct-pelat--hampir">📉 {{ number_format($p3['penurunan'], 1, ',', '.') }}%</span>
-                            @endif
-                        </div>
-                    </div>
-                </div>
-            @endif
+            {{-- Podium 3 Besar (dipisah ke partial agar bisa diperbarui via AJAX) --}}
+            <div id="wadah-podium-luar">
+                @include('akun-dan-administrasi-pengguna.papan-peringkat-komunitas-314._podium')
+            </div>
 
             {{-- Tabel Peringkat Keseluruhan --}}
             <div class="ct-tabel-kartu">
@@ -206,28 +128,29 @@
                     </tbody>
                 </table>
 
-                {{-- Kontrol Paginasi Tabel Papan Peringkat --}}
-                @if ($totalHalaman > 1)
-                    <nav class="ct-paginasi" id="nav-paginasi-peringkat" aria-label="Navigasi halaman papan peringkat">
-                        <button type="button"
-                                class="ct-tombol ct-tombol--sekunder ct-paginasi__btn"
-                                id="btn-halaman-sebelumnya"
-                                onclick="gantiHalaman(stateHalaman - 1)"
-                                @disabled($halaman <= 1)>
-                            &larr; Sebelumnya
-                        </button>
-                        <span class="ct-paginasi__info" id="info-halaman-peringkat" aria-live="polite">
-                            Halaman {{ $halaman }} dari {{ $totalHalaman }}
-                        </span>
-                        <button type="button"
-                                class="ct-tombol ct-tombol--sekunder ct-paginasi__btn"
-                                id="btn-halaman-berikutnya"
-                                onclick="gantiHalaman(stateHalaman + 1)"
-                                @disabled($halaman >= $totalHalaman)>
-                            Berikutnya &rarr;
-                        </button>
-                    </nav>
-                @endif
+                {{-- Kontrol Paginasi Tabel Papan Peringkat (selalu dirender agar JS dapat menampilkan saat pindah tab) --}}
+                <nav class="ct-paginasi"
+                     id="nav-paginasi-peringkat"
+                     aria-label="Navigasi halaman papan peringkat"
+                     @if ($totalHalaman <= 1) hidden @endif>
+                    <button type="button"
+                            class="ct-tombol ct-tombol--sekunder ct-paginasi__btn"
+                            id="btn-halaman-sebelumnya"
+                            onclick="gantiHalaman(stateHalaman - 1)"
+                            @disabled($halaman <= 1)>
+                        &larr; Sebelumnya
+                    </button>
+                    <span class="ct-paginasi__info" id="info-halaman-peringkat" aria-live="polite">
+                        Halaman {{ $halaman }} dari {{ $totalHalaman }}
+                    </span>
+                    <button type="button"
+                            class="ct-tombol ct-tombol--sekunder ct-paginasi__btn"
+                            id="btn-halaman-berikutnya"
+                            onclick="gantiHalaman(stateHalaman + 1)"
+                            @disabled($halaman >= $totalHalaman)>
+                        Berikutnya &rarr;
+                    </button>
+                </nav>
             </div>
         @endif
     </div>
@@ -242,7 +165,7 @@
                 <div>
                     <div class="ct-saya-peringkat">
                         #<span id="saya-peringkat-angka">{{ $saya['peringkat'] }}</span>
-                        <small>dari {{ $totalPeserta }} peserta</small>
+                        <small>dari <span id="saya-total-peserta">{{ $totalPeserta }}</span> peserta</small>
                     </div>
                     <span style="font-size: 12px; color: var(--ct-text-muted);">Posisi Kamu di Komunitas</span>
                 </div>
@@ -356,7 +279,10 @@
             renderPeringkat(hasil);
 
             wadahMemuat.style.display = 'none';
-            if (wadahKonten) wadahKonten.style.opacity = '1';
+            if (wadahKonten) {
+                wadahKonten.style.display = '';
+                wadahKonten.style.opacity = '1';
+            }
         } catch (error) {
             console.error('Galat memuat papan peringkat:', error);
             wadahMemuat.style.display = 'none';
@@ -434,24 +360,35 @@
             tbody.appendChild(tr);
         });
 
+        // Perbarui podium 3 besar agar selaras dengan tab/urutan yang aktif
+        const wadahPodiumLuar = document.getElementById('wadah-podium-luar');
+        if (wadahPodiumLuar && typeof json.podium_html === 'string') {
+            wadahPodiumLuar.innerHTML = json.podium_html;
+        }
+
         // Perbarui baris lengket saya di bawah layar
         if (json.saya) {
             const elPeringkat = document.getElementById('saya-peringkat-angka');
+            const elTotalPeserta = document.getElementById('saya-total-peserta');
             const elPoin = document.getElementById('saya-poin-angka');
             const elStreak = document.getElementById('saya-streak-angka');
             const elPenurunan = document.getElementById('saya-penurunan-angka');
 
             if (elPeringkat) elPeringkat.textContent = json.saya.peringkat;
+            if (elTotalPeserta) elTotalPeserta.textContent = total;
             if (elPoin) elPoin.textContent = formatAngka(json.saya.poin);
             if (elStreak) elStreak.textContent = `🔥 ${json.saya.streak} hari`;
             if (elPenurunan) elPenurunan.textContent = json.saya.penurunan > 0 ? `${formatAngka(json.saya.penurunan)}%` : '-';
         }
 
-        // Perbarui status tombol paginasi
-        stateTotalHalaman = Math.max(1, Math.ceil(total / 20));
+        // Perbarui status & visibilitas tombol paginasi berdasarkan total_halaman dari API
+        stateHalaman = Number(json.halaman || stateHalaman || 1);
+        stateTotalHalaman = Math.max(1, Number(json.total_halaman || 1));
+        const navPaginasi = document.getElementById('nav-paginasi-peringkat');
         const infoHal = document.getElementById('info-halaman-peringkat');
         const btnPrev = document.getElementById('btn-halaman-sebelumnya');
         const btnNext = document.getElementById('btn-halaman-berikutnya');
+        if (navPaginasi) navPaginasi.hidden = stateTotalHalaman <= 1;
         if (infoHal) infoHal.textContent = `Halaman ${stateHalaman} dari ${stateTotalHalaman}`;
         if (btnPrev) btnPrev.disabled = stateHalaman <= 1;
         if (btnNext) btnNext.disabled = stateHalaman >= stateTotalHalaman;
