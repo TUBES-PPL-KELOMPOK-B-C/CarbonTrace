@@ -40,6 +40,7 @@ class ChallengeUser015 extends Pivot
         'baseline_emission',
         'baseline_is_fallback',
         'current_avg',
+        'calculated_at',
         'joined_at',
     ];
 
@@ -50,6 +51,7 @@ class ChallengeUser015 extends Pivot
             'baseline_emission' => 'decimal:4',
             'baseline_is_fallback' => 'boolean',
             'current_avg' => 'decimal:4',
+            'calculated_at' => 'datetime',
             'joined_at' => 'datetime',
         ];
     }
@@ -105,6 +107,19 @@ class ChallengeUser015 extends Pivot
         }
 
         return rtrim(rtrim(number_format((float) $nilai, 2, ',', '.'), '0'), ',').' kg CO2e';
+    }
+
+    // "Terakhir dihitung 11 Des, 00.30" untuk kartu; null kalau belum pernah dihitung sejak
+    // mendaftar. Jam ditulis dengan titik, mengikuti penulisan waktu bahasa Indonesia.
+    public function dihitungTerbaca(): ?string
+    {
+        if ($this->calculated_at === null) {
+            return null;
+        }
+
+        $waktu = $this->calculated_at->timezone(Challenge015::ZONA);
+
+        return $waktu->day.' '.Challenge015::BULAN[$waktu->month].', '.$waktu->format('H.i');
     }
 
     // "62,5%" — dipakai batang kemajuan dan padanan teksnya.

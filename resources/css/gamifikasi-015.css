@@ -5,11 +5,120 @@
    modul lain lewat <x-bingkai-avatar>. */
 @import './bingkai-avatar-015.css';
 
-/* Kisi kartu lencana: enam kolom di 1440px, empat di 768px, tiga di 375px. */
+/* --------------------------------------------------------------------------
+   Galeri lencana pengguna (arah "rak medali"): tiga bagian berurutan.
+   1. Hampir terbuka: baris per lencana, yang paling dekat di atas.
+   2. Sudah terbuka: medali berjajar di atas garis rak.
+   3. Terkunci: baris yang sama, tetapi tenang.
+   -------------------------------------------------------------------------- */
+.ct-galeri__ringkas {
+    margin: 0 0 var(--ct-s6);
+    font-size: 14px;
+    color: var(--ct-text-muted);
+}
+
+.ct-galeri__ringkas strong { color: var(--ct-text); font-weight: 600; }
+
+.ct-galeri__bagian + .ct-galeri__bagian { margin-top: var(--ct-s8); }
+
+.ct-galeri__judul {
+    display: flex;
+    align-items: baseline;
+    gap: var(--ct-s2);
+    margin: 0 0 var(--ct-s3);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ct-text);
+}
+
+.ct-galeri__jumlah {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--ct-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.ct-galeri__kosong {
+    margin: 0;
+    padding: var(--ct-s4) 0;
+    border-bottom: 1px solid var(--ct-border);
+    font-size: 13px;
+    color: var(--ct-text-muted);
+}
+
+/* Baris lencana: medali kecil di kiri, isi rata kiri. Satu kolom, dua kolom di layar lebar. */
+.ct-lencana-daftar {
+    display: grid;
+    gap: var(--ct-s2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+@media (min-width: 1280px) {
+    .ct-lencana-daftar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.ct-lencana-baris {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ct-s4);
+    padding: var(--ct-s4);
+    background: var(--ct-surface);
+    border: 1px solid var(--ct-border);
+    border-radius: var(--ct-r-card);
+}
+
+.ct-lencana-baris__isi {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: var(--ct-s1);
+}
+
+.ct-lencana-baris__kepala {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 var(--ct-s3);
+}
+
+.ct-lencana-baris__catatan {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ct-text-muted);
+}
+
+/* Langkah berikutnya: satu-satunya baris dengan aksen, lewat garis tepinya saja. */
+.ct-lencana-baris--utama {
+    border-color: color-mix(in srgb, var(--ct-primary) 45%, var(--ct-border));
+    background: var(--ct-surface-raised);
+}
+
+.ct-lencana-baris--utama .ct-lencana__ajakan { color: var(--ct-primary); font-weight: 500; }
+
+/* Terkunci: tanpa latar kartu, dipisah garis tipis saja. */
+.ct-lencana-daftar--tenang .ct-lencana-baris {
+    background: transparent;
+    border-color: transparent;
+    border-bottom-color: var(--ct-border);
+    border-radius: 0;
+    padding-inline: 0;
+}
+
+.ct-lencana-daftar--tenang .ct-lencana__nama { color: var(--ct-text-muted); }
+.ct-lencana-daftar--tenang .ct-lencana__ajakan { color: var(--ct-text-muted); }
+
+/* Rak medali: kisi tanpa celah kolom, sehingga garis bawah tiap medali bersambung menjadi
+   satu papan rak per baris. Enam kolom di 1440px, empat di 768px, tiga di 375px. */
 .ct-lencana-kisi {
     display: grid;
-    gap: var(--ct-s4);
+    gap: var(--ct-s6) 0;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
 @media (min-width: 768px) {
@@ -20,18 +129,50 @@
     .ct-lencana-kisi { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
-.ct-lencana {
+.ct-rak__medali {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--ct-s2);
-    padding: var(--ct-s4) var(--ct-s3);
-    background: var(--ct-surface);
-    border: 1px solid var(--ct-border);
-    border-radius: var(--ct-r-card);
+    gap: var(--ct-s1);
+    padding: 0 var(--ct-s2) var(--ct-s3);
+    border-bottom: 2px solid color-mix(in srgb, var(--ct-text-muted) 30%, transparent);
     text-align: center;
 }
 
+/* Pita di rak tergantung dari gespernya dan tidak lurus semua: kemiringan kecil yang
+   berselang, lalu tegak dan sedikit naik saat disentuh. */
+.ct-rak__medali .ct-medali {
+    margin-bottom: var(--ct-s1);
+    transform-origin: 50% 0;
+    transform: rotate(var(--g015-miring, 0deg));
+    transition: transform 200ms ease-out;
+}
+
+.ct-rak__medali:nth-child(4n+1) .ct-medali { --g015-miring: -4deg; }
+.ct-rak__medali:nth-child(4n+2) .ct-medali { --g015-miring: 3deg; }
+.ct-rak__medali:nth-child(4n+3) .ct-medali { --g015-miring: -2deg; }
+
+.ct-rak__medali:hover .ct-medali,
+.ct-rak__medali:focus-within .ct-medali {
+    transform: translateY(-3px) rotate(0deg);
+}
+
+.ct-rak__nama {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--ct-text);
+}
+
+.ct-rak__tanggal {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ct-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.ct-rak__dipakai { font-size: 12px; color: var(--ct-text-muted); }
 
 .ct-lencana__nama {
     font-weight: 600;
@@ -39,17 +180,6 @@
     color: var(--ct-text);
     margin: 0;
 }
-
-.ct-lencana__syarat,
-.ct-lencana__tanggal {
-    font-size: 12px;
-    color: var(--ct-text-muted);
-    margin: 0;
-}
-
-/* Keadaan terkunci: abu-abu DAN disebut dalam teks, supaya tidak hanya bergantung warna. */
-.ct-lencana--terkunci { background: var(--ct-bg-alt); }
-
 
 .ct-lencana__gembok {
     position: absolute;
@@ -66,6 +196,9 @@
 }
 
 .ct-lencana__gembok svg { width: 12px; height: 12px; }
+
+.ct-medali--kecil .ct-lencana__gembok { width: 16px; height: 16px; right: -5px; bottom: 2px; }
+.ct-medali--kecil .ct-lencana__gembok svg { width: 9px; height: 9px; }
 
 .ct-lencana__status {
     font-size: 12px;
@@ -280,14 +413,6 @@
     height: 100%;
     border-radius: 999px;
     background: var(--ct-primary);
-}
-
-/* Tenggat lencana bermusim di kartu galeri. */
-.ct-lencana__musim {
-    margin: 0;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--ct-warning);
 }
 
 /* ==========================================================================
@@ -827,42 +952,122 @@
     height: 100%;
 }
 
-.ct-tantangan-rincian {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--ct-s2) var(--ct-s4);
-    margin: var(--ct-s4) 0 0;
+.ct-tantangan-kartu__kepala {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--ct-s3);
 }
 
-.ct-tantangan-rincian dt {
-    font-size: 12px;
-    color: var(--ct-text-muted);
-}
+.ct-tantangan-kartu__kepala .ct-pelat { flex: none; white-space: nowrap; }
 
-.ct-tantangan-rincian dd {
+.ct-tantangan-kartu__judul {
     margin: 0;
-    font-size: 14px;
+    font-size: 17px;
     font-weight: 600;
+    line-height: 1.4;
     color: var(--ct-text);
 }
 
-.ct-kemajuan__teks {
-    margin: var(--ct-s2) 0 0;
+.ct-tantangan-kartu__meta,
+.ct-tantangan-kartu__catatan {
+    margin: var(--ct-s1) 0 0;
     font-size: 13px;
+    line-height: 1.5;
     color: var(--ct-text-muted);
 }
 
+.ct-tantangan-kartu__uraian {
+    margin: var(--ct-s3) 0 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ct-text);
+}
+
+.ct-tantangan-kartu__poin { margin: var(--ct-s4) 0 0; font-size: 14px; color: var(--ct-text-muted); }
+.ct-tantangan-kartu__poin strong { font-weight: 600; color: var(--ct-text); font-variant-numeric: tabular-nums; }
+
+/* Dua angka utama di Cari Tantangan. */
+.ct-tantangan-taruhan {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ct-s4);
+    margin: var(--ct-s4) 0 var(--ct-s2);
+}
+
+.ct-tantangan-taruhan dt { font-size: 13px; color: var(--ct-text-muted); }
+
+.ct-tantangan-taruhan dd {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--ct-text);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Perbandingan emisi harian: dua batang satu skala. Garis tegak menandai batas target. */
+.ct-banding { display: grid; gap: var(--ct-s3); margin-top: var(--ct-s5); }
+
+.ct-banding__baris {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--ct-s1) var(--ct-s3);
+    font-size: 13px;
+}
+
+.ct-banding__label { color: var(--ct-text-muted); }
+.ct-banding__angka { color: var(--ct-text); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.ct-banding__jalur {
+    position: relative;
+    grid-column: 1 / -1;
+    height: 8px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--ct-text) 10%, transparent);
+}
+
+.ct-banding__isi {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--ct-text) 42%, transparent);
+}
+
+.ct-banding__isi--kini { background: var(--ct-primary); }
+.ct-banding__isi--naik { background: var(--ct-warning); }
+
+.ct-banding__target {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--ct-text);
+    box-shadow: 0 0 0 2px #0a2a20; /* celah sewarna kartu supaya garisnya lepas dari batang */
+}
+
+.ct-banding__hasil { margin: var(--ct-s1) 0 0; font-size: 14px; color: var(--ct-text-muted); }
+.ct-banding__hasil strong { font-weight: 600; color: var(--ct-text); }
+.ct-banding__hasil strong.ct-banding__tercapai { color: var(--ct-primary); }
+
 /* Sisa waktu: tulisannya yang berubah, warnanya hanya penegas — bukan satu-satunya penanda. */
 .ct-sisa-waktu {
-    margin: var(--ct-s3) 0 0;
+    flex: none;
     font-size: 13px;
     color: var(--ct-text-muted);
+    white-space: nowrap;
 }
 
 .ct-sisa-waktu--mendesak {
     color: var(--ct-warning);
     font-weight: 600;
 }
+
+/* Mundur bisa dibatalkan orang kapan saja, tetapi bukan ajakan: warnanya diredam. */
+.ct-tantangan-kartu__aksi .ct-tombol.ct-tombol-mundur { color: var(--ct-text-muted); }
+.ct-tantangan-kartu__aksi .ct-tombol.ct-tombol-mundur:hover { color: var(--ct-text); }
 
 /* Tombol aksi didorong ke dasar kartu supaya seluruh kartu dalam satu baris rata bawahnya. */
 .ct-tantangan-kartu__aksi {
@@ -888,13 +1093,6 @@
 /* ==========================================================================
    Medali rakitan dan bingkai di galeri dan formulir
    ========================================================================== */
-
-.ct-lencana__hadiah {
-    margin: 0;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--ct-accent);
-}
 
 .ct-lencana__bingkai {
     display: flex;
@@ -1318,11 +1516,11 @@
 
 .ct-pratinjau-medali__tahap .ct-medali { filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35)); }
 
-/* Kartu template bingkai: contoh avatar berbingkai yang bergerak. */
-/* Enam kartu dalam kisi 3 x 2, jadi semua template terlihat tanpa digeser. */
+/* Kartu template bingkai: contoh avatar berbingkai. Tujuh kartu (Tanpa + enam template) dalam
+   kisi 4 kolom, jadi semua template terlihat tanpa digeser. */
 .ct-opsi-baris--bingkai {
     grid-auto-flow: row;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     overflow: visible;
 }
 .ct-opsi-baris--bingkai .ct-opsi__kartu { min-height: 92px; gap: 10px; }
@@ -1340,6 +1538,9 @@
 }
 
 .ct-opsi__avatar--polos { border: 2px dashed var(--ct-border); background: var(--ct-surface-raised); }
+
+/* Penanda template musiman di bawah namanya. */
+.ct-opsi__catatan { display: block; font-size: 11px; font-weight: 400; color: var(--ct-text-muted); }
 
 /* Deretan tahap di tabel admin dan halaman pengguna lencana. */
 .ct-deret-tahap {
@@ -1372,4 +1573,211 @@
 
 @media (prefers-reduced-motion: reduce) {
     .ct-segmen__pilih > span, .ct-tahap__warna .ct-opsi__logam { transition: none; }
+}
+
+/* --------------------------------------------------------------------------
+   PBI-15 Tantangan Saya: bagian Berjalan, Akan Datang, Riwayat
+   -------------------------------------------------------------------------- */
+.ct-tantangan-bagian + .ct-tantangan-bagian {
+    margin-top: var(--ct-s6, 32px);
+}
+
+.ct-tantangan-bagian__judul {
+    display: flex;
+    align-items: center;
+    gap: var(--ct-s2);
+    margin: 0 0 var(--ct-s3);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ct-text);
+}
+
+.ct-tantangan-bagian__jumlah {
+    min-width: 22px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--ct-surface-2, var(--ct-border));
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 20px;
+    text-align: center;
+    color: var(--ct-text-muted);
+}
+
+/* Label teks, bukan hanya sorotan warna: kartu baru tetap dikenali tanpa animasi. */
+.ct-tantangan-kartu__baru-label {
+    margin: var(--ct-s2) 0 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ct-primary);
+}
+
+/* Keadaan berhasil (README): kartu yang baru diikuti masuk dengan gerak singkat, lalu
+   bingkainya menyala sekali. Hanya untuk yang tidak memilih kurangi gerak. */
+@media (prefers-reduced-motion: no-preference) {
+    .ct-tantangan-kartu--baru {
+        animation:
+            ct-kartu-masuk 420ms cubic-bezier(.2, .7, .2, 1) both,
+            ct-kartu-sorot 1600ms ease-out 450ms both;
+    }
+}
+
+@keyframes ct-kartu-masuk {
+    from { opacity: 0; transform: translateY(12px) scale(.98); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* ==========================================================================
+   Kolom Aksi admin (PBI-13 dan PBI-14): tombol, hapus dua langkah, menu klik kanan
+   ========================================================================== */
+
+/* Tiga akibat, tiga rupa: Tutup (data tetap ada) bergaris kuning, Hapus merah, dan Hapus yang tidak
+   diizinkan kelabu. Ikon ikut berbeda supaya tidak bergantung pada warna saja. */
+.ct-tantangan__aksi .ct-tombol svg { width: 16px; height: 16px; flex: none; }
+
+.ct-tantangan__aksi .ct-tombol.ct-aksi-tutup,
+.ct-tantangan__aksi .ct-tombol.ct-aksi-tutup:hover:not(:disabled) {
+    background: transparent;
+    border-color: var(--ct-warning);
+    color: var(--ct-warning);
+}
+
+.ct-tantangan__aksi .ct-tombol.ct-aksi-tutup:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ct-warning) 14%, transparent);
+}
+
+.ct-tantangan__aksi .ct-tombol.ct-aksi-terkunci,
+.ct-tantangan__aksi .ct-tombol.ct-aksi-terkunci:hover:not(:disabled) {
+    background: transparent;
+    border-color: var(--ct-border);
+    color: var(--ct-text-muted);
+}
+
+.ct-petunjuk-menu {
+    margin: 0 0 var(--ct-s3);
+    font-size: 13px;
+    color: var(--ct-text-muted);
+}
+
+/* Layar sentuh tidak punya klik kanan. */
+@media (hover: none) { .ct-petunjuk-menu { display: none; } }
+
+.ct-hapus__langkah { margin: 0 0 var(--ct-s3); font-size: 13px; font-weight: 600; color: var(--ct-text-muted); }
+.ct-hapus__nama { margin: 0 0 var(--ct-s2); font-weight: 600; color: var(--ct-text); overflow-wrap: anywhere; }
+.ct-hapus__akibat { margin: 0; font-size: 14px; color: var(--ct-text-muted); }
+.ct-hapus__label { display: block; margin-bottom: var(--ct-s2); font-size: 14px; color: var(--ct-text); overflow-wrap: anywhere; }
+
+.ct-hapus__isian {
+    width: 100%;
+    height: 48px;
+    padding: 0 var(--ct-s4);
+    border: 1px solid var(--ct-border);
+    border-radius: var(--ct-r-ctrl);
+    background: var(--ct-surface);
+    color: var(--ct-text);
+    font: inherit;
+}
+
+#modal-hapus-015 .ct-tombol[hidden],
+#modal-hapus-ditolak-015 .ct-tombol[hidden] { display: none; }
+
+.ct-menu-baris {
+    position: fixed;
+    z-index: 60;
+    min-width: 200px;
+    padding: var(--ct-s2);
+    border: 1px solid var(--ct-border);
+    border-radius: var(--ct-r-ctrl);
+    background: var(--ct-surface-raised);
+    box-shadow: 0 16px 32px rgb(0 0 0 / .45);
+}
+
+.ct-menu-baris__item {
+    display: block;
+    width: 100%;
+    padding: 10px var(--ct-s3);
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ct-text);
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ct-menu-baris__item:hover,
+.ct-menu-baris__item:focus { background: color-mix(in srgb, var(--ct-primary) 16%, transparent); }
+.ct-menu-baris__item--bahaya { color: var(--ct-danger); }
+
+/* --- Medali tertiup angin (PBI-13) --------------------------------------------
+   Hanya bagian kain (kain, jahitan, ikon bordir di .ct-medali__ayun) yang bergerak, berporos
+   tepat di bawah gesper; gesper dan gembok tetap diam. Dua gerak halus yang ditumpuk:
+   1. ayunan  : properti rotate, bandul kiri-kanan bolak-balik (alternate) dengan kurva sinus,
+                jadi tidak ada jeda atau sentakan di tengah ayunan;
+   2. riak    : transform skewX, ujung bawah pita melambai lebih jauh daripada pangkalnya,
+                dengan lama yang berbeda dari ayunan sehingga gabungannya tidak terasa berulang.
+   Lama, fase, sudut, dan arahnya diundi per medali di _medali-015 (variabel --g015-angin-*);
+   nilai cadangan dipakai kalau variabelnya tidak ada. */
+.ct-medali__ayun {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 7%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .ct-medali__ayun {
+        --g015-angin: calc(var(--g015-angin-sudut, 2deg) * var(--g015-angin-arah, 1));
+        --g015-sinus: cubic-bezier(.37, 0, .63, 1);
+        will-change: rotate, transform;
+        animation:
+            ct-medali-ayun var(--g015-angin-durasi, 2.8s) var(--g015-sinus) var(--g015-angin-tunda, 0s) infinite alternate,
+            ct-medali-riak var(--g015-angin-riak, 2s) var(--g015-sinus) var(--g015-angin-riak-tunda, 0s) infinite alternate;
+    }
+}
+
+@keyframes ct-medali-ayun {
+    from { rotate: calc(var(--g015-angin) * -1); }
+    to   { rotate: var(--g015-angin); }
+}
+
+@keyframes ct-medali-riak {
+    from { transform: skewX(calc(var(--g015-angin) * 0.35)) scaleX(1); }
+    to   { transform: skewX(calc(var(--g015-angin) * -0.35)) scaleX(.97); }
+}
+
+/* --- Medali terbuka dari gulungan (PBI-13, galeri) ------------------------------
+   Saat galeri tampil, pita medali (kelas ct-medali--gulung) terbuka dari bawah gesper ke
+   ujungnya lewat clip-path di .ct-medali__ayun. Jeda tiap medali diundi di _medali-015
+   (--g015-buka-tunda). Isi galeri baru ditampilkan setelah halaman siap, jadi animasi mulai
+   tepat saat pengguna melihatnya. Ayunan angin berjalan bersamaan, jadi pita sudah hidup sejak
+   mulai terbuka. */
+.ct-medali--gulung {
+    --g015-buka-durasi: 1.1s;
+    --g015-buka-kurva: cubic-bezier(.33, .1, .3, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .ct-medali--gulung .ct-medali__ayun {
+        animation:
+            ct-medali-buka var(--g015-buka-durasi) var(--g015-buka-kurva) var(--g015-buka-tunda, .1s) backwards,
+            ct-medali-ayun var(--g015-angin-durasi, 2.8s) var(--g015-sinus) var(--g015-angin-tunda, 0s) infinite alternate,
+            ct-medali-riak var(--g015-angin-riak, 2s) var(--g015-sinus) var(--g015-angin-riak-tunda, 0s) infinite alternate;
+    }
+
+    /* Gembok baru muncul setelah pitanya terbuka, supaya tidak melayang di udara kosong. */
+    .ct-medali--gulung .ct-lencana__gembok {
+        animation: ct-gembok-muncul 250ms ease-out calc(var(--g015-buka-tunda, .1s) + var(--g015-buka-durasi) * .85) backwards;
+    }
+}
+
+/* Sisi kiri-kanan diberi ruang lebih (-20%) supaya ayunan dan riak tidak terpotong. */
+@keyframes ct-medali-buka {
+    0%   { clip-path: inset(-20% -20% 91% -20%); }
+    88%  { clip-path: inset(-20% -20% -2% -20%); }
+    100% { clip-path: inset(-20% -20% -20% -20%); }
+}
+
+@keyframes ct-gembok-muncul {
+    from { opacity: 0; scale: .5; }
 }

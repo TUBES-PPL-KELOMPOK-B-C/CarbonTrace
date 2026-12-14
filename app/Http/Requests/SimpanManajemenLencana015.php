@@ -57,8 +57,8 @@ class SimpanManajemenLencana015 extends FormRequest
 
         $this->merge($gabung);
 
-        // Formulir lama dan klien API yang belum mengirim medali mendapat rupa bawaan.
-        $this->mergeIfMissing(['shape' => 'bulat']);
+        // Formulir lama dan klien API yang belum mengirim medali mendapat bentuk bawaan jenisnya.
+        $this->mergeIfMissing(['shape' => Badge015::bentukUntukJenis($this->input('type'))]);
     }
 
     public function rules(): array
@@ -99,6 +99,12 @@ class SimpanManajemenLencana015 extends FormRequest
     public function after(): array
     {
         return [function (Validator $validator) {
+            // Template acara musiman hanya untuk lencana yang punya musim.
+            if (Badge015::bingkaiMusiman($this->input('frame_style')) && ! $this->filled('starts_at')
+                && ! $validator->errors()->has('frame_style')) {
+                $validator->errors()->add('frame_style', 'Bingkai Mesir hanya untuk lencana bermusim. Pilih Bermusim di Masa berlaku, atau pilih bingkai lain.');
+            }
+        }, function (Validator $validator) {
             if ($this->jalurLama() || $validator->errors()->hasAny(['tiers', 'tiers.*'])) {
                 return;
             }
@@ -145,9 +151,9 @@ class SimpanManajemenLencana015 extends FormRequest
             'tiers.*.logam.required' => 'Pilih warna logam tahap :position.',
             'tiers.*.logam.in' => 'Warna logam tahap :position belum benar.',
             'shape.required' => 'Bentuk medali wajib dipilih.',
-            'shape.in' => 'Bentuk medali belum benar. Pilih bulat, perisai, heksagon, atau bintang.',
+            'shape.in' => 'Bentuk medali belum benar. Pilih runcing, datar, lengkung, ekor walet, atau zigzag.',
             'metal.in' => 'Warna logam belum benar. Pilih perunggu, perak, emas, zamrud, atau obsidian.',
-            'frame_style.in' => 'Template bingkai belum benar. Pilih tanpa bingkai, cincin, daun, gerigi, orbit, atau aurora.',
+            'frame_style.in' => 'Template bingkai belum benar. Pilih tanpa bingkai, mahkota, daun, duri, kompas, sayap, atau mesir.',
             'masa.in' => 'Pilih Permanen atau Bermusim.',
             'starts_at.date' => 'Tanggal mulai musim belum benar.',
             'starts_at.required_with' => 'Isi juga tanggal mulai musim, atau pilih Permanen.',

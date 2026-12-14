@@ -8,6 +8,7 @@ use App\Models\Challenge015;
 use App\Services\DampakTantangan015;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -33,7 +34,12 @@ class ManajemenTantangan015 extends Controller
 
         $kelompok = $semua->groupBy(fn (Challenge015 $tantangan) => $tantangan->status());
 
+        // Riwayat: tantangan yang dihapus admin, yang terbaru di atas.
+        $dihapus = Challenge015::onlyTrashed()->with(['kategori', 'penghapus'])->latest('deleted_at')->get();
+        $daftarTab = Challenge015::STATUS + ['dihapus' => 'Dihapus'];
+
         return view('gamifikasi.manajemen-tantangan-015.index', [
+            'daftarTab' => $daftarTab,
             'semua' => $semua,
             // Laporan dampak hanya untuk tantangan berakhir; dikunci id tantangan.
             'dampak' => $dampak->untukBanyak($semua),
@@ -42,8 +48,9 @@ class ManajemenTantangan015 extends Controller
                 // Yang paling dekat mulainya di atas; yang paling baru berakhir di atas.
                 'akan-datang' => $kelompok->get('akan-datang', collect()),
                 'berakhir' => $kelompok->get('berakhir', collect())->sortByDesc('end_date')->values(),
+                'dihapus' => $dihapus,
             ],
-            'tabAktif' => array_key_exists((string) $request->query('tab'), Challenge015::STATUS)
+            'tabAktif' => array_key_exists((string) $request->query('tab'), $daftarTab)
                 ? (string) $request->query('tab')
                 : 'berjalan',
             'kategori' => Category::query()->orderBy('name')->get(),
@@ -81,20 +88,25 @@ class ManajemenTantangan015 extends Controller
             ->with('sukses', 'Tantangan diperbarui.');
     }
 
-    // DELETE /admin/tantangan/{tantangan}: tantangan tanpa peserta dihapus permanen; yang sudah
+    // DELETE /admin/tantangan/{tantangan}: tantangan tanpa peserta dihapus (barisnya
+    // tetap tersimpan untuk tab Dihapus, lihat SoftDeletes di Challenge015); yang sudah
     // berpeserta (termasuk yang pernah ikut lalu mundur) hanya ditutup lewat closed_at. end_date
     // tidak diubah supaya riwayat periodenya tetap utuh, dan poin yang sudah diperoleh peserta
     // tidak hilang hanya karena tantangannya dibatalkan.
-    public function destroy(Challenge015 $tantangan): RedirectResponse
+    public function destroy(Request $request, Challenge015 $tantangan): RedirectResponse
     {
         Gate::authorize('delete', $tantangan);
 
         $jumlahPeserta = $tantangan->peserta()->count();
 
         if ($jumlahPeserta === 0) {
-            $tantangan->delete();
+            DB::transaction(function () use ($tantangan, $request) {
+                $tantangan->forceFill(['deleted_by' => $request->user()->id])->save();
+                $tantangan->delete();
+            });
 
-            return redirect()->route('tantangan.index')->with('sukses', 'Tantangan dibatalkan dan dihapus.');
+            return redirect()->route('tantangan.index', ['tab' => 'dihapus'])
+                ->with('sukses', 'Tantangan dihapus. Catatannya ada di tab Dihapus.');
         }
 
         if ($tantangan->status() === 'berakhir') {

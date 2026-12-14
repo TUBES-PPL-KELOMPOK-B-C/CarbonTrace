@@ -22,9 +22,6 @@
     </div>
 
     <div data-isi hidden>
-        <p class="text-sm mb-4" style="color: var(--ct-text-muted);">
-            Lencana terbuka begitu syaratnya terpenuhi. Yang masih terkunci tetap ditampilkan beserta syaratnya.
-        </p>
 
         @if ($daftar->isEmpty())
             {{-- Keadaan kosong sesungguhnya: admin belum membuat satu lencana pun. Galeri pengguna
@@ -64,10 +61,19 @@
                 </section>
             @endif
 
-            <p class="text-sm mb-4" style="color: var(--ct-text-muted);">
-                Terbuka <strong style="color: var(--ct-text);">{{ $diraih }}</strong> dari {{ $daftar->count() }} lencana.
-                Tiap lencana dibagi beberapa tahap. Setiap tahap yang kamu lewati memberi
-                {{ \App\Models\BadgeMilestone015::POIN_TAHAP }} poin dan mengganti warna medalinya.
+            @php
+                $terbuka = $daftar->where('diraih', true)
+                    ->sortByDesc(fn ($baris) => $baris['earned_at']?->timestamp ?? 0)->values();
+                // Yang sudah bergerak diurutkan dari yang paling dekat terbuka; yang belum bergerak
+                // sama sekali dikumpulkan di bawah supaya tidak menenggelamkan yang hampir selesai.
+                $dituju = $daftar->where('diraih', false)->filter(fn ($baris) => $baris['isi'] > 0)
+                    ->sortByDesc('isi')->values();
+                $belum = $daftar->where('diraih', false)->filter(fn ($baris) => $baris['isi'] <= 0)->values();
+            @endphp
+
+            <p class="ct-galeri__ringkas">
+                Terbuka <strong>{{ $diraih }}</strong> dari {{ $daftar->count() }} lencana.
+                Tiap tahap yang kamu lewati memberi {{ \App\Models\BadgeMilestone015::POIN_TAHAP }} poin.
             </p>
 
             {{-- Ringkasan tahap baru: teks yang menetap (bukan notifikasi yang hilang), supaya tetap
@@ -76,7 +82,7 @@
                 <p class="ct-tahap-ringkas" role="status" data-tahap-ringkas>
                     @if ($tahapBaru->count() === 1)
                         @php $satu = $tahapBaru->first(); @endphp
-                        {{ $satu['lencana']->name }} naik ke {{ \App\Models\Badge015::LOGAM[$satu['lencana']->logamTahap($satu['tahap'])] }} (tahap {{ $satu['tahap'] }}).
+                        Kamu meraih {{ $satu['lencana']->namaTahap($satu['tahap']) }} ({{ \App\Models\Badge015::LOGAM[$satu['lencana']->logamTahap($satu['tahap'])] }}).
                     @else
                         {{ $jumlahTahapBaru }} tahap baru tercapai di {{ $tahapBaru->count() }} lencana.
                     @endif
@@ -86,108 +92,78 @@
                 </p>
             @endif
 
-            <ul class="ct-lencana-kisi" role="list">
-                @foreach ($daftar as $baris)
-                    @php
-                        $lencana = $baris['lencana'];
-                        $baru = $baris['diraih'] ? null : $tahapBaruPer->get($lencana->id);
-                        $jumlahTahap = $baris['jumlah_tahap'];
-                        // Posisi titik tahap di jalur: berjarak sama, titik terakhir di ujung.
-                        $posisiTitik = fn (int $i) => $jumlahTahap > 0 ? ($i + 1) / $jumlahTahap * 100 : 100;
-                        // Untuk animasi: jalur mulai tergambar dari titik tahap sebelum tahap baru.
-                        $isiAwal = $baru ? max(0, $baru['tahap'] - $baru['jumlah']) / max(1, $jumlahTahap) * 100 : null;
-                        $kemajuanTeks = $lencana->kemajuanTerbaca($baris['capaian']);
-                        // Warna medali mengikuti tahap tertinggi yang dicapai. Abu-abu hanya kalau
-                        // belum ada tahap sama sekali.
-                        $tahapMedali = $baris['diraih'] ? null : max(1, $baris['tahap']);
-                        $logamSekarang = \App\Models\Badge015::LOGAM[$lencana->logamTahap($baris['diraih'] ? null : $baris['tahap'])];
-                    @endphp
-                    <li class="ct-lencana @unless ($baris['diraih']) ct-lencana--terkunci @endunless @if ($baru) ct-lencana--tahap-baru @endif"
-                        @if ($baru) data-tahap-baru="{{ $baru['tahap'] }}" @endif>
-                        @include('gamifikasi.manajemen-lencana-015._medali-015', [
-                            'lencana' => $lencana, 'ukuran' => 'sedang',
-                            'terkunci' => ! $baris['diraih'] && $baris['tahap'] === 0,
-                            'tahap' => $tahapMedali,
-                        ])
+            {{-- 1. Hampir terbuka: satu baris per lencana, jalur tahap di tengah. Baris teratas
+                 adalah langkah berikutnya, jadi hanya baris itu yang memakai warna aksen. --}}
+            @if ($dituju->isNotEmpty())
+                <section class="ct-galeri__bagian" aria-labelledby="judul-dituju">
+                    <h2 id="judul-dituju" class="ct-galeri__judul">Hampir terbuka</h2>
+                    <ul class="ct-lencana-daftar" role="list">
+                        @foreach ($dituju as $baris)
+                            @include('gamifikasi.manajemen-lencana-015._baris-lencana-015', ['utama' => $loop->first])
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
 
-                        <h3 class="ct-lencana__nama">{{ $lencana->name }}</h3>
-
-                        {{-- Status disebut dalam teks, bukan hanya lewat warna abu-abu. --}}
-                        @if ($baris['diraih'])
-                            <p class="ct-lencana__tanggal">
-                                Terbuka
+            {{-- 2. Rak medali: yang sudah diraih penuh berjajar di atas garis rak, terbaru dulu.
+                 Jalur tahapnya tidak diulang karena semuanya sudah penuh. --}}
+            <section class="ct-galeri__bagian" aria-labelledby="judul-rak">
+                <h2 id="judul-rak" class="ct-galeri__judul">
+                    Sudah terbuka <span class="ct-galeri__jumlah">{{ $terbuka->count() }}</span>
+                </h2>
+                @if ($terbuka->isEmpty())
+                    <p class="ct-galeri__kosong">Rakmu masih kosong. Medali pertama muncul di sini begitu satu lencana penuh.</p>
+                @else
+                    <ul class="ct-lencana-kisi ct-rak" role="list">
+                        @foreach ($terbuka as $baris)
+                            @php $lencana = $baris['lencana']; @endphp
+                            <li class="ct-rak__medali">
+                                @include('gamifikasi.manajemen-lencana-015._medali-015', [
+                                    'lencana' => $lencana, 'ukuran' => 'besar', 'kelas' => 'ct-medali--gulung',
+                                ])
+                                <h3 class="ct-rak__nama">{{ $lencana->namaTahap(count($lencana->ambangTahap())) }}</h3>
                                 @if ($baris['earned_at'])
-                                    {{ $baris['earned_at']->locale('id')->translatedFormat('j M Y') }}
+                                    <p class="ct-rak__tanggal">
+                                        <span class="sr-only">Terbuka</span>
+                                        <time datetime="{{ $baris['earned_at']->toDateString() }}">{{ $baris['earned_at']->locale('id')->translatedFormat('j M Y') }}</time>
+                                    </p>
                                 @endif
-                            </p>
-                        @elseif ($jumlahTahap <= 1)
-                            <p class="ct-lencana__status">Terkunci</p>
-                        @elseif ($baris['tahap'] === 0)
-                            <p class="ct-lencana__status">Terkunci, belum ada tahap</p>
-                        @else
-                            <p class="ct-lencana__status">{{ $logamSekarang }}, tahap {{ $baris['tahap'] }} dari {{ $jumlahTahap }}</p>
-                        @endif
 
-                        {{-- Jalur tahap: garis dari titik awal menuju medali, satu titik per tahap. --}}
-                        <div class="ct-jalur" role="img"
-                             aria-label="{{ $baris['diraih'] ? 'Seluruh tahap selesai' : 'Tahap '.$baris['tahap'].' dari '.$jumlahTahap }}: {{ $kemajuanTeks }}"
-                             style="--isi: {{ $baris['isi'] }}%; @if ($isiAwal !== null) --isi-awal: {{ $isiAwal }}%; @endif">
-                            <span class="ct-jalur__garis" aria-hidden="true">
-                                <span class="ct-jalur__isi"></span>
-                            </span>
-                            @foreach ($baris['ambang'] as $i => $batas)
-                                @php
-                                    $lewat = $i < $baris['tahap'];
-                                    $akhir = $i === $jumlahTahap - 1;
-                                    $titikBaru = $baru && $i === $baru['tahap'] - 1;
-                                @endphp
-                                <span @class([
-                                        'ct-jalur__titik',
-                                        'ct-medali--'.$lencana->logamTahap($i + 1),
-                                        'ct-jalur__titik--lewat' => $lewat,
-                                        'ct-jalur__titik--akhir' => $akhir,
-                                        'ct-jalur__titik--baru' => $titikBaru,
-                                    ])
-                                      style="left: {{ $posisiTitik($i) }}%"
-                                      title="{{ $akhir ? 'Lencana penuh' : 'Tahap '.($i + 1) }} ({{ \App\Models\Badge015::LOGAM[$lencana->logamTahap($i + 1)] }}): {{ $lencana->angkaDenganSatuan($batas) }}"
-                                      aria-hidden="true">
-                                    @if ($titikBaru && $baru['poin'] > 0)
-                                        <span class="ct-jalur__chip">+{{ $baru['poin'] }} poin</span>
+                                {{-- Bingkai profil dari lencana yang sudah penuh. --}}
+                                @if ($lencana->memberiBingkai())
+                                    @if ($bingkaiAktif?->id === $lencana->id)
+                                        <form method="POST" action="{{ route('lencana.bingkai.lepas') }}" class="ct-lencana__bingkai">
+                                            @csrf
+                                            @method('DELETE')
+                                            <span class="ct-rak__dipakai">Sedang dipakai</span>
+                                            <button type="submit" class="ct-tautan-kecil">Lepas bingkai</button>
+                                        </form>
+                                    @else
+                                        <form method="POST" action="{{ route('lencana.bingkai.pakai', $lencana) }}" class="ct-lencana__bingkai">
+                                            @csrf
+                                            <button type="submit" class="ct-tautan-kecil">Pakai sebagai bingkai</button>
+                                        </form>
                                     @endif
-                                </span>
-                            @endforeach
-                        </div>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
 
-                        @if (! $baris['diraih'] && $baris['ajakan'])
-                            <p class="ct-lencana__ajakan">{{ $baris['ajakan'] }}</p>
-                        @endif
-
-                        {{-- Lencana bermusim: tenggatnya disebut supaya pengguna tahu kapan kesempatannya habis. --}}
-                        @if ($baris['musim'] ?? null)
-                            <p class="ct-lencana__musim">{{ $baris['musim'] }}</p>
-                        @endif
-
-                        {{-- Bingkai profil: yang terkunci menyebut hadiahnya, yang sudah diraih bisa dipakai. --}}
-                        @if ($lencana->memberiBingkai())
-                            @if (! $baris['diraih'])
-                                <p class="ct-lencana__hadiah">Hadiah: {{ \Illuminate\Support\Str::lower($lencana->bingkaiTerbaca()) }}</p>
-                            @elseif ($bingkaiAktif?->id === $lencana->id)
-                                <form method="POST" action="{{ route('lencana.bingkai.lepas') }}" class="ct-lencana__bingkai">
-                                    @csrf
-                                    @method('DELETE')
-                                    <span class="ct-lencana__hadiah">Sedang dipakai</span>
-                                    <button type="submit" class="ct-tautan-kecil">Lepas bingkai</button>
-                                </form>
-                            @else
-                                <form method="POST" action="{{ route('lencana.bingkai.pakai', $lencana) }}" class="ct-lencana__bingkai">
-                                    @csrf
-                                    <button type="submit" class="ct-tautan-kecil">Pakai sebagai bingkai</button>
-                                </form>
-                            @endif
-                        @endif
-                    </li>
-                @endforeach
-            </ul>
+            {{-- 3. Belum dimulai: tetap tampil beserta syaratnya, tetapi tenang. --}}
+            @if ($belum->isNotEmpty())
+                <section class="ct-galeri__bagian" aria-labelledby="judul-belum">
+                    <h2 id="judul-belum" class="ct-galeri__judul">
+                        Terkunci <span class="ct-galeri__jumlah">{{ $belum->count() }}</span>
+                    </h2>
+                    <ul class="ct-lencana-daftar ct-lencana-daftar--tenang" role="list">
+                        @foreach ($belum as $baris)
+                            @include('gamifikasi.manajemen-lencana-015._baris-lencana-015', ['utama' => false])
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
         @endif
     </div>
 
@@ -200,7 +176,7 @@
                 @foreach ($baruDiraih as $lencana)
                     <li class="flex items-center gap-3">
                         @include('gamifikasi.manajemen-lencana-015._medali-015', [
-                            'lencana' => $lencana, 'ukuran' => 'kecil', 'kelas' => 'ct-medali--muncul',
+                            'lencana' => $lencana, 'ukuran' => 'sedang', 'kelas' => 'ct-medali--muncul',
                         ])
                         <span class="flex-1">
                             <strong class="block text-sm">{{ $lencana->name }}</strong>
@@ -254,7 +230,8 @@
                 return;
             }
 
-            var warna = ['#34d399', '#60a5fa', '#fbbf24', '#f472b6'];
+            // Warna Midnight Emerald: zamrud, lime, dan emas medali, bukan pelangi.
+            var warna = ['#10B981', '#A3E635', '#34D399', '#E7C25A'];
             var wadah = document.createElement('div');
             wadah.className = 'ct-konfeti';
             wadah.setAttribute('aria-hidden', 'true');

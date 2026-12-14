@@ -8,11 +8,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 // PBI-14 Manajemen Tantangan (KF-15).
 class Challenge015 extends Model
 {
-    use HasFactory;
+    // SoftDeletes: tantangan yang dihapus admin hilang dari semua halaman, tetapi barisnya tetap ada
+    // untuk tab Dihapus di Kelola Tantangan.
+    use HasFactory, SoftDeletes;
 
     // Nama model berakhiran NIM, jadi tabelnya harus disebut sendiri.
     protected $table = 'challenges';
@@ -28,7 +31,7 @@ class Challenge015 extends Model
         'berakhir' => 'Berakhir',
     ];
 
-    private const BULAN = [
+    public const BULAN = [
         1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun',
         7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
     ];
@@ -72,6 +75,20 @@ class Challenge015 extends Model
     public function kategori(): BelongsTo
     {
         return $this->belongsTo(Category::class, 'category_id');
+    }
+
+    // Admin yang menghapus tantangan ini, untuk tab Dihapus.
+    public function penghapus(): BelongsTo
+    {
+        return $this->belongsTo(User314::class, 'deleted_by');
+    }
+
+    // "12 Des 2026, 09.15" menurut WIB.
+    public function dihapusTerbaca(): string
+    {
+        $waktu = $this->deleted_at->copy()->timezone(self::ZONA);
+
+        return $waktu->day.' '.self::BULAN[$waktu->month].' '.$waktu->year.', '.$waktu->format('H.i');
     }
 
     // Peserta dicatat PBI-15; di sini hanya dibaca untuk jumlah peserta dan larangan ubah periode.
@@ -172,10 +189,31 @@ class Challenge015 extends Model
         }
 
         return match ($this->status()) {
-            'akan-datang' => 'Mulai dalam '.$this->sisaHariMulai().' hari',
+            'akan-datang' => $this->mulaiTerbaca(),
             'berakhir' => 'Selesai, '.$this->totalHari().' hari',
             default => 'Hari ke-'.$this->hariKe().' dari '.$this->totalHari(),
         };
+    }
+
+    // "Mulai besok" atau "Mulai dalam 8 hari". Satu sumber untuk semua halaman, supaya hitung
+    // mundur yang sama tidak terbaca berbeda di Cari Tantangan dan Tantangan Saya.
+    public function mulaiTerbaca(): string
+    {
+        $hari = $this->sisaHariMulai();
+
+        return $hari <= 1 ? 'Mulai besok' : 'Mulai dalam '.$hari.' hari';
+    }
+
+    // Nama kategori untuk kartu dan tabel. Kategori yang dihapus (PBI-07) membuat category_id
+    // kosong, dan kemajuan lalu dihitung dari semua aktivitas. Pengguna diberi tahu akibatnya
+    // ("Semua kategori"); admin diberi tahu sebabnya ("Kategori dihapus").
+    public function kategoriTerbaca(bool $untukAdmin = false): string
+    {
+        if ($this->kategori) {
+            return $this->kategori->name;
+        }
+
+        return $untukAdmin ? 'Kategori dihapus' : 'Semua kategori';
     }
 
     public function sisaHariMulai(): int

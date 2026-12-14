@@ -104,8 +104,22 @@ class PenghitungKemajuanTantangan015
             return false;
         }
 
-        $hasil = $this->hitung($keikutsertaan);
         $tantangan = $keikutsertaan->tantangan;
+
+        // Hasil akhir periode bersifat final. Tanpa pemeriksaan ini, penjadwal malam berikutnya
+        // menilai ulang dari catatan terbaru: peserta yang sudah lulus dan dibayar bisa berbalik
+        // menjadi gagal, atau catatan susulan mengangkat yang gagal menjadi lulus. Yang lulus
+        // tetap dicoba dibayar, karena bayarHadiah aman diulang dan menutup pembayaran yang
+        // sempat gagal di malam penilaian.
+        if (in_array($keikutsertaan->status, ['selesai', 'gagal'], true)) {
+            if ($keikutsertaan->status === 'selesai' && $this->bayarHadiah($keikutsertaan->pengguna, $tantangan)) {
+                $this->pemeriksaLencana->periksa($keikutsertaan->pengguna);
+            }
+
+            return false;
+        }
+
+        $hasil = $this->hitung($keikutsertaan);
 
         // Status mengikuti tanggal tantangan, bukan dipilih manual: selama periodenya belum
         // lewat peserta masih "berjalan", dan penilaian lulus-gagal baru punya arti di akhir.
@@ -129,9 +143,10 @@ class PenghitungKemajuanTantangan015
             || $keikutsertaan->baseline_is_fallback !== $hasil['garis_dasar_pengganti']
             || $this->angkaBerbeda($keikutsertaan->current_avg, $hasil['rata_sekarang']);
 
-        if ($berubah) {
-            $keikutsertaan->simpanKolom($nilai);
-        }
+        // Waktu hitung selalu ditulis, juga saat angkanya tetap: kartu menampilkan "Terakhir
+        // dihitung", dan angka yang tidak berubah tetap hasil hitungan malam itu. Nilai kembalian
+        // tetap $berubah, karena perintah penjadwal menghitung baris yang angkanya berubah.
+        $keikutsertaan->simpanKolom($nilai + ['calculated_at' => CarbonImmutable::now()]);
 
         if ($status === 'selesai') {
             $dibayar = $this->bayarHadiah($keikutsertaan->pengguna, $tantangan);
