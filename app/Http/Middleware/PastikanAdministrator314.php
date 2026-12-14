@@ -21,16 +21,9 @@ class PastikanAdministrator314
             abort(403, 'Akses ditolak.');
         }
 
-        // Periksa apakah pengguna memiliki peran administrator
-        $isAdmin = false;
-
-        if (method_exists($user, 'hasRole') && $user->hasRole('administrator')) {
-            $isAdmin = true;
-        } elseif (isset($user->role) && in_array(strtolower($user->role->name), ['administrator', 'admin'])) {
-            $isAdmin = true;
-        } elseif ((int) $user->role_id === 1) {
-            $isAdmin = true;
-        }
+        // Periksa apakah pengguna memiliki peran administrator berdasarkan nama peran (tanpa hardcode role_id)
+        $isAdmin = (method_exists($user, 'hasAnyRole') && $user->hasAnyRole(['administrator', 'admin']))
+            || (isset($user->role) && in_array(strtolower((string) $user->role->name), ['administrator', 'admin'], true));
 
         if (!$isAdmin) {
             abort(403, 'Akses ditolak. Halaman ini hanya untuk administrator.');
