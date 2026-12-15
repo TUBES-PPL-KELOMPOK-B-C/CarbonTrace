@@ -130,10 +130,11 @@ class Autentikasi111 extends Controller
 
         $sebagai = $kredensial['sebagai'] ?? null;
         unset($kredensial['sebagai']);
+        $kredensial['email'] = Str::lower(trim($kredensial['email']));
 
         // 5 kali salah untuk email yang sama dari IP yang sama: dikunci 1 menit.
         // Hanya percobaan gagal yang dihitung, dan hitungan direset setelah berhasil masuk.
-        $kunci = 'masuk|'.Str::lower($kredensial['email']).'|'.$request->ip();
+        $kunci = 'masuk|'.$kredensial['email'].'|'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($kunci, self::BATAS_GAGAL)) {
             return ['Terlalu banyak percobaan masuk. Silakan coba lagi dalam '.RateLimiter::availableIn($kunci).' detik.', 429];

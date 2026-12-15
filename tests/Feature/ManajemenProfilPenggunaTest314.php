@@ -381,4 +381,30 @@ class ManajemenProfilPenggunaTest314 extends TestCase
         $this->assertTrue(Hash::check('password_baru456', $user->password));
         $this->assertSame(0, DB::table('sessions')->where('user_id', $user->id)->count());
     }
+
+    public function test_registrasi_dan_login_dengan_surel_huruf_besar_tetap_berhasil(): void
+    {
+        $resDaftar = $this->post(route('auth.simpan'), [
+            'name' => 'Budi Santoso',
+            'email' => '  Budi.Daftar@Example.COM  ',
+            'campus' => 'Telkom University',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'setuju' => '1',
+        ]);
+
+        $resDaftar->assertRedirect(route('beranda'));
+        $this->assertDatabaseHas('users', [
+            'email' => 'budi.daftar@example.com',
+        ]);
+
+        $resMasuk = $this->post(route('auth.proses'), [
+            'email' => 'BUDI.DAFTAR@EXAMPLE.COM',
+            'password' => 'Password123!',
+        ]);
+
+        $resMasuk->assertSessionMissing('galat_masuk');
+        $this->assertAuthenticated();
+        $this->assertSame('budi.daftar@example.com', auth()->user()->email);
+    }
 }
