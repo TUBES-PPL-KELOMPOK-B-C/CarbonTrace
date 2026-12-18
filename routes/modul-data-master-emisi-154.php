@@ -57,8 +57,29 @@ Route::middleware(['auth', PastikanAdministrator314::class])
         // =========================================================================
         // PBI-09 (SCRUM-10): Acuan Konversi Satuan (sementara tetap aktif)
         // =========================================================================
+        Route::get('/konversi-satuan', [ConversionUnitController::class, 'index'])
+            ->name('konversi-satuan.index');
         Route::get('/conversion-units', [ConversionUnitController::class, 'index'])
             ->name('conversion-units.index');
-        Route::resource('portion-units', ConversionUnitController::class)->except(['index', 'show']);
-        Route::resource('appliances', ConversionUnitController::class)->except(['index', 'show']);
+        Route::get('/portion-units/create', [ConversionUnitController::class, 'createPortion'])
+            ->name('portion-units.create');
+        Route::post('/portion-units', [ConversionUnitController::class, 'storePortion'])
+            ->name('portion-units.store');
+        Route::get('/portion-units/{portionUnit}/edit', [ConversionUnitController::class, 'editPortion'])
+            ->name('portion-units.edit');
+        Route::put('/portion-units/{portionUnit}', [ConversionUnitController::class, 'updatePortion'])
+            ->name('portion-units.update');
+        Route::delete('/portion-units/{portionUnit}', [ConversionUnitController::class, 'destroyPortion'])
+            ->name('portion-units.destroy');
+
+        Route::get('/appliances/create', [ConversionUnitController::class, 'createAppliance'])
+            ->name('appliances.create');
+        Route::post('/appliances', [ConversionUnitController::class, 'storeAppliance'])
+            ->name('appliances.store');
+        Route::get('/appliances/{appliance}/edit', [ConversionUnitController::class, 'editAppliance'])
+            ->name('appliances.edit');
+        Route::put('/appliances/{appliance}', [ConversionUnitController::class, 'updateAppliance'])
+            ->name('appliances.update');
+        Route::delete('/appliances/{appliance}', [ConversionUnitController::class, 'destroyAppliance'])
+            ->name('appliances.destroy');
     });
