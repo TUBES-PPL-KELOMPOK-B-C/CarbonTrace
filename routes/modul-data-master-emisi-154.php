@@ -1,10 +1,8 @@
 <?php
 
-use App\Http\Controllers\ApplianceController;
 use App\Http\Controllers\ConversionUnitController;
 use App\Http\Controllers\ManajemenFaktorEmisiController154;
 use App\Http\Controllers\ManajemenKategoriEmisiController154;
-use App\Http\Controllers\PortionUnitController;
 use App\Http\Middleware\PastikanAdministrator314;
 use Illuminate\Support\Facades\Route;
 
@@ -61,8 +59,6 @@ Route::middleware(['auth', PastikanAdministrator314::class])
         // =========================================================================
         Route::get('/conversion-units', [ConversionUnitController::class, 'index'])
             ->name('conversion-units.index');
-        Route::resource('portion-units', PortionUnitController::class)
-            ->only(['store', 'update', 'destroy']);
-        Route::resource('appliances', ApplianceController::class)
-            ->only(['store', 'update', 'destroy']);
+        Route::resource('portion-units', ConversionUnitController::class)->except(['index', 'show']);
+        Route::resource('appliances', ConversionUnitController::class)->except(['index', 'show']);
     });
