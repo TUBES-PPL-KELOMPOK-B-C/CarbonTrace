@@ -149,7 +149,10 @@
                                                 aria-label="Ubah peran {{ $p->name }}"
                                                 data-semula="{{ $p->role_id }}"
                                                 onchange="if (this.selectedOptions[0].dataset.admin && !confirm('Serahkan peran administrator kepada {{ addslashes($p->name) }}? Akunmu akan menjadi pengguna biasa dan tidak bisa membuka panel admin lagi.')) { this.value = this.dataset.semula; return; } this.form.submit();">
-                                            @foreach ($semuaPeran->whereIn('name', ['administrator', 'pengguna']) as $peran)
+                                            @php
+                                                $opsiPeranBaris = $p->is_active ? ['administrator', 'pengguna'] : ['pengguna'];
+                                            @endphp
+                                            @foreach ($semuaPeran->whereIn('name', $opsiPeranBaris) as $peran)
                                                 <option value="{{ $peran->id }}" {{ $p->role_id == $peran->id ? 'selected' : '' }} @if ($peran->name === 'administrator') data-admin="1" @endif>
                                                     {{ ucfirst($peran->name) }}
                                                 </option>
@@ -268,5 +271,12 @@
             }
         });
     }
+
+    // Buka ulang modal Tambah Akun secara otomatis jika terdapat galat validasi
+    document.addEventListener('DOMContentLoaded', function() {
+        @if ($errors->hasAny(['name', 'email', 'password', 'role_id']))
+            bukaModal('modal-tambah-pengguna');
+        @endif
+    });
 </script>
 @endsection

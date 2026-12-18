@@ -324,4 +324,87 @@ class ManajemenProfilPenggunaTest314 extends TestCase
         $perangkatLain->assertRedirect(route('auth.masuk'));
         $this->assertGuest();
     }
+
+    public function test_surel_huruf_besar_disimpan_dalam_huruf_kecil(): void
+    {
+        $user = User314::factory()->create([
+            'email' => 'lama@example.com',
+        ]);
+
+        $response = $this->actingAs($user)->put(route('profil.update'), [
+            'name' => $user->name,
+            'email' => '  Rosi.Baru@Example.COM  ',
+        ]);
+
+        $response->assertRedirect(route('profil.index'));
+        $response->assertSessionHasNoErrors();
+        $this->assertSame('rosi.baru@example.com', $user->fresh()->email);
+    }
+
+    public function test_ganti_sandi_memutus_sesi_perangkat_lain(): void
+    {
+        $user = User314::factory()->create([
+            'password' => Hash::make('password_lama123'),
+            'remember_token' => 'token-ingat-lama-123',
+        ]);
+
+        DB::table('sessions')->insert([
+            [
+                'id' => 'sesi-perangkat-lain-a',
+                'user_id' => $user->id,
+                'ip_address' => '192.168.1.10',
+                'user_agent' => 'Chrome Mobile',
+                'payload' => base64_encode('a'),
+                'last_activity' => time(),
+            ],
+            [
+                'id' => 'sesi-perangkat-lain-b',
+                'user_id' => $user->id,
+                'ip_address' => '192.168.1.11',
+                'user_agent' => 'Firefox Laptop',
+                'payload' => base64_encode('b'),
+                'last_activity' => time(),
+            ],
+        ]);
+
+        $response = $this->actingAs($user)->put(route('profil.sandi'), [
+            'current_password' => 'password_lama123',
+            'password' => 'password_baru456',
+            'password_confirmation' => 'password_baru456',
+        ]);
+
+        $response->assertRedirect(route('profil.index'));
+        $response->assertSessionHas('sukses');
+
+        $user->refresh();
+        $this->assertNull($user->remember_token);
+        $this->assertTrue(Hash::check('password_baru456', $user->password));
+        $this->assertSame(0, DB::table('sessions')->where('user_id', $user->id)->count());
+    }
+
+    public function test_registrasi_dan_login_dengan_surel_huruf_besar_tetap_berhasil(): void
+    {
+        $resDaftar = $this->post(route('auth.simpan'), [
+            'name' => 'Budi Santoso',
+            'email' => '  Budi.Daftar@Example.COM  ',
+            'campus' => 'Telkom University',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'setuju' => '1',
+        ]);
+
+        $resDaftar->assertRedirect(route('beranda'));
+        $this->assertDatabaseHas('users', [
+            'email' => 'budi.daftar@example.com',
+        ]);
+
+        $resMasuk = $this->post(route('auth.proses'), [
+            'email' => 'BUDI.DAFTAR@EXAMPLE.COM',
+            'password' => 'Password123!',
+        ]);
+
+        $resMasuk->assertSessionMissing('galat_masuk');
+        $this->assertAuthenticated();
+        $this->assertSame('budi.daftar@example.com', auth()->user()->email);
+    }
 }
