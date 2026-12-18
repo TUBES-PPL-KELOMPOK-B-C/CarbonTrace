@@ -108,7 +108,9 @@ class ManajemenRekomendasiAksiTest365 extends TestCase
     {
         $this->actingAs($this->admin)
             ->get('/admin/rekomendasi')
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('Uji Pemicu')
+            ->assertSee('Simulasikan emisi kategori');
     }
 
     public function test_pengguna_biasa_tidak_dapat_membuka_halaman_admin(): void
