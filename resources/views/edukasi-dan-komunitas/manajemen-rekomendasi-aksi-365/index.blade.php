@@ -3,6 +3,9 @@
 @section('judul', 'Manajemen Rekomendasi Aksi')
 
 @section('content')
+@push('aset')
+    @vite(['resources/css/rekomendasi-aksi-365.css', 'resources/js/rekomendasi-admin-365.js'])
+@endpush
 <div class="rekomendasi-admin mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
 
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
@@ -37,6 +40,19 @@
             </ul>
         </div>
     @endif
+
+    <section class="rekomendasi-uji ct-kartu" aria-labelledby="uji-pemicu-judul" data-uji-pemicu data-api="{{ route('rekom.uji-pemicu') }}">
+        <div>
+            <h2 id="uji-pemicu-judul" class="ct-kartu__judul">Uji Pemicu Rekomendasi</h2>
+            <p class="rekomendasi-muted">Simulasikan emisi kategori tanpa menyimpan aktivitas sungguhan.</p>
+        </div>
+        <form class="rekomendasi-uji__form" data-uji-form>
+            <div class="ct-isian-grup"><label class="ct-label" for="uji-category">Kategori</label><select class="ct-isian" id="uji-category" name="category_id" required><option value="">Pilih kategori</option>@foreach($categories as $category)<option value="{{ $category->id }}">{{ $category->name }}</option>@endforeach</select></div>
+            <x-isian label="Emisi simulasi" nama="emission" tipe="number" satuan="kg CO2e" min="0" step="0.0001" wajib />
+            <x-tombol tipe="submit">Uji Pemicu</x-tombol>
+        </form>
+        <div class="rekomendasi-uji__hasil" data-uji-hasil aria-live="polite" hidden></div>
+    </section>
 
     @forelse ($rekomendasiPerKategori as $namaKategori => $daftarRekomendasi)
         <section class="mb-6 overflow-hidden rounded-xl border rekomendasi-border rekomendasi-surface shadow-sm">

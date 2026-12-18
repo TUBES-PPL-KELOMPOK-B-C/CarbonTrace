@@ -3,157 +3,25 @@
 @section('judul', 'Manajemen Rekomendasi Aksi')
 
 @section('content')
-@php
-    $sedangEdit = isset($rekom) && $rekom->exists;
-@endphp
-
-<div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-    <div class="mb-6">
-        <h3 class="text-2xl font-bold text-gray-900">
-            {{ $sedangEdit ? 'Edit Rekomendasi Aksi' : 'Tambah Rekomendasi Aksi' }}
-        </h3>
-        <p class="mt-1 text-sm text-gray-600">
-            Lengkapi informasi rekomendasi aksi di bawah ini.
-        </p>
-    </div>
-
-    @if ($errors->any())
-        <div class="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            <strong>Periksa kembali data berikut:</strong>
-            <ul class="mt-2 list-inside list-disc">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
+@push('aset')
+    @vite(['resources/css/rekomendasi-aksi-365.css'])
+@endpush
+@php($sedangEdit = $rekom->exists)
+<main class="rekomendasi-admin rekomendasi-form">
+    <p class="rekomendasi-eyebrow">EDUKASI DAN KOMUNITAS</p>
+    <h1>{{ $sedangEdit ? 'Edit Rekomendasi Aksi' : 'Tambah Rekomendasi Aksi' }}</h1>
+    <p class="rekomendasi-muted">Tulis saran yang akan muncul ketika emisi kategori melewati ambang dalam satu periode target.</p>
+    <form class="ct-kartu rekomendasi-form__kartu" action="{{ $sedangEdit ? route('rekom.update', $rekom) : route('rekom.store') }}" method="POST">
+        @csrf @if($sedangEdit) @method('PUT') @endif
+        <div class="rekomendasi-form__grid">
+            <div class="ct-isian-grup"><label class="ct-label" for="category_id">Kategori <span aria-hidden="true">*</span></label><select class="ct-isian" id="category_id" name="category_id" required aria-invalid="{{ $errors->has('category_id') ? 'true' : 'false' }}"><option value="">Pilih kategori</option>@foreach($categories as $category)<option value="{{ $category->id }}" @selected(old('category_id', $rekom->category_id) == $category->id)>{{ $category->name }}</option>@endforeach</select>@error('category_id')<span class="ct-galat" role="alert">{{ $message }}</span>@enderror</div>
+            <x-isian label="Judul Rekomendasi" nama="title" :nilai="$rekom->title" :galat="$errors->first('title')" maxlength="140" wajib />
+            <x-isian label="Isi Rekomendasi" nama="content" tipe="textarea" :nilai="$rekom->content" :galat="$errors->first('content')" minlength="80" rows="6" wajib />
+            <x-isian label="Ambang Pemicu" nama="threshold" tipe="number" satuan="kg CO2e" :nilai="$rekom->threshold" :galat="$errors->first('threshold')" min="0.0001" step="0.0001" wajib />
+            <p class="rekomendasi-bantuan">Muncul kalau emisi kategori ini melewati angka ini dalam satu periode target.</p>
+            <x-isian label="Estimasi Penghematan" nama="estimated_saving" tipe="number" satuan="kg CO2e" :nilai="$rekom->estimated_saving" :galat="$errors->first('estimated_saving')" min="0.0001" step="0.0001" wajib />
         </div>
-    @endif
-
-    <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-        <form
-            action="{{ $sedangEdit ? route('rekom.update', $rekom->id) : route('rekom.store') }}"
-            method="POST"
-            class="space-y-5"
-        >
-            @csrf
-
-            @if ($sedangEdit)
-                @method('PUT')
-            @endif
-
-            <div>
-                <label for="category_id" class="mb-2 block text-sm font-medium text-gray-700">
-                    Kategori
-                </label>
-                <select
-                    name="category_id"
-                    id="category_id"
-                    class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-                    required
-                >
-                    <option value="">Pilih kategori</option>
-                    @foreach ($categories as $category)
-                        <option
-                            value="{{ $category->id }}"
-                            {{ old('category_id', $rekom->category_id) == $category->id ? 'selected' : '' }}
-                        >
-                            {{ $category->name }}
-                        </option>
-                    @endforeach
-                </select>
-                @error('category_id')
-                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div>
-                <label for="title" class="mb-2 block text-sm font-medium text-gray-700">
-                    Judul Rekomendasi
-                </label>
-                <input
-                    type="text"
-                    name="title"
-                    id="title"
-                    maxlength="140"
-                    value="{{ old('title', $rekom->title) }}"
-                    class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-                    required
-                >
-                @error('title')
-                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div>
-                <label for="content" class="mb-2 block text-sm font-medium text-gray-700">
-                    Isi Rekomendasi
-                </label>
-                <textarea
-                    name="content"
-                    id="content"
-                    rows="5"
-                    minlength="80"
-                    class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-                    required
-                >{{ old('content', $rekom->content) }}</textarea>
-                @error('content')
-                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div>
-                <label for="threshold" class="mb-2 block text-sm font-medium text-gray-700">
-                    Ambang Batas Emisi
-                </label>
-                <input
-                    type="number"
-                    name="threshold"
-                    id="threshold"
-                    step="0.0001"
-                    min="0.0001"
-                    value="{{ old('threshold', $rekom->threshold) }}"
-                    class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-                    required
-                >
-                @error('threshold')
-                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div>
-                <label for="estimated_saving" class="mb-2 block text-sm font-medium text-gray-700">
-                    Estimasi Penghematan
-                </label>
-                <input
-                    type="number"
-                    name="estimated_saving"
-                    id="estimated_saving"
-                    step="0.0001"
-                    min="0.0001"
-                    value="{{ old('estimated_saving', $rekom->estimated_saving) }}"
-                    class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-                    required
-                >
-                @error('estimated_saving')
-                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div class="flex flex-wrap gap-3 border-t border-gray-100 pt-5">
-                <button
-                    type="submit"
-                    class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300"
-                >
-                    {{ $sedangEdit ? 'Simpan Perubahan' : 'Simpan Rekomendasi' }}
-                </button>
-
-                <a
-                    href="{{ route('rekom.index') }}"
-                    class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
-                >
-                    Kembali
-                </a>
-            </div>
-        </form>
-    </div>
-</div>
+        <div class="rekomendasi-form__aksi"><x-tombol tipe="submit">{{ $sedangEdit ? 'Simpan Perubahan' : 'Simpan Rekomendasi' }}</x-tombol><x-tombol varian="sekunder" href="{{ route('rekom.index') }}">Kembali</x-tombol></div>
+    </form>
+</main>
 @endsection
