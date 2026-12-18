@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SimpanManajemenTantangan015;
 use App\Models\Category;
 use App\Models\Challenge015;
+use App\Services\DampakTantangan015;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -15,7 +16,7 @@ class ManajemenTantangan015 extends Controller
 {
     // GET /admin/tantangan: satu kueri, lalu dipilah jadi tiga tab menurut tanggal. Status
     // tidak disimpan sebagai kolom, jadi pemilahan memakai Challenge015::status().
-    public function index(Request $request): View
+    public function index(Request $request, DampakTantangan015 $dampak): View
     {
         Gate::authorize('viewAny', Challenge015::class);
 
@@ -34,6 +35,8 @@ class ManajemenTantangan015 extends Controller
 
         return view('gamifikasi.manajemen-tantangan-015.index', [
             'semua' => $semua,
+            // Laporan dampak hanya untuk tantangan berakhir; dikunci id tantangan.
+            'dampak' => $dampak->untukBanyak($semua),
             'tab' => [
                 'berjalan' => $kelompok->get('berjalan', collect()),
                 // Yang paling dekat mulainya di atas; yang paling baru berakhir di atas.
@@ -108,7 +111,7 @@ class ManajemenTantangan015 extends Controller
     }
 
     // GET /admin/tantangan/{tantangan}/peserta: layar tujuan kolom jumlah peserta.
-    public function peserta(Challenge015 $tantangan): View
+    public function peserta(Challenge015 $tantangan, DampakTantangan015 $dampak): View
     {
         Gate::authorize('viewAny', Challenge015::class);
 
@@ -116,6 +119,7 @@ class ManajemenTantangan015 extends Controller
 
         return view('gamifikasi.manajemen-tantangan-015.peserta', [
             'tantangan' => $tantangan,
+            'dampak' => $dampak->untuk($tantangan),
             'daftar' => $tantangan->peserta()->orderByDesc('challenge_user.progress')->get(),
         ]);
     }

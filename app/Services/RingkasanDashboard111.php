@@ -94,7 +94,11 @@ class RingkasanDashboard111
         $ringkasan = app(RingkasanTarget022::class)->denganTabelAktivitas($this->ada('activities'));
         $target = $ringkasan->berjalan($pengguna);
 
-        return $target ? $ringkasan->ringkas($target) : null;
+        // mulai/selesai: dipakai tombol "Periode Target" pada grafik donat (KF-23) tanpa kueri tambahan
+        return $target ? $ringkasan->ringkas($target) + [
+            'mulai' => substr((string) $target->period_start, 0, 10),
+            'selesai' => substr((string) $target->period_end, 0, 10),
+        ] : null;
     }
 
     // EcoPoint: kolom users.points bila sudah ada (modul Gamifikasi yang mengisinya),

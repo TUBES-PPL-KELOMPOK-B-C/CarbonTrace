@@ -21,13 +21,15 @@
         <aside class="pr-kolom-kiri">
             <x-kartu class="pr-kartu-identitas">
                 <div class="pr-avatar-wadah">
-                    @if ($user->photo)
-                        <img src="{{ asset('storage/' . $user->photo) }}" alt="{{ $user->name }}" class="pr-avatar-foto" id="kartu-foto-avatar" />
-                    @else
-                        <div class="pr-avatar-inisial" id="kartu-inisial-avatar">
-                            {{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}
-                        </div>
-                    @endif
+                    <x-bingkai-avatar :pengguna="$user" ukuran="besar">
+                        @if ($user->photo)
+                            <img src="{{ asset('storage/' . $user->photo) }}" alt="{{ $user->name }}" class="pr-avatar-foto" id="kartu-foto-avatar" />
+                        @else
+                            <div class="pr-avatar-inisial" id="kartu-inisial-avatar">
+                                {{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}
+                            </div>
+                        @endif
+                    </x-bingkai-avatar>
                 </div>
 
                 <h2 class="pr-identitas-nama">{{ $user->name }}</h2>

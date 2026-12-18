@@ -11,18 +11,40 @@ use Illuminate\Support\Str;
 
 class ManajemenArtikelEdukasi365 extends Controller
 {
-    public function index()
+    /**
+     * Menampilkan daftar artikel dengan pencarian dan filter.
+     */
+    public function index(Request $request)
     {
-        $articles = Article365::with('category')
-            ->latest()
-            ->paginate(10);
+        $query = Article365::with('category');
+
+        if ($request->filled('search')) {
+            $query->where('title', 'like', '%' . $request->search . '%');
+        }
+
+        if ($request->filled('category')) {
+            $query->where('article_category_id', $request->category);
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        $articles = $query->latest()
+            ->paginate(10)
+            ->withQueryString();
+
+        $categories = ArticleCategorie365::all();
 
         return view(
             'edukasi-dan-komunitas.manajemen-artikel-edukasi-365.index',
-            compact('articles')
+            compact('articles', 'categories')
         );
     }
 
+    /**
+     * Menampilkan form tambah artikel.
+     */
     public function create()
     {
         $categories = ArticleCategorie365::all();
@@ -33,6 +55,9 @@ class ManajemenArtikelEdukasi365 extends Controller
         );
     }
 
+    /**
+     * Menyimpan artikel baru.
+     */
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -45,6 +70,7 @@ class ManajemenArtikelEdukasi365 extends Controller
         ]);
 
         $validated['user_id'] = Auth::id();
+
         $validated['slug'] = Str::slug($validated['title'])
             . '-' . Str::lower(Str::random(6));
 
@@ -55,15 +81,20 @@ class ManajemenArtikelEdukasi365 extends Controller
 
         if ($validated['status'] === 'terbit') {
             $validated['published_at'] = now();
+        } else {
+            $validated['published_at'] = null;
         }
 
         Article365::create($validated);
 
         return redirect()
             ->route('artikel-edukasi.index')
-            ->with('success', 'Artikel berhasil ditambahkan.');
+            ->with('sukses', 'Artikel berhasil ditambahkan.');
     }
 
+    /**
+     * Menampilkan form edit artikel.
+     */
     public function edit(Article365 $article)
     {
         $categories = ArticleCategorie365::all();
@@ -74,6 +105,9 @@ class ManajemenArtikelEdukasi365 extends Controller
         );
     }
 
+    /**
+     * Memperbarui artikel.
+     */
     public function update(Request $request, Article365 $article)
     {
         $validated = $request->validate([
@@ -85,9 +119,13 @@ class ManajemenArtikelEdukasi365 extends Controller
             'status' => 'required|in:draf,terbit,dicabut',
         ]);
 
-        $validated['slug'] = Str::slug($validated['title'])
-            . '-' . Str::lower(Str::random(6));
+        // Slug hanya berubah jika judul artikel berubah.
+        if ($article->title !== $validated['title']) {
+            $validated['slug'] = Str::slug($validated['title'])
+                . '-' . Str::lower(Str::random(6));
+        }
 
+        // Mengganti gambar sampul jika ada gambar baru.
         if ($request->hasFile('cover_image')) {
             if ($article->cover_image) {
                 Storage::disk('public')->delete($article->cover_image);
@@ -97,19 +135,23 @@ class ManajemenArtikelEdukasi365 extends Controller
                 ->store('artikel', 'public');
         }
 
+        // Mengatur tanggal publikasi berdasarkan status.
         if ($validated['status'] === 'terbit' && !$article->published_at) {
             $validated['published_at'] = now();
-        } else {
-            unset($validated['published_at']);
+        } elseif ($validated['status'] !== 'terbit') {
+            $validated['published_at'] = null;
         }
 
         $article->update($validated);
 
         return redirect()
             ->route('artikel-edukasi.index')
-            ->with('success', 'Artikel berhasil diperbarui.');
+            ->with('sukses', 'Artikel berhasil diperbarui.');
     }
 
+    /**
+     * Menghapus artikel.
+     */
     public function destroy(Article365 $article)
     {
         if ($article->cover_image) {
@@ -120,6 +162,6 @@ class ManajemenArtikelEdukasi365 extends Controller
 
         return redirect()
             ->route('artikel-edukasi.index')
-            ->with('success', 'Artikel berhasil dihapus.');
+            ->with('sukses', 'Artikel berhasil dihapus.');
     }
 }
