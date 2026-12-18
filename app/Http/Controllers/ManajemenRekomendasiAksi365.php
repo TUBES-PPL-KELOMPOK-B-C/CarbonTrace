@@ -26,9 +26,11 @@ class ManajemenRekomendasiAksi365 extends Controller
             ->get()
             ->groupBy(fn ($item) => $item->category?->name ?? 'Kategori tidak tersedia');
 
+        $categories = Category::query()->orderBy('name')->get();
+
         return view(
             'edukasi-dan-komunitas.manajemen-rekomendasi-aksi-365.index',
-            compact('rekomendasiPerKategori')
+            compact('rekomendasiPerKategori', 'categories')
         );
     }
 
