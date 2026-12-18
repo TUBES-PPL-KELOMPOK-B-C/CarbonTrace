@@ -6,6 +6,7 @@ use App\Http\Middleware\PastikanAdministrator314;
 use App\Http\Controllers\ManajemenArtikelEdukasi365;
 use App\Http\Controllers\ManajemenRekomendasiAksi365;
 
+// ===== ROUTE MANAJEMEN ARTIKEL EDUKASI =====
 Route::middleware(['auth', PastikanAdministrator314::class])
     ->prefix('admin/artikel')
     ->name('artikel-edukasi.')
@@ -19,8 +20,6 @@ Route::middleware(['auth', PastikanAdministrator314::class])
         Route::post('/', [ManajemenArtikelEdukasi365::class, 'store'])
             ->name('store');
 
-        // Nama parameter harus sama dengan argumen controller ($article) supaya route model binding berjalan.
-        // Menampilkan form edit artikel
         Route::get('/{article}/edit', [ManajemenArtikelEdukasi365::class, 'edit'])
             ->name('edit');
 
@@ -31,7 +30,7 @@ Route::middleware(['auth', PastikanAdministrator314::class])
             ->name('destroy');
     });
 
-// ===== ROUTE PBI-17 MANAJEMEN REKOMENDASI AKSI =====
+// ===== ROUTE ADMIN PBI-17 MANAJEMEN REKOMENDASI AKSI =====
 Route::middleware(['auth', PastikanAdministrator314::class])
     ->prefix('admin/rekomendasi')
     ->name('rekom.')
@@ -58,10 +57,10 @@ Route::middleware(['auth', PastikanAdministrator314::class])
             ->name('destroy');
     });
 
-// ===== API PBI-17 MANAJEMEN REKOMENDASI AKSI =====
+// ===== ROUTE API PBI-17 MANAJEMEN REKOMENDASI AKSI =====
 Route::middleware('auth')
     ->prefix('api/rekomendasi')
-    ->name('rekom.api.')
+    ->name('rekom.')
     ->group(function () {
         Route::get('/saya', [ManajemenRekomendasiAksi365::class, 'saya'])
             ->name('saya');
