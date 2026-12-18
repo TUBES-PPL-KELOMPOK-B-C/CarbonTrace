@@ -3,7 +3,7 @@
 @section('judul', 'Dashboard')
 
 @push('aset')
-    @vite(['resources/css/dashboard-111.css', 'resources/js/grafik-tren-111.js', 'resources/js/grafik-donat-111.js'])
+    @vite(['resources/css/dashboard-111.css', 'resources/css/rekomendasi-aksi-365.css', 'resources/js/grafik-tren-111.js', 'resources/js/grafik-donat-111.js', 'resources/js/rekomendasi-aksi-365.js'])
 @endpush
 
 @use('App\Services\PerhitunganEmisi111')
@@ -157,6 +157,8 @@
         {{-- KF-23: donat porsi emisi per kategori, datanya dimuat lewat API --}}
         <x-grafik-donat-111 :rentang="$rentangKategori" />
     </section>
+
+    @include('dashboard._rekomendasi-aksi-365')
 
     {{-- Baris 3: lima aktivitas terbaru --}}
     <section class="ds-kartu ds-terbaru" aria-labelledby="ds-terbaru-judul">
