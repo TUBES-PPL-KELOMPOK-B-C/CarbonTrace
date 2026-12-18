@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-
 use App\Http\Middleware\PastikanAdministrator314;
 use App\Http\Controllers\ManajemenArtikelEdukasi365;
 use App\Http\Controllers\ManajemenRekomendasiAksi365;
