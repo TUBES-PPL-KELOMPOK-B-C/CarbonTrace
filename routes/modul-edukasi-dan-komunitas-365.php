@@ -5,6 +5,10 @@ use App\Http\Middleware\PastikanAdministrator314;
 use App\Http\Controllers\ManajemenArtikelEdukasi365;
 use App\Http\Controllers\ManajemenRekomendasiAksi365;
 
+// Preview publik hanya memakai data dummy; tidak membuka CRUD atau API pengguna.
+Route::get('/preview/rekomendasi-aksi', [ManajemenRekomendasiAksi365::class, 'preview'])
+    ->name('rekom.preview');
+
 // ===== ROUTE MANAJEMEN ARTIKEL EDUKASI =====
 Route::middleware(['auth', PastikanAdministrator314::class])
     ->prefix('admin/artikel')
