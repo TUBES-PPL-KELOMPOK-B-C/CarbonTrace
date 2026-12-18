@@ -11,12 +11,15 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class ManajemenRekomendasiAksi365 extends Controller
 {
     public function index(): View
     {
+        Gate::authorize('viewAny', Recommendation365::class);
+
         $rekomendasiPerKategori = Recommendation365::with('category')
             ->orderBy('category_id')
             ->orderBy('title')
@@ -31,6 +34,8 @@ class ManajemenRekomendasiAksi365 extends Controller
 
     public function create(): View
     {
+        Gate::authorize('create', Recommendation365::class);
+
         $rekom = new Recommendation365();
         $categories = Category::orderBy('name')->get();
 
@@ -43,6 +48,8 @@ class ManajemenRekomendasiAksi365 extends Controller
     public function store(
         SimpanManajemenRekomendasiAksi365 $request
     ): RedirectResponse {
+        Gate::authorize('create', Recommendation365::class);
+
         Recommendation365::create($request->validated());
 
         return redirect()
@@ -52,6 +59,8 @@ class ManajemenRekomendasiAksi365 extends Controller
 
     public function edit(Recommendation365 $rekom): View
     {
+        Gate::authorize('update', $rekom);
+
         $categories = Category::orderBy('name')->get();
 
         return view(
@@ -64,6 +73,8 @@ class ManajemenRekomendasiAksi365 extends Controller
         SimpanManajemenRekomendasiAksi365 $request,
         Recommendation365 $rekom
     ): RedirectResponse {
+        Gate::authorize('update', $rekom);
+
         $rekom->update($request->validated());
 
         return redirect()
@@ -73,6 +84,8 @@ class ManajemenRekomendasiAksi365 extends Controller
 
     public function destroy(Recommendation365 $rekom): RedirectResponse
     {
+        Gate::authorize('delete', $rekom);
+
         $rekom->delete();
 
         return redirect()
@@ -167,6 +180,8 @@ class ManajemenRekomendasiAksi365 extends Controller
 
     public function ujiPemicu(Request $request): JsonResponse
     {
+        Gate::authorize('viewAny', Recommendation365::class);
+
         $data = $request->validate([
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'emission' => ['required', 'numeric', 'min:0'],
