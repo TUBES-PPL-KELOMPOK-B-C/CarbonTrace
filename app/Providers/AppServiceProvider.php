@@ -6,11 +6,13 @@ use App\Models\Activitie221;
 use App\Models\ActivityTemplate221;
 use App\Models\Categorie154;
 use App\Models\EmissionFactor154;
+use App\Models\Recommendation365;
 use App\Models\QuizQuestion221;
 use App\Policies\ManajemenBankPertanyaanKuisPolicy221;
 use App\Policies\ManajemenFaktorEmisiPolicy154;
 use App\Policies\ManajemenKategoriEmisiPolicy154;
 use App\Policies\PencatatanAktivitasEmisiHarianPolicy221;
+use App\Policies\ManajemenRekomendasiAksiPolicy365;
 use App\Policies\TemplateAktivitasRutinPolicy221;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -54,5 +56,8 @@ class AppServiceProvider extends ServiceProvider
         // Pemetaan Policy Modul Data Master Emisi (Renaya-154)
         Gate::policy(Categorie154::class, ManajemenKategoriEmisiPolicy154::class);
         Gate::policy(EmissionFactor154::class, ManajemenFaktorEmisiPolicy154::class);
+
+        // Pemetaan Policy Modul Edukasi dan Komunitas (Tio-365)
+        Gate::policy(Recommendation365::class, ManajemenRekomendasiAksiPolicy365::class);
     }
 }
