@@ -2,7 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\User;
+use App\Models\User314;
+use App\Models\Announcement365;
 use App\Services\RingkasanTarget022;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -26,7 +27,7 @@ class RingkasanDashboard111
     /** @var array<string, true> */
     private array $tabel = [];
 
-    public function untuk(User $pengguna, ?Carbon $hariIni = null): array
+    public function untuk(User314 $pengguna, ?Carbon $hariIni = null): array
     {
         $hariIni ??= Carbon::now(self::ZONA_WAKTU)->startOfDay();
         // Satu kueri untuk mengetahui tabel mana yang sudah ada, bukan satu kueri per tabel.
@@ -47,7 +48,7 @@ class RingkasanDashboard111
     }
 
     // Emisi hari ini dan bulan ini dalam satu kueri.
-    private function emisi(User $pengguna, Carbon $hariIni): array
+    private function emisi(User314 $pengguna, Carbon $hariIni): array
     {
         if (! $this->ada('activities')) {
             return ['hariIni' => 0.0, 'bulanIni' => 0.0, 'jumlahCatatan' => 0, 'garisDasar' => null, 'soalKuis' => 0];
@@ -83,7 +84,7 @@ class RingkasanDashboard111
 
     // Sisa kuota target yang sedang berjalan. Tanpa target berjalan: null, supaya kartunya
     // menampilkan tombol "Tetapkan Target", bukan angka nol yang membingungkan.
-    private function target(User $pengguna): ?array
+    private function target(User314 $pengguna): ?array
     {
         if (! $this->ada('targets')) {
             return null;
@@ -103,7 +104,7 @@ class RingkasanDashboard111
 
     // EcoPoint: kolom users.points bila sudah ada (modul Gamifikasi yang mengisinya),
     // kalau belum, jumlah dari point_logs, kalau belum juga, nol.
-    private function poin(User $pengguna): int
+    private function poin(User314 $pengguna): int
     {
         $poinUser = (int) $pengguna->getAttribute('points');
         if ($poinUser > 0) {
@@ -115,7 +116,7 @@ class RingkasanDashboard111
             : 0;
     }
 
-    private function aktivitasTerbaru(User $pengguna): Collection
+    private function aktivitasTerbaru(User314 $pengguna): Collection
     {
         if (! $this->ada('activities')) {
             return collect();
@@ -147,11 +148,8 @@ class RingkasanDashboard111
             return null;
         }
 
-        $tanggal = $hariIni->toDateString();
-
-        return DB::table('announcements')
-            ->where('start_date', '<=', $tanggal)
-            ->where('end_date', '>=', $tanggal)
+        return Announcement365::query()
+            ->active($hariIni->toDateString())
             ->orderByDesc('start_date')
             ->orderByDesc('id')
             ->first(['title', 'content']);

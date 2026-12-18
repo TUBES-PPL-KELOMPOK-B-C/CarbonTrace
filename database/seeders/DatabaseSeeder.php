@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             RoleSeeder314::class,
             ArticleCategorySeeder365::class,
             ManajemenRekomendasiAksiSeeder365::class,
+            ManajemenPengumumanSeeder365::class,
             ManajemenProfilPenggunaSeeder314::class,
             PengaturanKonsumsiRumahTanggaSeeder314::class,
             PapanPeringkatKomunitasSeeder314::class,

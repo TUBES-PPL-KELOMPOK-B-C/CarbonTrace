@@ -38,6 +38,13 @@
 .ds-umum .ap-ikon { margin-top: 2px; color: var(--ct-info); }
 .ds-umum__judul { margin: 0; font-weight: 700; }
 .ds-umum__isi { margin: var(--ct-s1) 0 0; font-size: 14px; color: var(--ct-text-muted); }
+.ds-umum { position: relative; padding-right: 3.5rem; }
+.ds-umum[hidden] { display: none; }
+.ct-tombol-tutup { position: absolute; top: .75rem; right: .75rem; border: 0; background: transparent; color: var(--ct-text-muted); font-size: 1.5rem; cursor: pointer; }
+.umum-admin { max-width: 1100px; margin: 0 auto; padding: 2rem 1rem; color: var(--ct-text); }
+.ct-halaman__kepala { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:1.5rem; }
+.ct-halaman__kepala h1, .umum-admin h1 { margin:.25rem 0; }
+.umum-tabel { overflow-x:auto; }.umum-tabel table { width:100%; border-collapse:collapse; }.umum-tabel th,.umum-tabel td { padding:1rem; border-bottom:1px solid var(--ct-border); text-align:left; }.umum-tabel small { display:block; color:var(--ct-text-muted); margin-top:.25rem; }.umum-status { padding:.25rem .6rem; border-radius:999px; font-size:.75rem; }.umum-status--aktif { color:#86efac; background:#14532d; }.umum-status--mendatang { color:#fde68a; background:#713f12; }.umum-status--selesai { color:var(--ct-text-muted); background:var(--ct-bg-alt); }.umum-aksi { display:flex; gap:.75rem; }.umum-aksi a,.umum-aksi button { color:var(--ct-primary); background:none; border:0; cursor:pointer; }.umum-aksi button { color:#fca5a5; }.umum-kosong { text-align:center; color:var(--ct-text-muted); }.umum-form { max-width:760px; }.umum-form__grid { display:grid; gap:1.25rem; }.umum-pratinjau { margin-top:1.5rem; padding:1rem; border-left:4px solid var(--ct-primary); background:var(--ct-bg-alt); }.umum-pratinjau strong { display:block; margin:.35rem 0; }.umum-pratinjau p:last-child { margin:0; color:var(--ct-text-muted); }.umum-form__aksi { display:flex; gap:.75rem; margin-top:1.5rem; }
 
 /* ---------- permukaan kaca bersama ---------- */
 /* Tanpa backdrop-filter berat per kartu saat digulir agar scroll tetap mulus 60fps

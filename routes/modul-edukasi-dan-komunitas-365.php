@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Middleware\PastikanAdministrator314;
 use App\Http\Controllers\ManajemenArtikelEdukasi365;
 use App\Http\Controllers\ManajemenRekomendasiAksi365;
+use App\Http\Controllers\ManajemenPengumuman365;
 
 // Preview publik hanya memakai data dummy; tidak membuka CRUD atau API pengguna.
 Route::get('/preview/rekomendasi-aksi', [ManajemenRekomendasiAksi365::class, 'preview'])
@@ -31,6 +32,22 @@ Route::middleware(['auth', PastikanAdministrator314::class])
 
         Route::delete('/{article}', [ManajemenArtikelEdukasi365::class, 'destroy'])
             ->name('destroy');
+    });
+
+Route::middleware(['auth', PastikanAdministrator314::class])
+    ->prefix('admin/pengumuman')->name('umum.')
+    ->group(function () {
+        Route::get('/', [ManajemenPengumuman365::class, 'index'])->name('index');
+        Route::get('/create', [ManajemenPengumuman365::class, 'create'])->name('create');
+        Route::post('/', [ManajemenPengumuman365::class, 'store'])->name('store');
+        Route::get('/{pengumuman}/edit', [ManajemenPengumuman365::class, 'edit'])->name('edit');
+        Route::put('/{pengumuman}', [ManajemenPengumuman365::class, 'update'])->name('update');
+        Route::delete('/{pengumuman}', [ManajemenPengumuman365::class, 'destroy'])->name('destroy');
+    });
+
+Route::middleware('auth')->prefix('api/pengumuman')->name('umum.')
+    ->group(function () {
+        Route::get('/aktif', [ManajemenPengumuman365::class, 'aktif'])->name('aktif');
     });
 
 // ===== ROUTE ADMIN PBI-17 MANAJEMEN REKOMENDASI AKSI =====
