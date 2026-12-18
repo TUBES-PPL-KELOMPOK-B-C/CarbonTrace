@@ -23,6 +23,7 @@ export default defineConfig({
                 'resources/css/rekomendasi-aksi-365.css',
                 'resources/js/rekomendasi-aksi-365.js',
                 'resources/js/rekomendasi-admin-365.js',
+                'resources/js/rekomendasi-preview-365.js',
                 'resources/js/grafik-tren-111.js',
                 'resources/js/grafik-donat-111.js',
                 'resources/css/target-pengingat-022.css',

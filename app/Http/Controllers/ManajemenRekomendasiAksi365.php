@@ -16,6 +16,17 @@ use Illuminate\View\View;
 
 class ManajemenRekomendasiAksi365 extends Controller
 {
+    public function preview(): View
+    {
+        $rekomendasi = collect([
+            (object) ['id' => 1, 'category' => (object) ['name' => 'Listrik', 'color' => '#38BDF8'], 'title' => 'Atur penggunaan pendingin ruangan', 'content' => 'Kurangi penggunaan pendingin ruangan selama dua jam setiap malam dan gunakan pengaturan suhu yang lebih hemat.', 'threshold' => 35, 'estimated_saving' => 8.4],
+            (object) ['id' => 2, 'category' => (object) ['name' => 'Transportasi', 'color' => '#A3E635'], 'title' => 'Pilih perjalanan rendah emisi', 'content' => 'Gunakan transportasi umum atau berbagi kendaraan untuk perjalanan rutin yang memungkinkan.', 'threshold' => 20, 'estimated_saving' => 6.75],
+            (object) ['id' => 3, 'category' => (object) ['name' => 'Makanan', 'color' => '#F59E0B'], 'title' => 'Kurangi makanan terbuang', 'content' => 'Rencanakan porsi dan simpan makanan dengan baik agar tidak ada bahan makanan yang terbuang.', 'threshold' => 15, 'estimated_saving' => 4.2],
+        ]);
+
+        return view('edukasi-dan-komunitas.manajemen-rekomendasi-aksi-365.preview', compact('rekomendasi'));
+    }
+
     public function index(): View
     {
         Gate::authorize('viewAny', Recommendation365::class);
