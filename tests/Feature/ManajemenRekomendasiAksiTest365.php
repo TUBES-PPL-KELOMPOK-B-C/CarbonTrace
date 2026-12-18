@@ -113,6 +113,17 @@ class ManajemenRekomendasiAksiTest365 extends TestCase
             ->assertSee('Simulasikan emisi kategori');
     }
 
+    public function test_alias_url_rekomendasi_aksi_menampilkan_halaman_admin(): void
+    {
+        $this->buatRekomendasi($this->category);
+
+        $this->actingAs($this->admin)
+            ->get('/admin/rekomendasi-aksi')
+            ->assertOk()
+            ->assertSee('Manajemen Rekomendasi Aksi')
+            ->assertSee('Status');
+    }
+
     public function test_pengguna_biasa_tidak_dapat_membuka_halaman_admin(): void
     {
         $this->actingAs($this->user)

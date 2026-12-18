@@ -60,6 +60,11 @@ Route::middleware(['auth', PastikanAdministrator314::class])
             ->name('destroy');
     });
 
+// Alias URL yang dipakai pada laporan/progress PBI-17; CRUD kanonik tetap /admin/rekomendasi.
+Route::middleware(['auth', PastikanAdministrator314::class])
+    ->get('/admin/rekomendasi-aksi', [ManajemenRekomendasiAksi365::class, 'index'])
+    ->name('rekomendasi-aksi.index');
+
 // ===== ROUTE API PBI-17 MANAJEMEN REKOMENDASI AKSI =====
 Route::middleware('auth')
     ->prefix('api/rekomendasi')
