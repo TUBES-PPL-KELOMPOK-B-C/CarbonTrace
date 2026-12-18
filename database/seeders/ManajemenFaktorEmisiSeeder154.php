@@ -12,25 +12,25 @@ class ManajemenFaktorEmisiSeeder154 extends Seeder
     {
         $this->call(ManajemenKategoriEmisiSeeder154::class);
 
-        $kategoriListrik = Categorie154::where('base_unit', 'kWh')->first()
+        $kategoriListrik = Categorie154::where('code', 'listrik')->first()
             ?? Categorie154::firstOrCreate(
                 ['name' => 'Listrik & Energi Rumah Tangga'],
                 ['base_unit' => 'kWh', 'color' => '#F59E0B', 'icon' => 'zap', 'is_active' => true]
             );
 
-        $kategoriTransportasi = Categorie154::where('base_unit', 'km')->first()
+        $kategoriTransportasi = Categorie154::where('code', 'transportasi')->first()
             ?? Categorie154::firstOrCreate(
                 ['name' => 'Transportasi'],
                 ['base_unit' => 'km', 'color' => '#3B82F6', 'icon' => 'car', 'is_active' => true]
             );
 
-        $kategoriMakanan = Categorie154::where('base_unit', 'porsi')->first()
+        $kategoriMakanan = Categorie154::where('code', 'makanan')->first()
             ?? Categorie154::firstOrCreate(
                 ['name' => 'Konsumsi Makanan'],
                 ['base_unit' => 'porsi', 'color' => '#22C55E', 'icon' => 'utensils', 'is_active' => true]
             );
 
-        $kategoriLimbah = Categorie154::where('base_unit', 'kg')->first()
+        $kategoriLimbah = Categorie154::where('code', 'sampah')->first()
             ?? Categorie154::firstOrCreate(
                 ['name' => 'Pengelolaan Sampah'],
                 ['base_unit' => 'kg', 'color' => '#A855F7', 'icon' => 'trash', 'is_active' => true]

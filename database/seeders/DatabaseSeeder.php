@@ -18,6 +18,8 @@ class DatabaseSeeder extends Seeder
             PengaturanKonsumsiRumahTanggaSeeder314::class,
             PapanPeringkatKomunitasSeeder314::class,
             MasterDataEmisiStubSeeder::class,
+            ManajemenKategoriEmisiSeeder154::class,
+            ManajemenFaktorEmisiSeeder154::class,
             AcuanKonversiSatuanSeeder154::class, // data dummy PBI-09
             PencatatanAktivitasEmisiHarianSeeder221::class,
             TemplateAktivitasRutinSeeder221::class,
