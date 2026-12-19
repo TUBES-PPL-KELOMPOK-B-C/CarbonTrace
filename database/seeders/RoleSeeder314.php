@@ -50,23 +50,33 @@ class RoleSeeder314 extends Seeder
             }
         }
 
-        // 3. Buat akun pengguna reguler awal
-        $pengguna = User314::firstOrCreate(
-            ['email' => 'pengguna@carbontrace.id'],
-            [
-                'role_id' => $userRole->id,
-                'name' => 'Pengguna CarbonTrace',
-                'password' => Hash::make('Password123!'),
-                'campus' => 'Telkom University',
-                'study_program' => 'S1 Rekayasa Perangkat Lunak',
-                'points' => 50,
-                'streak_count' => 3,
-                'is_active' => true,
-            ]
-        );
+        // 3. Buat akun pengguna reguler awal (utama + akun uji coba kuis & papan peringkat)
+        $daftarPengguna = [
+            ['name' => 'Pengguna CarbonTrace', 'email' => 'pengguna@carbontrace.id', 'study_program' => 'S1 Rekayasa Perangkat Lunak', 'points' => 50, 'streak_count' => 3],
+            ['name' => 'Hadi Dwi Pranoto', 'email' => 'hadi.user@carbontrace.id', 'study_program' => 'S1 Rekayasa Perangkat Lunak', 'points' => 0, 'streak_count' => 0],
+            ['name' => 'Rosi Rahmawati', 'email' => 'rosi.user@carbontrace.id', 'study_program' => 'S1 Informatika', 'points' => 0, 'streak_count' => 0],
+            ['name' => 'Renaya Marvela Adoe', 'email' => 'renaya.user@carbontrace.id', 'study_program' => 'S1 Sistem Informasi', 'points' => 0, 'streak_count' => 0],
+            ['name' => 'Tio Maria Anggita Sinaga', 'email' => 'tio.user@carbontrace.id', 'study_program' => 'S1 Sistem Informasi', 'points' => 0, 'streak_count' => 0],
+        ];
 
-        if (method_exists($pengguna, 'assignRole') && !$pengguna->hasRole('pengguna')) {
-            $pengguna->assignRole('pengguna');
+        foreach ($daftarPengguna as $dataPengguna) {
+            $pengguna = User314::firstOrCreate(
+                ['email' => $dataPengguna['email']],
+                [
+                    'role_id' => $userRole->id,
+                    'name' => $dataPengguna['name'],
+                    'password' => Hash::make('Password123!'),
+                    'campus' => 'Telkom University',
+                    'study_program' => $dataPengguna['study_program'],
+                    'points' => $dataPengguna['points'],
+                    'streak_count' => $dataPengguna['streak_count'],
+                    'is_active' => true,
+                ]
+            );
+
+            if (method_exists($pengguna, 'assignRole') && ! $pengguna->hasRole('pengguna')) {
+                $pengguna->assignRole('pengguna');
+            }
         }
     }
 }

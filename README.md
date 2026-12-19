@@ -96,7 +96,7 @@ Keterangan: 🟩 done · 🟨 masih setengah pekerjaan · ⬜ belum dikerjakan �
 | | Template aktivitas rutin | 🟩 |
 | | Bank pertanyaan kuis | 🟩 |
 | | Pengisian kuis awal dan garis dasar emisi | 🟩 |
-| **Data emisi** | Kategori, faktor emisi, dan konversi satuan | 🟥 |
+| **Data emisi** | Kategori, faktor emisi, dan konversi satuan | 🟩 |
 | **Target dan laporan** | Target emisi bulanan | 🟩 |
 | | Pengingat pencatatan harian lewat email dan lonceng notifikasi | 🟩 |
 | | Laporan jejak karbon dengan pratinjau, grafik SVG, dan unduhan PDF | 🟩 |
@@ -106,7 +106,8 @@ Keterangan: 🟩 done · 🟨 masih setengah pekerjaan · ⬜ belum dikerjakan �
 | **Gamifikasi** | Papan peringkat komunitas | 🟩 |
 | | Lencana, tantangan berjangka, dan keikutsertaan tantangan | 🟩 |
 | **Edukasi** | Artikel edukasi | 🟩 |
-| | Rekomendasi aksi, pengumuman, dan balasan artikel | ⬜ |
+| | Rekomendasi aksi dan pengumuman | 🟩 |
+| | Moderasi balasan artikel | ⬜ |
 | | Statistik dampak komunitas | 🟩 |
 
 ## Cara Emisi Dihitung
@@ -169,6 +170,10 @@ Buka `http://127.0.0.1:8000`. Data contoh menyediakan akun berikut, **hanya untu
 | Peran | Nama | Email | Kata sandi |
 |---|---|---|---|
 | Pengguna | Pengguna CarbonTrace | `pengguna@carbontrace.id` | `Password123!` |
+| Pengguna | Hadi Dwi Pranoto | `hadi.user@carbontrace.id` | `Password123!` |
+| Pengguna | Rosi Rahmawati | `rosi.user@carbontrace.id` | `Password123!` |
+| Pengguna | Renaya Marvela Adoe | `renaya.user@carbontrace.id` | `Password123!` |
+| Pengguna | Tio Maria Anggita Sinaga | `tio.user@carbontrace.id` | `Password123!` |
 | Administrator | Administrator CarbonTrace | `admin@carbontrace.id` | `Admin123!` |
 | Administrator | Alvin Hibatullah | `alvin@carbontrace.id` | `Admin123!` |
 | Administrator | Hadi Dwi Pranoto | `hadi@carbontrace.id` | `Admin123!` |
@@ -250,8 +255,8 @@ Keterangan status: 🟩 done · 🟨 masih setengah pekerjaan · ⬜ belum diker
 | **Hadi Dwi Pranoto** | Modul Pencatatan Aktivitas *(pindah ke STAN)* | 🟩 | **Selesai** — kode awal PBI-04, 05, 06 oleh Hadi, dilanjutkan & diselesaikan penuh oleh Alvin |
 | **Rosi Rahmawati** | Modul Akun & Administrasi | 🟩 | **Selesai penuh** — PBI-01, PBI-02, PBI-20, & penyempurnaan KF-04 (PR #3, #6, #34, #35, #38; 53 Feature Tests & 7 Dusk Tests lolos) |
 | **Man Rezki Setiawan** | Modul Gamifikasi | 🟩 | **Selesai penuh** — PBI-13, PBI-14, PBI-15, tahapan medali & `<x-bingkai-avatar>`, plus tes Dusk (PR #11, #25, #28, #32) |
-| **Tio Maria Anggita Sinaga** | Modul Edukasi & Komunitas | 🟨 | **1 dari 4 PBI selesai** — PBI-16 Artikel Edukasi selesai (PR #30, 8 Feature Tests lolos); PBI-17, 18, 19 belum dikerjakan |
-| **Renaya Marvela Adoe** | Modul Data Master Emisi | 🟥 | **Belum masuk `main`** — perbaikan PBI-07, 08, 09 (SCRUM-8 & SCRUM-9) masih berjalan di branch `renaya-emisi_branch` |
+| **Tio Maria Anggita Sinaga** | Modul Edukasi & Komunitas | 🟨 | **3 dari 4 PBI selesai** — PBI-16 Artikel Edukasi, PBI-17 Rekomendasi Aksi, & PBI-18 Pengumuman selesai (PR #30, #42, #44; 32 Feature Tests lolos); sisa PBI-19 Balasan Artikel |
+| **Renaya Marvela Adoe** | Modul Data Master Emisi | 🟩 | **Selesai penuh (3/3 PBI)** — PBI-07 Kategori Emisi, PBI-08 Faktor Emisi, & PBI-09 Konversi Satuan selesai (PR #43 & perbaikan akhir `SCRUM-8`; 15 Feature Tests lolos) |
 
 ### Alvin Hibatullah
 
@@ -292,9 +297,9 @@ Fullstack Developer. Modul Data Master Emisi.
 
 | Kode | Pekerjaan | Status | Catatan |
 |---|---|:---:|---|
-| PBI-07 | Manajemen Kategori Emisi | 🟥 | Di `main` belum ada proteksi admin, `/admin/kategori-emisi` `404`, & 0 tes *(perbaikan SCRUM-8 sedang berjalan di branch `renaya-emisi_branch`, belum digabung)* |
-| PBI-08 | Manajemen Faktor Emisi | 🟥 | Belum ada proteksi admin, hapus faktor terpakai error `500` (FK), `/api/faktor-emisi` & arsip `404`, belum ada feature test *(perbaikan SCRUM-9 berjalan di `renaya-emisi_branch`)* |
-| PBI-09 | Manajemen Acuan Konversi Satuan | 🟥 | Belum ada proteksi admin, validasi kategori porsi/perangkat belum dibatasi, belum ada feature test |
+| PBI-07 | Manajemen Kategori Emisi | 🟩 | CRUD kategori emisi, proteksi admin, & fix `is_active`/`@endsection` (`SCRUM-8`) |
+| PBI-08 | Manajemen Faktor Emisi | 🟩 | CRUD & arsip faktor emisi, proteksi FK, API `/api/faktor-emisi`, & feature test (`SCRUM-9`) |
+| PBI-09 | Manajemen Acuan Konversi Satuan | 🟩 | CRUD porsi makanan & perangkat listrik, validasi kategori, & feature test (`SCRUM-10`) |
 
 ### Rosi Rahmawati
 
@@ -323,10 +328,10 @@ Fullstack Developer. Modul Edukasi dan Komunitas.
 
 | Kode | Pekerjaan | Status | Catatan |
 |---|---|:---:|---|
-| PBI-16 | Manajemen Artikel Edukasi | 🟩 | CRUD artikel edukasi, pencarian & filter kategori/status, tampilan Blade (`index` & `form`), serta 8 feature test lolos (PR #30) |
-| PBI-17 | Manajemen Rekomendasi Aksi | ⬜ | |
-| PBI-18 | Manajemen Pengumuman | ⬜ | |
-| PBI-19 | Manajemen Balasan Artikel | ⬜ | |
+| PBI-16 | Manajemen Artikel Edukasi | 🟩 | CRUD artikel edukasi, pencarian & filter kategori/status, tampilan Blade (`index` & `form`), & feature test (PR #30) |
+| PBI-17 | Manajemen Rekomendasi Aksi | 🟩 | CRUD rekomendasi aksi, pemicu kategori & uji pemicu, API `/api/rekomendasi/saya`, & feature test (PR #42) |
+| PBI-18 | Manajemen Pengumuman | 🟩 | CRUD pengumuman berjadwal, API `/api/pengumuman/aktif`, & perbaikan form/policy (`67f9522`, PR #44) |
+| PBI-19 | Manajemen Balasan Artikel | ⬜ | Belum dikerjakan (`To Do`) |
 
 ## Berkontribusi
 
