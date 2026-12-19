@@ -7,7 +7,7 @@
     $sampai = $sampai ?? null;
 @endphp
 
-<ol class="ct-deret-tahap" role="list"
+<ol class="ct-deret-tahap"
     aria-label="Tahap: {{ collect($tahapan)->map(fn ($t) => \App\Models\Badge015::LOGAM[$t['logam']].' '.$lencana->angkaDenganSatuan($t['ambang']))->implode(', ') }}">
     @foreach ($tahapan as $i => $tahap)
         <li @class(['ct-deret-tahap__cip', 'ct-deret-tahap__cip--belum' => $sampai !== null && $i >= $sampai])

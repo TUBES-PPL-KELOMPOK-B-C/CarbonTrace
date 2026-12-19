@@ -38,13 +38,11 @@
         <span class="ct-banding__angka">
             {{ $kini === null ? 'Belum ada catatan' : \App\Models\ChallengeUser015::emisiTerbaca($kini).'/hari' }}
         </span>
-        <span class="ct-banding__jalur"
-              role="progressbar"
-              aria-valuenow="{{ round($persen, 1) }}"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              aria-valuetext="{{ $hasil ?? 'Belum ada catatan' }}, target turun {{ $tantangan->targetTerbaca() }}"
-              aria-label="Penurunan emisi {{ $tantangan->title }}">
+        <progress class="sr-only"
+                  value="{{ round($persen, 1) }}"
+                  max="100"
+                  aria-label="Penurunan emisi {{ $tantangan->title }}">{{ $hasil ?? 'Belum ada catatan' }}, target turun {{ $tantangan->targetTerbaca() }}</progress>
+        <span class="ct-banding__jalur" aria-hidden="true">
             @if ($kini !== null)
                 <span @class(['ct-banding__isi', 'ct-banding__isi--kini', 'ct-banding__isi--naik' => $naik])
                       data-batang-kini style="width: {{ round($kini / $skala * 100, 2) }}%"></span>

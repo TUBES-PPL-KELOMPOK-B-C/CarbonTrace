@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FormatGamifikasi015;
+use App\Models\Concerns\TampilanTantangan015;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,7 +17,7 @@ class Challenge015 extends Model
 {
     // SoftDeletes: tantangan yang dihapus admin hilang dari semua halaman, tetapi barisnya tetap ada
     // untuk tab Dihapus di Kelola Tantangan.
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, TampilanTantangan015;
 
     // Nama model berakhiran NIM, jadi tabelnya harus disebut sendiri.
     protected $table = 'challenges';
@@ -63,13 +65,13 @@ class Challenge015 extends Model
     // tantangan yang mulai hari ini masih terbaca "akan datang" sampai pukul 07.00 WIB.
     public static function hariIni(): CarbonImmutable
     {
-        return CarbonImmutable::parse(CarbonImmutable::now(self::ZONA)->toDateString());
+        return FormatGamifikasi015::hariIni();
     }
 
     // Kolom tanggal dibaca ulang sebagai tanggal polos, supaya selisih hari tidak tergeser zona.
-    private function tanggal(string $kolom): CarbonImmutable
+    protected function tanggal(string $kolom): CarbonImmutable
     {
-        return CarbonImmutable::parse($this->{$kolom}->toDateString());
+        return FormatGamifikasi015::tanggalPolos($this->{$kolom});
     }
 
     public function kategori(): BelongsTo
@@ -81,14 +83,6 @@ class Challenge015 extends Model
     public function penghapus(): BelongsTo
     {
         return $this->belongsTo(User314::class, 'deleted_by');
-    }
-
-    // "12 Des 2026, 09.15" menurut WIB.
-    public function dihapusTerbaca(): string
-    {
-        $waktu = $this->deleted_at->copy()->timezone(self::ZONA);
-
-        return $waktu->day.' '.self::BULAN[$waktu->month].' '.$waktu->year.', '.$waktu->format('H.i');
     }
 
     // Peserta dicatat PBI-15; di sini hanya dibaca untuk jumlah peserta dan larangan ubah periode.
@@ -150,22 +144,6 @@ class Challenge015 extends Model
         return $this->tanggal('end_date')->lessThan($hariIni) ? 'berakhir' : 'berjalan';
     }
 
-    public function statusTerbaca(): string
-    {
-        return $this->ditutup() ? 'Dibatalkan' : self::STATUS[$this->status()];
-    }
-
-    // Pelat status memakai warna yang sama artinya dengan modul lain: hijau = sedang jalan,
-    // kuning = belum mulai, kelabu = sudah lewat.
-    public function varianPelat(): string
-    {
-        return match ($this->status()) {
-            'berjalan' => 'aman',
-            'akan-datang' => 'hampir',
-            default => 'netral',
-        };
-    }
-
     // Periode dihitung inklusif: 1-14 Des = 14 hari, bukan 13.
     public function totalHari(): int
     {
@@ -181,41 +159,6 @@ class Challenge015 extends Model
         return max(1, min($lewat, $this->totalHari()));
     }
 
-    // Teks pendamping garis waktu, wajib ada demi pembaca layar (README bagian Aksesibilitas).
-    public function garisWaktuTerbaca(): string
-    {
-        if ($this->ditutup()) {
-            return 'Dibatalkan admin';
-        }
-
-        return match ($this->status()) {
-            'akan-datang' => $this->mulaiTerbaca(),
-            'berakhir' => 'Selesai, '.$this->totalHari().' hari',
-            default => 'Hari ke-'.$this->hariKe().' dari '.$this->totalHari(),
-        };
-    }
-
-    // "Mulai besok" atau "Mulai dalam 8 hari". Satu sumber untuk semua halaman, supaya hitung
-    // mundur yang sama tidak terbaca berbeda di Cari Tantangan dan Tantangan Saya.
-    public function mulaiTerbaca(): string
-    {
-        $hari = $this->sisaHariMulai();
-
-        return $hari <= 1 ? 'Mulai besok' : 'Mulai dalam '.$hari.' hari';
-    }
-
-    // Nama kategori untuk kartu dan tabel. Kategori yang dihapus (PBI-07) membuat category_id
-    // kosong, dan kemajuan lalu dihitung dari semua aktivitas. Pengguna diberi tahu akibatnya
-    // ("Semua kategori"); admin diberi tahu sebabnya ("Kategori dihapus").
-    public function kategoriTerbaca(bool $untukAdmin = false): string
-    {
-        if ($this->kategori) {
-            return $this->kategori->name;
-        }
-
-        return $untukAdmin ? 'Kategori dihapus' : 'Semua kategori';
-    }
-
     public function sisaHariMulai(): int
     {
         return (int) self::hariIni()->diffInDays($this->tanggal('start_date'), false);
@@ -228,31 +171,5 @@ class Challenge015 extends Model
             'berakhir' => 100.0,
             default => round($this->hariKe() / max(1, $this->totalHari()) * 100, 1),
         };
-    }
-
-    // "1-14 Des 2026" kalau sebulan sama, "28 Nov - 12 Des 2026" kalau menyeberang bulan.
-    public function periodeTerbaca(): string
-    {
-        $mulai = $this->start_date;
-        $akhir = $this->end_date;
-
-        if ($mulai->year === $akhir->year && $mulai->month === $akhir->month) {
-            return $mulai->day.'-'.$akhir->day.' '.self::BULAN[$akhir->month].' '.$akhir->year;
-        }
-
-        $awal = $mulai->day.' '.self::BULAN[$mulai->month].($mulai->year === $akhir->year ? '' : ' '.$mulai->year);
-
-        return $awal.' - '.$akhir->day.' '.self::BULAN[$akhir->month].' '.$akhir->year;
-    }
-
-    public function targetTerbaca(): string
-    {
-        $angka = (float) $this->reduction_target;
-
-        $teks = $angka == (int) $angka
-            ? number_format($angka, 0, ',', '.')
-            : rtrim(rtrim(number_format($angka, 2, ',', '.'), '0'), ',');
-
-        return $teks.'%';
     }
 }

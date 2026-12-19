@@ -8,6 +8,7 @@ use App\Models\Challenge015;
 use App\Services\DampakTantangan015;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -32,29 +33,29 @@ class ManajemenTantangan015 extends Controller
             ->orderBy('start_date')
             ->get();
 
-        $kelompok = $semua->groupBy(fn (Challenge015 $tantangan) => $tantangan->status());
-
-        // Riwayat: tantangan yang dihapus admin, yang terbaru di atas.
-        $dihapus = Challenge015::onlyTrashed()->with(['kategori', 'penghapus'])->latest('deleted_at')->get();
         $daftarTab = Challenge015::STATUS + ['dihapus' => 'Dihapus'];
+        $tabDiminta = (string) $request->query('tab');
 
         return view('gamifikasi.manajemen-tantangan-015.index', [
             'daftarTab' => $daftarTab,
             'semua' => $semua,
-            // Laporan dampak hanya untuk tantangan berakhir; dikunci id tantangan.
             'dampak' => $dampak->untukBanyak($semua),
-            'tab' => [
-                'berjalan' => $kelompok->get('berjalan', collect()),
-                // Yang paling dekat mulainya di atas; yang paling baru berakhir di atas.
-                'akan-datang' => $kelompok->get('akan-datang', collect()),
-                'berakhir' => $kelompok->get('berakhir', collect())->sortByDesc('end_date')->values(),
-                'dihapus' => $dihapus,
-            ],
-            'tabAktif' => array_key_exists((string) $request->query('tab'), $daftarTab)
-                ? (string) $request->query('tab')
-                : 'berjalan',
+            'tab' => $this->kelompokTab($semua),
+            'tabAktif' => array_key_exists($tabDiminta, $daftarTab) ? $tabDiminta : 'berjalan',
             'kategori' => Category::query()->orderBy('name')->get(),
         ]);
+    }
+
+    private function kelompokTab(Collection $semua): array
+    {
+        $kelompok = $semua->groupBy(fn (Challenge015 $tantangan) => $tantangan->status());
+
+        return [
+            'berjalan' => $kelompok->get('berjalan', collect()),
+            'akan-datang' => $kelompok->get('akan-datang', collect()),
+            'berakhir' => $kelompok->get('berakhir', collect())->sortByDesc('end_date')->values(),
+            'dihapus' => Challenge015::onlyTrashed()->with(['kategori', 'penghapus'])->latest('deleted_at')->get(),
+        ];
     }
 
     public function store(SimpanManajemenTantangan015 $request): RedirectResponse

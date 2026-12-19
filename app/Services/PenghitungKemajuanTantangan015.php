@@ -38,14 +38,23 @@ class PenghitungKemajuanTantangan015
         // tidak boleh naik-turun karena catatan Makanan atau Listrik.
         $kategoriId = $tantangan->category_id ? (int) $tantangan->category_id : null;
 
-        $garisDasar = $this->garisDasar($penggunaId, $mulaiIkut, $tantangan->totalHari(), $kategoriId);
-        $jumlahCatatan = $this->jumlahCatatan($penggunaId, $hariBerjalan['mulai'], $hariBerjalan['akhir'], $kategoriId);
+        $garisDasar = $this->garisDasar($penggunaId, $mulaiIkut, [
+            'panjang_hari' => $tantangan->totalHari(),
+            'kategori_id' => $kategoriId,
+        ]);
+        $filterBerjalan = [
+            'pengguna_id' => $penggunaId,
+            'mulai' => $hariBerjalan['mulai'],
+            'akhir' => $hariBerjalan['akhir'],
+            'kategori_id' => $kategoriId,
+        ];
+        $jumlahCatatan = $this->jumlahCatatan($filterBerjalan);
 
         // Nol catatan bukan berarti nol emisi. Tanpa cabang ini, peserta yang tidak mencatat
         // apa pun akan terbaca turun 100% — justru kebalikan dari yang sebenarnya diketahui.
         $rataSekarang = $jumlahCatatan === 0
             ? null
-            : $this->totalEmisi($penggunaId, $hariBerjalan['mulai'], $hariBerjalan['akhir'], $kategoriId) / $hariBerjalan['hari'];
+            : $this->totalEmisi($filterBerjalan) / $hariBerjalan['hari'];
 
         return [
             'garis_dasar' => round($garisDasar['nilai'], 4),
@@ -58,26 +67,29 @@ class PenghitungKemajuanTantangan015
     }
 
     // Garis dasar: rata-rata emisi harian pada periode sepanjang tantangan, tepat sebelum
-    // pengguna mendaftar. Panjangnya disamakan supaya pembandingnya setara — membandingkan
-    // 14 hari tantangan dengan seluruh riwayat setahun akan selalu terlihat seperti penurunan.
-    public function garisDasar(int $penggunaId, CarbonImmutable $mulaiIkut, int $panjangHari, ?int $kategoriId = null): array
+    // pengguna mendaftar. Panjangnya disamakan supaya pembandingnya setara.
+    public function garisDasar(int $penggunaId, CarbonImmutable $mulaiIkut, array $aturan): array
     {
-        $panjangHari = max(1, $panjangHari);
+        $panjangHari = max(1, (int) ($aturan['panjang_hari'] ?? 1));
+        $kategoriId = $aturan['kategori_id'] ?? null;
         $akhir = $mulaiIkut->subDay();
         $mulai = $akhir->subDays($panjangHari - 1);
 
-        $jumlahCatatan = $this->jumlahCatatan($penggunaId, $mulai, $akhir, $kategoriId);
+        $filter = [
+            'pengguna_id' => $penggunaId,
+            'mulai' => $mulai,
+            'akhir' => $akhir,
+            'kategori_id' => $kategoriId,
+        ];
 
-        if ($jumlahCatatan > 0) {
+        if ($this->jumlahCatatan($filter) > 0) {
             return [
-                'nilai' => $this->totalEmisi($penggunaId, $mulai, $akhir, $kategoriId) / $panjangHari,
+                'nilai' => $this->totalEmisi($filter) / $panjangHari,
                 'pengganti' => false,
             ];
         }
 
-        // Pengguna baru tanpa riwayat: garis dasarnya tidak ada. Dipakai rata-rata harian
-        // seluruh pengguna sebagai pengganti, dan ditandai supaya layar bisa memberi catatan
-        // bahwa angkanya perkiraan, bukan kebiasaan orang itu sendiri.
+        // Pengguna baru tanpa riwayat: pakai rata-rata harian seluruh pengguna sebagai pengganti.
         return [
             'nilai' => $this->rataHarianSeluruhPengguna($panjangHari, $kategoriId),
             'pengganti' => true,
@@ -99,66 +111,77 @@ class PenghitungKemajuanTantangan015
     // Menyimpan kemajuan dan status satu peserta. Mengembalikan true kalau barisnya berubah.
     public function perbarui(ChallengeUser015 $keikutsertaan): bool
     {
+        $tantangan = $keikutsertaan->tantangan;
+
         // Yang mundur tidak dihitung; tantangan yang ditutup admin dibekukan tanpa penilaian.
-        if ($keikutsertaan->mundur() || $keikutsertaan->tantangan?->ditutup()) {
+        if ($keikutsertaan->mundur() || $tantangan?->ditutup()) {
             return false;
         }
 
-        $tantangan = $keikutsertaan->tantangan;
-
-        // Hasil akhir periode bersifat final. Tanpa pemeriksaan ini, penjadwal malam berikutnya
-        // menilai ulang dari catatan terbaru: peserta yang sudah lulus dan dibayar bisa berbalik
-        // menjadi gagal, atau catatan susulan mengangkat yang gagal menjadi lulus. Yang lulus
-        // tetap dicoba dibayar, karena bayarHadiah aman diulang dan menutup pembayaran yang
-        // sempat gagal di malam penilaian.
         if (in_array($keikutsertaan->status, ['selesai', 'gagal'], true)) {
-            if ($keikutsertaan->status === 'selesai' && $this->bayarHadiah($keikutsertaan->pengguna, $tantangan)) {
-                $this->pemeriksaLencana->periksa($keikutsertaan->pengguna);
-            }
+            $this->tanganiPesertaSelesai($keikutsertaan, $tantangan);
 
             return false;
         }
 
         $hasil = $this->hitung($keikutsertaan);
+        $status = $this->tentukanStatus($tantangan, $hasil['progress']);
+        $nilai = $this->susunNilai($hasil, $status);
+        $berubah = $this->hasilBerubah($keikutsertaan, $nilai);
 
-        // Status mengikuti tanggal tantangan, bukan dipilih manual: selama periodenya belum
-        // lewat peserta masih "berjalan", dan penilaian lulus-gagal baru punya arti di akhir.
-        $status = $tantangan->status() === 'berakhir'
-            ? ($hasil['progress'] >= (float) $tantangan->reduction_target ? 'selesai' : 'gagal')
-            : 'berjalan';
+        // Waktu hitung selalu ditulis, juga saat angkanya tetap.
+        $keikutsertaan->simpanKolom($nilai + ['calculated_at' => CarbonImmutable::now()]);
 
-        // Garis dasar dan rata-rata sekarang ikut disimpan, supaya API progres dan kartu cukup
-        // membaca baris ini tanpa menghitung ulang dari tabel activities.
-        $nilai = [
+        if ($status === 'selesai') {
+            $this->berikanHadiahDanLencana($keikutsertaan->pengguna, $tantangan, $berubah);
+        }
+
+        return $berubah;
+    }
+
+    private function tanganiPesertaSelesai(ChallengeUser015 $keikutsertaan, Challenge015 $tantangan): void
+    {
+        if ($keikutsertaan->status === 'selesai' && $this->bayarHadiah($keikutsertaan->pengguna, $tantangan)) {
+            $this->pemeriksaLencana->periksa($keikutsertaan->pengguna);
+        }
+    }
+
+    private function tentukanStatus(Challenge015 $tantangan, float $progress): string
+    {
+        if ($tantangan->status() !== 'berakhir') {
+            return 'berjalan';
+        }
+
+        return $progress >= (float) $tantangan->reduction_target ? 'selesai' : 'gagal';
+    }
+
+    private function susunNilai(array $hasil, string $status): array
+    {
+        return [
             'progress' => $hasil['progress'],
             'status' => $status,
             'baseline_emission' => $hasil['garis_dasar'],
             'baseline_is_fallback' => $hasil['garis_dasar_pengganti'],
             'current_avg' => $hasil['rata_sekarang'],
         ];
+    }
 
-        $berubah = (float) $keikutsertaan->progress !== (float) $hasil['progress']
-            || $keikutsertaan->status !== $status
-            || $this->angkaBerbeda($keikutsertaan->baseline_emission, $hasil['garis_dasar'])
-            || $keikutsertaan->baseline_is_fallback !== $hasil['garis_dasar_pengganti']
-            || $this->angkaBerbeda($keikutsertaan->current_avg, $hasil['rata_sekarang']);
+    private function hasilBerubah(ChallengeUser015 $keikutsertaan, array $nilai): bool
+    {
+        return (float) $keikutsertaan->progress !== (float) $nilai['progress']
+            || $keikutsertaan->status !== $nilai['status']
+            || $this->angkaBerbeda($keikutsertaan->baseline_emission, $nilai['baseline_emission'])
+            || $keikutsertaan->baseline_is_fallback !== $nilai['baseline_is_fallback']
+            || $this->angkaBerbeda($keikutsertaan->current_avg, $nilai['current_avg']);
+    }
 
-        // Waktu hitung selalu ditulis, juga saat angkanya tetap: kartu menampilkan "Terakhir
-        // dihitung", dan angka yang tidak berubah tetap hasil hitungan malam itu. Nilai kembalian
-        // tetap $berubah, karena perintah penjadwal menghitung baris yang angkanya berubah.
-        $keikutsertaan->simpanKolom($nilai + ['calculated_at' => CarbonImmutable::now()]);
+    private function berikanHadiahDanLencana(User314 $pengguna, Challenge015 $tantangan, bool $berubah): void
+    {
+        $dibayar = $this->bayarHadiah($pengguna, $tantangan);
 
-        if ($status === 'selesai') {
-            $dibayar = $this->bayarHadiah($keikutsertaan->pengguna, $tantangan);
-
-            // Lencana jenis "tantangan" dan "poin" bisa terbuka di sini. Diperiksa juga saat
-            // hadiahnya 0 poin, karena tantangan selesai tetap terhitung untuk lencana tantangan.
-            if ($berubah || $dibayar) {
-                $this->pemeriksaLencana->periksa($keikutsertaan->pengguna);
-            }
+        if ($berubah || $dibayar) {
+            $this->pemeriksaLencana->periksa($pengguna);
         }
-
-        return $berubah;
     }
 
     // Membandingkan angka tersimpan (string desimal atau null) dengan hasil hitungan.
@@ -185,10 +208,21 @@ class PenghitungKemajuanTantangan015
             return false;
         }
 
-        $dibayar = DB::transaction(function () use ($pengguna, $tantangan, $poin) {
+        $dibayar = $this->catatPoinHadiah($pengguna, (int) $tantangan->id, $poin);
+
+        if ($dibayar) {
+            $this->lupakanPapanPeringkat();
+        }
+
+        return $dibayar;
+    }
+
+    private function catatPoinHadiah(User314 $pengguna, int $tantanganId, int $poin): bool
+    {
+        return DB::transaction(function () use ($pengguna, $tantanganId, $poin) {
             $sudahDibayar = PointLog015::query()
                 ->where('user_id', $pengguna->id)
-                ->hadiahTantangan($tantangan->id)
+                ->hadiahTantangan($tantanganId)
                 ->lockForUpdate()
                 ->exists();
 
@@ -199,7 +233,7 @@ class PenghitungKemajuanTantangan015
             PointLog015::create([
                 'user_id' => $pengguna->id,
                 'points' => $poin,
-                'reason' => PointLog015::alasanHadiah($tantangan->id),
+                'reason' => PointLog015::alasanHadiah($tantanganId),
                 'created_at' => CarbonImmutable::now(),
             ]);
 
@@ -207,14 +241,6 @@ class PenghitungKemajuanTantangan015
 
             return true;
         });
-
-        // Papan peringkat menyimpan hasilnya 5 menit; dibersihkan supaya poin baru langsung
-        // terlihat, bukan menunggu cache kedaluwarsa.
-        if ($dibayar) {
-            $this->lupakanPapanPeringkat();
-        }
-
-        return $dibayar;
     }
 
     // Membersihkan seluruh variasi cache papan peringkat PBI-20. Logikanya tinggal di PointLog015,
@@ -258,9 +284,13 @@ class PenghitungKemajuanTantangan015
     }
 
     // Kueri dasar catatan aktivitas dalam rentang tanggal, disaring ke satu kategori kalau ada.
-    // Kategori tidak tersimpan di `activities`, melainkan di faktor emisinya, jadi perlu join.
-    private function aktivitas(?int $penggunaId, CarbonImmutable $mulai, CarbonImmutable $akhir, ?int $kategoriId): Builder
+    private function aktivitas(array $filter): Builder
     {
+        $penggunaId = $filter['pengguna_id'] ?? null;
+        $kategoriId = $filter['kategori_id'] ?? null;
+        $mulai = $filter['mulai'];
+        $akhir = $filter['akhir'];
+
         return DB::table('activities')
             ->when($penggunaId !== null, fn ($q) => $q->where('activities.user_id', $penggunaId))
             ->when($kategoriId, fn ($q, $kategori) => $q
@@ -270,35 +300,38 @@ class PenghitungKemajuanTantangan015
             ->whereDate('activities.activity_date', '<=', $akhir->toDateString());
     }
 
-    private function totalEmisi(int $penggunaId, CarbonImmutable $mulai, CarbonImmutable $akhir, ?int $kategoriId = null): float
+    private function totalEmisi(array $filter): float
     {
-        return (float) $this->aktivitas($penggunaId, $mulai, $akhir, $kategoriId)->sum('activities.emission');
+        return (float) $this->aktivitas($filter)->sum('activities.emission');
     }
 
-    private function jumlahCatatan(int $penggunaId, CarbonImmutable $mulai, CarbonImmutable $akhir, ?int $kategoriId = null): int
+    private function jumlahCatatan(array $filter): int
     {
-        return (int) $this->aktivitas($penggunaId, $mulai, $akhir, $kategoriId)->count();
+        return (int) $this->aktivitas($filter)->count();
     }
 
     // Pengganti garis dasar: emisi tercatat pada periode yang sama dibagi jumlah pengguna yang
-    // pernah mencatat di kategori itu, lalu dibagi panjang periode. Kalau belum ada catatan sama
-    // sekali, hasilnya 0 dan kemajuan ikut 0 — lebih jujur daripada mengarang angka pembanding.
+    // pernah mencatat di kategori itu, lalu dibagi panjang periode.
     private function rataHarianSeluruhPengguna(int $panjangHari, ?int $kategoriId = null): float
     {
         $hariIni = Challenge015::hariIni();
-        $semuaWaktu = CarbonImmutable::parse('1970-01-01');
-
-        $pencatat = (int) $this->aktivitas(null, $semuaWaktu, $hariIni, $kategoriId)
-            ->distinct()
-            ->count('activities.user_id');
+        $pencatat = (int) $this->aktivitas([
+            'pengguna_id' => null,
+            'mulai' => CarbonImmutable::parse('1970-01-01'),
+            'akhir' => $hariIni,
+            'kategori_id' => $kategoriId,
+        ])->distinct()->count('activities.user_id');
 
         if ($pencatat === 0) {
             return 0.0;
         }
 
-        $mulai = $hariIni->subDays(max(1, $panjangHari) - 1);
-
-        $total = (float) $this->aktivitas(null, $mulai, $hariIni, $kategoriId)->sum('activities.emission');
+        $total = $this->totalEmisi([
+            'pengguna_id' => null,
+            'mulai' => $hariIni->subDays(max(1, $panjangHari) - 1),
+            'akhir' => $hariIni,
+            'kategori_id' => $kategoriId,
+        ]);
 
         return $total / $pencatat / max(1, $panjangHari);
     }

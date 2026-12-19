@@ -21,7 +21,7 @@
         <x-kosong pesan="Belum ada tantangan yang bisa diikuti"
                   subpesan="Tantangan dibuat oleh pengelola. Begitu ada yang dibuka, kartunya muncul di sini." />
     @else
-        <ul class="ct-tantangan-kisi" role="list">
+        <ul class="ct-tantangan-kisi">
             @foreach ($daftar as $tantangan)
                 @php
                     $ikut = $keikutsertaan->get($tantangan->id);
