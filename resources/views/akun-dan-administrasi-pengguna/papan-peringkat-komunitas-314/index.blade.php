@@ -44,7 +44,7 @@
 
     {{-- Wadah Galat (Hidden by default) --}}
     <div id="wadah-galat" class="ct-keadaan-wadah" style="display: none;">
-        <svg class="ct-keadaan-ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg class="ct-keadaan-ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="12" cy="12" r="10"></circle>
             <line x1="12" y1="8" x2="12" y2="12"></line>
             <line x1="12" y1="16" x2="12.01" y2="16"></line>
@@ -59,7 +59,7 @@
         @if ($totalPeserta === 0)
             {{-- Keadaan Kosong --}}
             <div class="ct-keadaan-wadah">
-                <svg class="ct-keadaan-ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg class="ct-keadaan-ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                 </svg>
                 <h3 class="ct-keadaan-judul">Papan Peringkat Masih Kosong</h3>

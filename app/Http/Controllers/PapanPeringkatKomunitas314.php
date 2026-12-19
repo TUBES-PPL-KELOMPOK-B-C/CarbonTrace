@@ -23,43 +23,18 @@ class PapanPeringkatKomunitas314 extends Controller
     {
         Gate::authorize('lihat-papan-peringkat');
 
-        $periode = $request->input('periode', 'bulan') ?: 'bulan';
-        $urut = $request->input('urut', 'poin') ?: 'poin';
-        $halaman = (int) ($request->input('halaman', 1) ?: 1);
-
-        $hasil = $this->ambilDataPeringkat($periode, $urut);
-        $totalPeserta = count($hasil);
-
-        // Cari posisi pengguna yang sedang login
-        $currentUser = auth()->user();
-        $posisiSaya = $this->temukanPosisiSaya($hasil, $currentUser, $totalPeserta);
-
-        // Ambil 3 besar untuk podium
-        $podium = array_slice($hasil, 0, 3);
-
-        // Paginasi konsisten memakai konstanta PER_HALAMAN
-        $offset = ($halaman - 1) * self::PER_HALAMAN;
-        $dataTabel = array_slice($hasil, $offset, self::PER_HALAMAN);
-        $totalHalaman = max(1, (int) ceil($totalPeserta / self::PER_HALAMAN));
-
-        // Muat bingkai avatar sekaligus dalam 1 query agar tidak terjadi N+1
-        $idPenggunaTampil = collect($podium)
-            ->merge($dataTabel)
-            ->pluck('user_id')
-            ->when($currentUser, fn ($c) => $c->push($currentUser->id));
-        $bingkaiPeta = $bingkaiService->untukBanyak($idPenggunaTampil);
+        $konteks = $this->siapkanDataHalaman($request, $bingkaiService);
 
         return view('akun-dan-administrasi-pengguna.papan-peringkat-komunitas-314.index', [
-            'periode' => $periode,
-            'urut' => $urut,
-            'halaman' => $halaman,
-            'totalHalaman' => $totalHalaman,
-            'podium' => $podium,
-            'dataTabel' => $dataTabel,
-            'saya' => $posisiSaya,
-            'totalPeserta' => $totalPeserta,
-            'semuaData' => $hasil,
-            'bingkaiPeta' => $bingkaiPeta,
+            'periode' => $konteks['periode'],
+            'urut' => $konteks['urut'],
+            'halaman' => $konteks['halaman'],
+            'totalHalaman' => $konteks['totalHalaman'],
+            'podium' => $konteks['podium'],
+            'dataTabel' => $konteks['dataTabel'],
+            'saya' => $konteks['saya'],
+            'totalPeserta' => $konteks['totalPeserta'],
+            'bingkaiPeta' => $konteks['bingkaiPeta'],
         ]);
     }
 
@@ -70,54 +45,74 @@ class PapanPeringkatKomunitas314 extends Controller
     {
         Gate::authorize('lihat-papan-peringkat');
 
+        $konteks = $this->siapkanDataHalaman($request, $bingkaiService);
+        $bingkaiPeta = $konteks['bingkaiPeta'];
+        $currentUser = $konteks['currentUser'];
+
+        $dataDenganBingkai = array_map(function (array $baris) use ($bingkaiPeta) {
+            $baris['bingkai'] = $this->formatBingkai($bingkaiPeta[$baris['user_id']] ?? null);
+
+            return $baris;
+        }, $konteks['dataTabel']);
+
+        $posisiSaya = $konteks['saya'];
+        $posisiSaya['bingkai'] = $currentUser
+            ? $this->formatBingkai($bingkaiPeta[$currentUser->id] ?? null)
+            : null;
+
+        $podiumHtml = view('akun-dan-administrasi-pengguna.papan-peringkat-komunitas-314._podium', [
+            'podium' => $konteks['podium'],
+            'bingkaiPeta' => $bingkaiPeta,
+        ])->render();
+
+        return response()->json([
+            'periode' => $konteks['periode'],
+            'urut' => $konteks['urut'],
+            'halaman' => $konteks['halaman'],
+            'total_halaman' => $konteks['totalHalaman'],
+            'podium_html' => $podiumHtml,
+            'data' => $dataDenganBingkai,
+            'saya' => $posisiSaya,
+            'total_peserta' => $konteks['totalPeserta'],
+        ]);
+    }
+
+    /**
+     * Menyiapkan irisan podium, tabel paginasi, posisi pengguna aktif, dan peta bingkai avatar.
+     */
+    private function siapkanDataHalaman(SimpanPapanPeringkatKomunitas314 $request, BingkaiAvatar015 $bingkaiService): array
+    {
         $periode = $request->input('periode', 'bulan') ?: 'bulan';
         $urut = $request->input('urut', 'poin') ?: 'poin';
         $halaman = (int) ($request->input('halaman', 1) ?: 1);
 
         $hasil = $this->ambilDataPeringkat($periode, $urut);
         $totalPeserta = count($hasil);
-
         $currentUser = auth()->user();
-        $posisiSaya = $this->temukanPosisiSaya($hasil, $currentUser, $totalPeserta);
 
-        // Ambil 3 besar untuk podium & irisan tabel konsisten dengan PER_HALAMAN
         $podium = array_slice($hasil, 0, 3);
         $offset = ($halaman - 1) * self::PER_HALAMAN;
-        $dataSlice = array_slice($hasil, $offset, self::PER_HALAMAN);
+        $dataTabel = array_slice($hasil, $offset, self::PER_HALAMAN);
         $totalHalaman = max(1, (int) ceil($totalPeserta / self::PER_HALAMAN));
 
-        // Sertakan bingkai avatar untuk podium, tabel, dan pengguna aktif dalam 1 query (anti N+1)
-        $idPengguna = collect($podium)
-            ->merge($dataSlice)
+        // Muat bingkai avatar sekaligus dalam 1 query agar tidak terjadi N+1
+        $idPenggunaTampil = collect($podium)
+            ->merge($dataTabel)
             ->pluck('user_id')
             ->when($currentUser, fn ($c) => $c->push($currentUser->id));
-        $bingkaiPeta = $bingkaiService->untukBanyak($idPengguna);
 
-        $dataDenganBingkai = array_map(function (array $baris) use ($bingkaiPeta) {
-            $baris['bingkai'] = $this->formatBingkai($bingkaiPeta[$baris['user_id']] ?? null);
-
-            return $baris;
-        }, $dataSlice);
-
-        $posisiSaya['bingkai'] = $currentUser
-            ? $this->formatBingkai($bingkaiPeta[$currentUser->id] ?? null)
-            : null;
-
-        $podiumHtml = view('akun-dan-administrasi-pengguna.papan-peringkat-komunitas-314._podium', [
-            'podium' => $podium,
-            'bingkaiPeta' => $bingkaiPeta,
-        ])->render();
-
-        return response()->json([
+        return [
             'periode' => $periode,
             'urut' => $urut,
             'halaman' => $halaman,
-            'total_halaman' => $totalHalaman,
-            'podium_html' => $podiumHtml,
-            'data' => $dataDenganBingkai,
-            'saya' => $posisiSaya,
-            'total_peserta' => $totalPeserta,
-        ]);
+            'totalHalaman' => $totalHalaman,
+            'podium' => $podium,
+            'dataTabel' => $dataTabel,
+            'saya' => $this->temukanPosisiSaya($hasil, $currentUser, $totalPeserta),
+            'totalPeserta' => $totalPeserta,
+            'bingkaiPeta' => $bingkaiService->untukBanyak($idPenggunaTampil),
+            'currentUser' => $currentUser,
+        ];
     }
 
     /**
@@ -153,7 +148,7 @@ class PapanPeringkatKomunitas314 extends Controller
                 // Akun administrator bukan peserta, jadi tidak ikut diperingkat.
                 ->whereNotIn('users.id', DB::table('model_has_roles')
                     ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
-                    ->whereIn('roles.name', ['administrator', 'admin'])
+                    ->whereIn('roles.name', User314::PERAN_ADMIN)
                     ->select('model_has_roles.model_id'))
                 ->leftJoinSub($poinSub, 'pl', fn ($join) => $join->on('pl.user_id', '=', 'users.id'))
                 ->leftJoinSub($tantanganSub, 'cu', fn ($join) => $join->on('cu.user_id', '=', 'users.id'))
@@ -170,41 +165,57 @@ class PapanPeringkatKomunitas314 extends Controller
                     DB::raw('ROUND(COALESCE(cu.avg_progress, 0), 1) as aggregate_penurunan'),
                 ]);
 
-            // Pengurutan sesuai kriteria dan aturan tie-breaker
-            match ($urut) {
-                'streak' => $query->orderByDesc('users.streak_count')
-                    ->orderByDesc('aggregate_points')
-                    ->orderBy('users.created_at', 'asc')
-                    ->orderBy('users.id', 'asc'),
-                'penurunan' => $query->orderByDesc('aggregate_penurunan')
-                    ->orderByDesc('aggregate_points')
-                    ->orderByDesc('users.streak_count')
-                    ->orderBy('users.created_at', 'asc')
-                    ->orderBy('users.id', 'asc'),
-                default => $query->orderByDesc('aggregate_points')
-                    ->orderByDesc('users.streak_count')
-                    ->orderBy('users.created_at', 'asc')
-                    ->orderBy('users.id', 'asc'),
-            };
+            $this->terapkanUrutanPeringkat($query, $urut);
 
-            $records = $query->get();
-
-            $list = [];
-            $rank = 1;
-            foreach ($records as $item) {
-                $list[] = [
-                    'peringkat' => $rank++,
-                    'user_id' => (int) $item->id,
-                    'nama' => $item->name,
-                    'foto' => $item->photo ? (str_starts_with($item->photo, 'http') ? $item->photo : asset('storage/' . $item->photo)) : null,
-                    'poin' => (int) $item->aggregate_points,
-                    'streak' => (int) $item->streak_count,
-                    'penurunan' => (float) $item->aggregate_penurunan,
-                ];
-            }
-
-            return $list;
+            return $this->susunDaftarPeringkat($query->get());
         });
+    }
+
+    private function terapkanUrutanPeringkat($query, string $urut): void
+    {
+        match ($urut) {
+            'streak' => $query->orderByDesc('users.streak_count')
+                ->orderByDesc('aggregate_points')
+                ->orderBy('users.created_at', 'asc')
+                ->orderBy('users.id', 'asc'),
+            'penurunan' => $query->orderByDesc('aggregate_penurunan')
+                ->orderByDesc('aggregate_points')
+                ->orderByDesc('users.streak_count')
+                ->orderBy('users.created_at', 'asc')
+                ->orderBy('users.id', 'asc'),
+            default => $query->orderByDesc('aggregate_points')
+                ->orderByDesc('users.streak_count')
+                ->orderBy('users.created_at', 'asc')
+                ->orderBy('users.id', 'asc'),
+        };
+    }
+
+    private function susunDaftarPeringkat(iterable $records): array
+    {
+        $list = [];
+        $rank = 1;
+        foreach ($records as $item) {
+            $list[] = [
+                'peringkat' => $rank++,
+                'user_id' => (int) $item->id,
+                'nama' => $item->name,
+                'foto' => $this->urlFoto($item->photo),
+                'poin' => (int) $item->aggregate_points,
+                'streak' => (int) $item->streak_count,
+                'penurunan' => (float) $item->aggregate_penurunan,
+            ];
+        }
+
+        return $list;
+    }
+
+    private function urlFoto(?string $foto): ?string
+    {
+        if (! $foto) {
+            return null;
+        }
+
+        return str_starts_with($foto, 'http') ? $foto : asset('storage/' . $foto);
     }
 
     /**

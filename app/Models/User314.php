@@ -13,6 +13,8 @@ class User314 extends Authenticatable
 {
     use HasFactory, Notifiable, HasRoles;
 
+    public const PERAN_ADMIN = ['administrator', 'admin'];
+
     protected $table = 'users';
 
     protected $fillable = [
@@ -61,7 +63,20 @@ class User314 extends Authenticatable
 
     public function userSetting()
     {
-        return $this->hasOne(UserSetting314::class, 'user_id');
+        return $this->setting();
+    }
+
+    /**
+     * Memeriksa apakah pengguna memiliki peran administrator (Spatie maupun kolom role_id).
+     */
+    public function adalahAdministrator(): bool
+    {
+        if (method_exists($this, 'hasAnyRole') && $this->hasAnyRole(self::PERAN_ADMIN)) {
+            return true;
+        }
+
+        return $this->role !== null
+            && in_array(strtolower((string) $this->role->name), self::PERAN_ADMIN, true);
     }
 
     // Relasi ke riwayat poin (PBI-20)

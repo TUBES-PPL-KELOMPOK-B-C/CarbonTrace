@@ -28,9 +28,9 @@
 
     {{-- Pesan Notifikasi Sukses / Galat --}}
     @if (session('sukses'))
-        <div class="mp-notifikasi-sukses" role="status" aria-live="polite">
+        <output class="mp-notifikasi-sukses" aria-live="polite">
             ✓ {{ session('sukses') }}
-        </div>
+        </output>
     @endif
 
     @if ($errors->any())
@@ -144,9 +144,10 @@
                                         @csrf
                                         @method('PATCH')
                                         {{-- Memilih Administrator = serah terima: admin hanya satu, admin lama menjadi pengguna biasa --}}
-                                        <select name="role_id"
+                                        <label for="peran-pengguna-{{ $p->id }}" class="sr-only">Peran untuk {{ $p->name }}</label>
+                                        <select id="peran-pengguna-{{ $p->id }}"
+                                                name="role_id"
                                                 class="ct-isian mp-select-peran"
-                                                aria-label="Ubah peran {{ $p->name }}"
                                                 data-semula="{{ $p->role_id }}"
                                                 onchange="if (this.selectedOptions[0].dataset.admin && !confirm('Serahkan peran administrator kepada {{ addslashes($p->name) }}? Akunmu akan menjadi pengguna biasa dan tidak bisa membuka panel admin lagi.')) { this.value = this.dataset.semula; return; } this.form.submit();">
                                             @php
@@ -204,7 +205,7 @@
 </div>
 
 {{-- Modal Tambah Pengguna --}}
-<div id="modal-tambah-pengguna" class="ct-latar-belakang hidden" hidden role="dialog" aria-modal="true" aria-labelledby="judul-modal-tambah">
+<dialog id="modal-tambah-pengguna" class="ct-latar-belakang hidden" hidden aria-labelledby="judul-modal-tambah">
     <div class="ct-modal mp-modal-kotak">
         <div class="ct-modal__kepala">
             <h3 id="judul-modal-tambah" class="ct-modal__judul">Tambah Akun Pengguna</h3>
@@ -233,7 +234,7 @@
             </div>
         </form>
     </div>
-</div>
+</dialog>
 
 <script>
     function bukaModal(id) {

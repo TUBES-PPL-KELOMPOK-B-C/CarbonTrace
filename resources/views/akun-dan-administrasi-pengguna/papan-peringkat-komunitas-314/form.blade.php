@@ -1,10 +1,10 @@
 {{-- Formulir Filter dan Pengurutan Papan Peringkat (PBI-20 / KF-26) --}}
-<div class="ct-peringkat-kontrol" role="region" aria-label="Kontrol Penyaringan Papan Peringkat">
+<section class="ct-peringkat-kontrol" aria-label="Kontrol Penyaringan Papan Peringkat">
     {{-- Tab Pilihan Periode --}}
     <div class="ct-tablist" role="tablist" aria-label="Periode Papan Peringkat">
-        <button type="button" 
-                role="tab" 
-                class="ct-tab-item {{ $periode === 'minggu' ? 'ct-tab-item--aktif' : '' }}" 
+        <button type="button"
+                role="tab"
+                class="ct-tab-item {{ $periode === 'minggu' ? 'ct-tab-item--aktif' : '' }}"
                 aria-selected="{{ $periode === 'minggu' ? 'true' : 'false' }}"
                 id="tab-minggu"
                 onclick="gantiPeriode('minggu')">
@@ -16,9 +16,9 @@
             </svg>
             Mingguan
         </button>
-        <button type="button" 
-                role="tab" 
-                class="ct-tab-item {{ $periode === 'bulan' ? 'ct-tab-item--aktif' : '' }}" 
+        <button type="button"
+                role="tab"
+                class="ct-tab-item {{ $periode === 'bulan' ? 'ct-tab-item--aktif' : '' }}"
                 aria-selected="{{ $periode === 'bulan' ? 'true' : 'false' }}"
                 id="tab-bulan"
                 onclick="gantiPeriode('bulan')">
@@ -28,9 +28,9 @@
             </svg>
             Bulanan
         </button>
-        <button type="button" 
-                role="tab" 
-                class="ct-tab-item {{ $periode === 'semua' ? 'ct-tab-item--aktif' : '' }}" 
+        <button type="button"
+                role="tab"
+                class="ct-tab-item {{ $periode === 'semua' ? 'ct-tab-item--aktif' : '' }}"
                 aria-selected="{{ $periode === 'semua' ? 'true' : 'false' }}"
                 id="tab-semua"
                 onclick="gantiPeriode('semua')">
@@ -50,4 +50,4 @@
             <option value="penurunan" {{ $urut === 'penurunan' ? 'selected' : '' }}>Penurunan Emisi</option>
         </select>
     </form>
-</div>
+</section>

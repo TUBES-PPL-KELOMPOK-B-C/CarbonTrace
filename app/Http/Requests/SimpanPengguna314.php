@@ -2,27 +2,12 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\MenormalkanSurel314;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Str;
 
 class SimpanPengguna314 extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
-    public function authorize(): bool
-    {
-        return auth()->check();
-    }
-
-    protected function prepareForValidation(): void
-    {
-        if (is_string($this->input('email'))) {
-            $this->merge([
-                'email' => Str::lower(trim($this->input('email'))),
-            ]);
-        }
-    }
+    use MenormalkanSurel314;
 
     /**
      * Get the validation rules that apply to the request.
@@ -46,17 +31,11 @@ class SimpanPengguna314 extends FormRequest
      */
     public function messages(): array
     {
-        return [
-            'name.required' => 'Nama lengkap wajib diisi.',
-            'name.max' => 'Nama lengkap maksimal 100 karakter.',
-            'email.required' => 'Surel wajib diisi.',
-            'email.lowercase' => 'Surel harus ditulis dengan huruf kecil.',
-            'email.email' => 'Format surel tidak valid.',
-            'email.unique' => 'Surel ini sudah dipakai akun lain.',
+        return array_merge($this->pesanIdentitasDasar(), [
             'password.required' => 'Kata sandi wajib diisi.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
             'role_id.required' => 'Peran akun wajib dipilih.',
             'role_id.exists' => 'Peran yang dipilih tidak valid.',
-        ];
+        ]);
     }
 }
