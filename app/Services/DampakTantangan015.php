@@ -4,8 +4,8 @@ namespace App\Services;
 
 use App\Models\Challenge015;
 use App\Models\ChallengeUser015;
+use App\Models\Concerns\FormatGamifikasi015;
 use App\Models\PointLog015;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 // PBI-14 Manajemen Tantangan - laporan dampak per tantangan (Man-015).
@@ -77,42 +77,8 @@ class DampakTantangan015
 
         $lulus = $ikut->where('status', 'selesai')->count();
         $gagal = $ikut->where('status', 'gagal')->count();
-
-        $kg = 0.0;
-        $terhitung = 0;
-        $tanpaPembanding = 0;
-        $tanpaCatatan = 0;
-
-        foreach ($ikut as $p) {
-            if ($p->baseline_emission === null) {
-                // Belum pernah dihitung penjadwal: tidak ada angka yang bisa dipakai.
-                $tanpaCatatan++;
-
-                continue;
-            }
-
-            if ($p->baseline_is_fallback) {
-                $tanpaPembanding++;
-
-                continue;
-            }
-
-            if ($p->current_avg === null) {
-                $tanpaCatatan++;
-
-                continue;
-            }
-
-            $p->setRelation('tantangan', $tantangan);
-            $masuk = $this->penghitung->tanggalMasuk($p, $tantangan);
-            $akhir = CarbonImmutable::parse($tantangan->end_date->toDateString());
-            $hari = max(1, (int) $masuk->diffInDays($akhir) + 1);
-
-            $kg += ((float) $p->baseline_emission - (float) $p->current_avg) * $hari;
-            $terhitung++;
-        }
-
         $dinilai = $lulus + $gagal;
+        $emisi = $this->hitungEmisiBersih($tantangan, $ikut);
 
         return [
             'dinilai' => true,
@@ -121,19 +87,51 @@ class DampakTantangan015
             'lulus' => $lulus,
             'gagal' => $gagal,
             'persen_lulus' => $dinilai > 0 ? round($lulus / $dinilai * 100) : null,
-            'kg_bersih' => round($kg, 1),
-            'kg_terhitung' => $terhitung,
-            'tanpa_pembanding' => $tanpaPembanding,
-            'tanpa_catatan' => $tanpaCatatan,
+            'kg_bersih' => round($emisi['kg'], 1),
+            'kg_terhitung' => $emisi['terhitung'],
+            'tanpa_pembanding' => $emisi['tanpa_pembanding'],
+            'tanpa_catatan' => $emisi['tanpa_catatan'],
             'poin_dibayar' => $poinDibayar,
         ];
+    }
+
+    private function hitungEmisiBersih(Challenge015 $tantangan, Collection $ikut): array
+    {
+        $hasil = ['kg' => 0.0, 'terhitung' => 0, 'tanpa_pembanding' => 0, 'tanpa_catatan' => 0];
+        $akhir = FormatGamifikasi015::tanggalPolos($tantangan->end_date);
+
+        foreach ($ikut as $peserta) {
+            $kategori = $this->kategoriEmisiPeserta($peserta);
+
+            if ($kategori !== 'terhitung') {
+                $hasil[$kategori]++;
+
+                continue;
+            }
+
+            $peserta->setRelation('tantangan', $tantangan);
+            $masuk = $this->penghitung->tanggalMasuk($peserta, $tantangan);
+            $hari = max(1, (int) $masuk->diffInDays($akhir) + 1);
+
+            $hasil['kg'] += ((float) $peserta->baseline_emission - (float) $peserta->current_avg) * $hari;
+            $hasil['terhitung']++;
+        }
+
+        return $hasil;
+    }
+
+    private function kategoriEmisiPeserta(ChallengeUser015 $peserta): string
+    {
+        if ($peserta->baseline_emission === null || $peserta->current_avg === null) {
+            return 'tanpa_catatan';
+        }
+
+        return $peserta->baseline_is_fallback ? 'tanpa_pembanding' : 'terhitung';
     }
 
     // "42,5 kg CO2e terpangkas" atau "3,2 kg CO2e bertambah" kalau totalnya naik.
     public static function kgTerbaca(float $kg): string
     {
-        $angka = rtrim(rtrim(number_format(abs($kg), 1, ',', '.'), '0'), ',');
-
-        return $angka.' kg CO2e '.($kg < 0 ? 'bertambah' : 'terpangkas');
+        return FormatGamifikasi015::angka(abs($kg), 1).' kg CO2e '.($kg < 0 ? 'bertambah' : 'terpangkas');
     }
 }

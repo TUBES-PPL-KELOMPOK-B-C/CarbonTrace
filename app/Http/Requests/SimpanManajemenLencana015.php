@@ -29,22 +29,18 @@ class SimpanManajemenLencana015 extends FormRequest
     protected function prepareForValidation(): void
     {
         $gabung = [];
+        $requiredValue = $this->input('required_value');
 
-        // Orang Indonesia menulis 150,5 bukan 150.5.
-        if (is_string($this->input('required_value'))) {
-            $gabung['required_value'] = str_replace(',', '.', trim($this->input('required_value')));
+        if (is_string($requiredValue)) {
+            $gabung['required_value'] = $this->normalisasiDesimal($requiredValue);
         }
 
-        if (is_array($this->input('tiers'))) {
-            $gabung['tiers'] = array_values(array_map(fn ($baris) => [
-                'ambang' => is_string($baris['ambang'] ?? null)
-                    ? str_replace(',', '.', trim($baris['ambang']))
-                    : ($baris['ambang'] ?? null),
-                'logam' => $baris['logam'] ?? null,
-            ], array_filter($this->input('tiers'), 'is_array')));
+        $tiers = $this->normalisasiTahap($this->input('tiers'));
+
+        if ($tiers !== null) {
+            $gabung['tiers'] = $tiers;
         }
 
-        // Tombol Permanen membuang tanggal yang mungkin tertinggal di isian yang disembunyikan.
         if ($this->input('masa') === 'permanen') {
             $gabung['starts_at'] = null;
             $gabung['ends_at'] = null;
@@ -56,9 +52,24 @@ class SimpanManajemenLencana015 extends FormRequest
         }
 
         $this->merge($gabung);
-
-        // Formulir lama dan klien API yang belum mengirim medali mendapat bentuk bawaan jenisnya.
         $this->mergeIfMissing(['shape' => Badge015::bentukUntukJenis($this->input('type'))]);
+    }
+
+    private function normalisasiDesimal(mixed $nilai): mixed
+    {
+        return is_string($nilai) ? str_replace(',', '.', trim($nilai)) : $nilai;
+    }
+
+    private function normalisasiTahap(mixed $tiers): ?array
+    {
+        if (! is_array($tiers)) {
+            return null;
+        }
+
+        return array_values(array_map(fn (array $baris) => [
+            'ambang' => $this->normalisasiDesimal($baris['ambang'] ?? null),
+            'logam' => $baris['logam'] ?? null,
+        ], array_filter($tiers, 'is_array')));
     }
 
     public function rules(): array

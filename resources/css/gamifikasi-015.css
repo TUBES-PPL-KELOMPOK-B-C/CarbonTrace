@@ -303,6 +303,7 @@
 
 /* Ringkasan tahap baru di atas galeri: menetap, tidak hilang sendiri. */
 .ct-tahap-ringkas {
+    display: block;
     margin: 0 0 var(--ct-s4);
     padding: var(--ct-s3) var(--ct-s4);
     border: 1px solid color-mix(in srgb, var(--ct-accent) 40%, var(--ct-border));

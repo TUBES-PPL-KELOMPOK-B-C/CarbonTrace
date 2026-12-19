@@ -25,59 +25,53 @@ class HitungKemajuanTantangan015 extends Command
 
     public function handle(PenghitungKemajuanTantangan015 $penghitung): int
     {
-        $diperiksa = 0;
-        $berubah = 0;
-        $dilewati = 0;
+        $ringkas = ['diperiksa' => 0, 'berubah' => 0, 'dilewati' => 0];
 
-        // Iterasi per tantangan dulu, baru peserta dicicil per 200 baris di dalamnya.
-        //
-        // Kenapa tidak langsung chunkById(..., 'challenge_id') atas seluruh challenge_user:
-        // kunci utamanya gabungan (user_id + challenge_id), jadi challenge_id tidak unik.
-        // chunkById meneruskan halaman dengan "challenge_id > id terakhir", sehingga peserta
-        // yang tersisa di tantangan yang sama saat batas 200 baris jatuh di tengahnya
-        // terlewat selamanya dan tidak pernah dibayar. Di dalam satu tantangan, user_id unik,
-        // jadi kolom itulah yang aman dipakai sebagai penanda halaman.
         $tantanganIds = Challenge015::query()
-            // Tantangan yang ditutup admin tidak dinilai: kemajuannya dibekukan di angka terakhir.
             ->whereNull('closed_at')
             ->when($this->option('tantangan'), fn ($q, $id) => $q->whereKey((int) $id))
             ->orderBy('id')
             ->pluck('id');
 
         foreach ($tantanganIds as $tantanganId) {
-            ChallengeUser015::query()
-                ->with(['tantangan', 'pengguna'])
-                ->where('challenge_id', $tantanganId)
-                ->masihIkut()
-                // Peserta yang akunnya dinonaktifkan tidak ikut dihitung maupun dibayar.
-                ->whereHas('pengguna', fn ($q) => $q->where('is_active', true))
-                // Dicicil per 200 baris: tantangan populer bisa punya ribuan peserta, dan
-                // memuat semuanya sekaligus membuat pemakaian memori tumbuh seiring jumlahnya.
-                ->chunkById(200, function ($daftar) use ($penghitung, &$diperiksa, &$berubah, &$dilewati) {
-                    foreach ($daftar as $keikutsertaan) {
-                        if (! $keikutsertaan->tantangan instanceof Challenge015 || ! $keikutsertaan->pengguna) {
-                            $dilewati++;
-
-                            continue;
-                        }
-
-                        $diperiksa++;
-
-                        if ($penghitung->perbarui($keikutsertaan)) {
-                            $berubah++;
-                        }
-                    }
-                }, 'user_id');
+            $this->prosesTantangan((int) $tantanganId, $penghitung, $ringkas);
         }
 
-        // Urutan "penurunan" di papan peringkat PBI-20 merata-ratakan kolom progress, jadi
-        // cache-nya ikut dibersihkan bila ada kemajuan yang berubah malam ini.
-        if ($berubah > 0) {
+        if ($ringkas['berubah'] > 0) {
             $penghitung->lupakanPapanPeringkat();
         }
 
-        $this->info("Kemajuan diperiksa: {$diperiksa} peserta, berubah: {$berubah}, dilewati: {$dilewati}.");
+        $this->info("Kemajuan diperiksa: {$ringkas['diperiksa']} peserta, berubah: {$ringkas['berubah']}, dilewati: {$ringkas['dilewati']}.");
 
         return self::SUCCESS;
+    }
+
+    private function prosesTantangan(int $tantanganId, PenghitungKemajuanTantangan015 $penghitung, array &$ringkas): void
+    {
+        ChallengeUser015::query()
+            ->with(['tantangan', 'pengguna'])
+            ->where('challenge_id', $tantanganId)
+            ->masihIkut()
+            ->whereHas('pengguna', fn ($q) => $q->where('is_active', true))
+            ->chunkById(200, function ($daftar) use ($penghitung, &$ringkas) {
+                $this->prosesPotongan($daftar, $penghitung, $ringkas);
+            }, 'user_id');
+    }
+
+    private function prosesPotongan(iterable $daftar, PenghitungKemajuanTantangan015 $penghitung, array &$ringkas): void
+    {
+        foreach ($daftar as $keikutsertaan) {
+            if (! $keikutsertaan->tantangan instanceof Challenge015 || ! $keikutsertaan->pengguna) {
+                $ringkas['dilewati']++;
+
+                continue;
+            }
+
+            $ringkas['diperiksa']++;
+
+            if ($penghitung->perbarui($keikutsertaan)) {
+                $ringkas['berubah']++;
+            }
+        }
     }
 }
