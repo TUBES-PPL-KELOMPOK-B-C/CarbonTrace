@@ -77,6 +77,9 @@
                                 Estimasi Penghematan
                             </th>
                             <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider">
+                                Status
+                            </th>
+                            <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider">
                                 Isi Rekomendasi
                             </th>
                             <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider">
@@ -99,6 +102,8 @@
                                 <td class="whitespace-nowrap px-5 py-4 text-sm">
                                     {{ number_format((float) $rekom->estimated_saving, 2, ',', '.') }} kg
                                 </td>
+
+                                <td class="px-5 py-4 text-sm"><span class="rekom-status rekom-status--aktif">Aktif</span></td>
 
                                 <td class="max-w-md px-5 py-4 text-sm rekomendasi-muted">
                                     {{ $rekom->content }}

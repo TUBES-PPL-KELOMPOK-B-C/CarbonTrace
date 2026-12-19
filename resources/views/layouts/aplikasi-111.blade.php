@@ -79,7 +79,7 @@
             // agar sidebar tetap ringkas; submenu yang rutenya belum terdaftar otomatis tampil redup.
             ['Kelola Edukasi', null, 'edukasi', null, [
                 ['Kelola Artikel', 'artikel-edukasi.index', 'edukasi', 'artikel-edukasi.*'],
-                ['Rekomendasi Aksi', 'rekom.index', 'rekomendasi', 'rekom.*'],
+                ['Rekomendasi Aksi', 'rekomendasi-aksi.index', 'rekomendasi', 'rekom.*|rekomendasi-aksi.*'],
                 ['Pengumuman', 'umum.index', 'pengumuman', 'umum.*'],
                 ['Moderasi Balasan', 'balasan.antrean', 'balasan', 'balasan.*'],
             ]],
