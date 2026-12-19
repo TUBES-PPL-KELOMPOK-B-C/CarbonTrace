@@ -58,7 +58,9 @@ class ManajemenKategoriEmisiController154 extends Controller
 
         $data = $request->validated();
         $data['code'] = Str::slug($data['name'], '_');
-        $data['is_active'] = $request->boolean('is_active');
+        $data['is_active'] = $request->has('is_active')
+            ? $request->boolean('is_active')
+            : (bool) $kategori->is_active;
 
         $kategori->update($data);
 

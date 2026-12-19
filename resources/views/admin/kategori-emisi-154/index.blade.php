@@ -1,4 +1,4 @@
-﻿@extends('layouts.aplikasi-111')
+@extends('layouts.aplikasi-111')
 @section('judul', 'Manajemen Kategori Emisi')
 @section('isi')
     <style>
@@ -170,3 +170,4 @@
             bukaPanelGeser('panelKategoriEmisi');
         }
     </script>
+@endsection
