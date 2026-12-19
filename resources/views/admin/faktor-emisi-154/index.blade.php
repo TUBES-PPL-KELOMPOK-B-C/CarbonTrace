@@ -1,4 +1,4 @@
-﻿@extends('layouts.aplikasi-111')
+@extends('layouts.aplikasi-111')
 @section('judul', 'Manajemen Faktor Emisi')
 @section('isi')
     <div style="display:flex; flex-direction:column; gap:1.5rem;">

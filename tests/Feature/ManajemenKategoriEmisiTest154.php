@@ -182,4 +182,35 @@ class ManajemenKategoriEmisiTest154 extends TestCase
         $this->assertDatabaseHas('categories', ['name' => 'Makanan', 'base_unit' => 'kg']);
         $this->assertDatabaseHas('categories', ['name' => 'Sampah', 'base_unit' => 'kg']);
     }
+
+    public function test_mengubah_kategori_tanpa_kolom_is_active_tetap_mempertahankan_status_aktif_dan_view_rapi(): void
+    {
+        $admin = $this->buatPengguna('administrator');
+
+        $kategori = Categorie154::create([
+            'name' => 'Listrik',
+            'code' => 'listrik',
+            'base_unit' => 'kWh',
+            'color' => '#F59E0B',
+            'icon' => 'bolt',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('kategori.index'))
+            ->assertOk()
+            ->assertSee('Manajemen Kategori Emisi')
+            ->assertSee('bukaPanelTambahKategori');
+
+        $this->actingAs($admin)
+            ->put(route('kategori.update', $kategori), [
+                'name' => 'Listrik Rumah',
+                'base_unit' => 'kWh',
+                'color' => '#10B981',
+                'icon' => 'bolt',
+            ])
+            ->assertRedirect(route('kategori.index'));
+
+        $this->assertTrue((bool) $kategori->fresh()->is_active);
+    }
 }

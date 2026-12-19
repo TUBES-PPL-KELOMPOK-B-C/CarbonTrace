@@ -164,12 +164,18 @@ Contoh: 4 kWh × 0,681 kg CO2e/kWh = **2,72 kg CO2e**. Pembagian jumlah penghuni
    php artisan serve
    ```
 
-Buka `http://127.0.0.1:8000`. Data contoh menyediakan dua akun berikut, **hanya untuk pengembangan**:
+Buka `http://127.0.0.1:8000`. Data contoh menyediakan akun berikut, **hanya untuk pengembangan dan uji coba**:
 
-| Peran | Email | Kata sandi |
-|---|---|---|
-| Pengguna | `pengguna@carbontrace.id` | `Password123!` |
-| Administrator | `admin@carbontrace.id` | `Admin123!` |
+| Peran | Nama | Email | Kata sandi |
+|---|---|---|---|
+| Pengguna | Pengguna CarbonTrace | `pengguna@carbontrace.id` | `Password123!` |
+| Administrator | Administrator CarbonTrace | `admin@carbontrace.id` | `Admin123!` |
+| Administrator | Alvin Hibatullah | `alvin@carbontrace.id` | `Admin123!` |
+| Administrator | Hadi Dwi Pranoto | `hadi@carbontrace.id` | `Admin123!` |
+| Administrator | Man Rezki Setiawan | `man@carbontrace.id` | `Admin123!` |
+| Administrator | Rosi Rahmawati | `rosi@carbontrace.id` | `Admin123!` |
+| Administrator | Renaya Marvela Adoe | `renaya@carbontrace.id` | `Admin123!` |
+| Administrator | Tio Maria Anggita Sinaga | `tio@carbontrace.id` | `Admin123!` |
 
 Pengingat harian, pengingat otomatis 24 jam, dan perhitungan kemajuan tantangan dijalankan oleh penjadwal; PDF laporan berentang panjang (lebih dari 92 hari) disusun oleh antrean. Keduanya dijalankan di terminal terpisah:
 
