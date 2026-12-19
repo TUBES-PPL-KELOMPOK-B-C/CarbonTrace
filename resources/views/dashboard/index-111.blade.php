@@ -3,7 +3,7 @@
 @section('judul', 'Dashboard')
 
 @push('aset')
-    @vite(['resources/css/dashboard-111.css', 'resources/js/grafik-tren-111.js', 'resources/js/grafik-donat-111.js'])
+    @vite(['resources/css/dashboard-111.css', 'resources/css/rekomendasi-aksi-365.css', 'resources/js/grafik-tren-111.js', 'resources/js/grafik-donat-111.js', 'resources/js/rekomendasi-aksi-365.js', 'resources/js/pengumuman-365.js'])
 @endpush
 
 @use('App\Services\PerhitunganEmisi111')
@@ -53,14 +53,14 @@
 
     {{-- Pengumuman terbaru yang sedang berlaku (PBI-18) --}}
     @if (is_object($pengumuman))
-        <aside class="ds-umum" aria-label="Pengumuman">
+        <aside class="ds-umum" aria-label="Pengumuman" data-pengumuman-banner data-pengumuman-key="{{ ($pengumuman->id ?? '') . '-' . ($pengumuman->updated_at ?? '') }}">
             <svg class="ap-ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10v4h3l6 4V6L7 10zM17 9a4 4 0 0 1 0 6"/></svg>
             <div>
                 <p class="ds-umum__judul">{{ $pengumuman->title }}</p>
                 @if ($pengumuman->content)
                     <p class="ds-umum__isi">{{ \Illuminate\Support\Str::limit(strip_tags($pengumuman->content), 160) }}</p>
                 @endif
-            </div>
+            </div><button class="ct-tombol-tutup" type="button" data-pengumuman-tutup aria-label="Tutup pengumuman">&times;</button>
         </aside>
     @endif
 
@@ -158,6 +158,8 @@
         <x-grafik-donat-111 :rentang="$rentangKategori" />
     </section>
 
+    @include('dashboard._rekomendasi-aksi-365')
+
     {{-- Baris 3: lima aktivitas terbaru --}}
     <section class="ds-kartu ds-terbaru" aria-labelledby="ds-terbaru-judul">
         <div class="ds-kartu__kepala">
@@ -199,9 +201,9 @@
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
         </a>
     @else
-        <span class="ds-tambah" aria-disabled="true" role="img" aria-label="Catat aktivitas (segera hadir)" title="Halaman pencatatan segera hadir">
+        <button type="button" class="ds-tambah" disabled aria-label="Catat aktivitas (segera hadir)" title="Halaman pencatatan segera hadir">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
-        </span>
+        </button>
     @endif
 </div>
 @endsection

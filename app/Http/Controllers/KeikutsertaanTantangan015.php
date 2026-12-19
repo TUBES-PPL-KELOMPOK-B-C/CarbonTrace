@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SimpanKeikutsertaanTantangan015;
 use App\Models\Challenge015;
 use App\Models\ChallengeUser015;
+use App\Models\PointLog015;
 use App\Services\PenghitungKemajuanTantangan015;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -46,28 +48,53 @@ class KeikutsertaanTantangan015 extends Controller
         ]);
     }
 
-    // GET /tantangan-saya: tantangan yang sedang atau pernah diikuti, beserta kemajuannya.
+    // GET /tantangan-saya: tantangan yang sedang atau pernah diikuti, dipisah menjadi tiga bagian:
+    // Berjalan, Akan Datang, dan Riwayat. Satu daftar campur membuat tantangan yang sudah lewat
+    // bersaing tempat dengan yang masih bisa diperjuangkan.
     public function index(Request $request): View
     {
         Gate::authorize('viewAny', ChallengeUser015::class);
 
+        $pengguna = $request->user();
         $keikutsertaan = ChallengeUser015::query()
             ->with(['tantangan.kategori'])
-            ->where('user_id', $request->user()->id)
+            ->where('user_id', $pengguna->id)
             ->masihIkut()
-            ->get()
-            // Yang masih berjalan di atas, lalu yang akan datang (paling dekat mulainya), lalu
-            // yang paling baru berakhir.
-            ->sortBy(fn (ChallengeUser015 $baris) => match ($baris->tantangan->status()) {
-                'berjalan' => [0, $baris->tantangan->end_date->getTimestamp()],
-                'akan-datang' => [1, $baris->tantangan->start_date->getTimestamp()],
-                default => [2, -$baris->tantangan->end_date->getTimestamp()],
-            })
-            ->values();
+            ->get();
 
         return view('gamifikasi.keikutsertaan-tantangan-015.index', [
             'daftar' => $keikutsertaan,
+            'poinDiperoleh' => $this->poinDiperoleh($pengguna->id, $keikutsertaan),
+            'baruDiikuti' => session('baru_diikuti'),
+        ] + $this->urutkanBagian($keikutsertaan));
+    }
+
+    private function urutkanBagian(Collection $keikutsertaan): array
+    {
+        $bagian = $keikutsertaan->groupBy(fn (ChallengeUser015 $baris) => $baris->tantangan->status());
+
+        return [
+            'berjalan' => ($bagian['berjalan'] ?? collect())
+                ->sortBy(fn (ChallengeUser015 $baris) => $baris->akhirTantanganTimestamp())->values(),
+            'akanDatang' => ($bagian['akan-datang'] ?? collect())
+                ->sortBy(fn (ChallengeUser015 $baris) => $baris->mulaiTantanganTimestamp())->values(),
+            'riwayat' => ($bagian['berakhir'] ?? collect())
+                ->sortByDesc(fn (ChallengeUser015 $baris) => $baris->akhirTantanganTimestamp())->values(),
+        ];
+    }
+
+    private function poinDiperoleh(int $penggunaId, Collection $keikutsertaan): Collection
+    {
+        $alasan = $keikutsertaan->mapWithKeys(fn (ChallengeUser015 $baris) => [
+            PointLog015::alasanHadiah((int) $baris->challenge_id) => (int) $baris->challenge_id,
         ]);
+
+        return PointLog015::query()
+            ->where('user_id', $penggunaId)
+            ->whereIn('reason', $alasan->keys())
+            ->get(['reason', 'points'])
+            ->groupBy(fn (PointLog015 $log) => $alasan[$log->reason])
+            ->map(fn ($log) => (int) $log->sum('points'));
     }
 
     // POST /tantangan/{tantangan}/ikuti: mendaftar, sekaligus mengunci garis dasar emisi lewat
@@ -76,49 +103,46 @@ class KeikutsertaanTantangan015 extends Controller
     {
         Gate::authorize('create', ChallengeUser015::class);
 
-        $pengguna = $request->user();
+        $keikutsertaan = $this->simpanPendaftaran($tantangan, (int) $request->user()->id);
 
-        // Pendaftaran ulang setelah mundur memakai baris yang sama: kunci utamanya gabungan
-        // user_id + challenge_id, jadi satu orang tidak mungkin punya dua baris di satu tantangan.
-        // Angka lama dikosongkan: garis dasar orang yang mendaftar ulang dihitung dari tanggal baru.
+        // Hitung sekali di sini supaya kartunya tidak tampil 0% sampai penjadwal berjalan malam.
+        $this->penghitung->perbarui($keikutsertaan);
+
+        return redirect()->route('ikut.index')
+            ->with('baru_diikuti', (int) $tantangan->id)
+            ->with('sukses', 'Kamu mengikuti '.$tantangan->title.'. Catat aktivitasmu tiap hari supaya kemajuannya terbaca.');
+    }
+
+    private function simpanPendaftaran(Challenge015 $tantangan, int $penggunaId): ChallengeUser015
+    {
         $nilai = [
             'status' => 'berjalan',
             'progress' => 0,
             'baseline_emission' => null,
             'baseline_is_fallback' => null,
             'current_avg' => null,
+            'calculated_at' => null,
             'joined_at' => CarbonImmutable::now(),
         ];
 
-        // updateOrCreate() tidak dipakai di sini: pembaruannya bergantung pada save(), dan tabel
-        // ini tanpa kolom id sehingga perubahannya tidak pernah tertulis. Baris lama milik orang
-        // yang pernah mundur karena itu diperbarui lewat kedua kuncinya.
         $lama = ChallengeUser015::query()
             ->where('challenge_id', $tantangan->id)
-            ->where('user_id', $pengguna->id)
+            ->where('user_id', $penggunaId)
             ->first();
 
         if ($lama) {
             $lama->simpanKolom($nilai);
         } else {
             ChallengeUser015::query()->create(
-                $nilai + ['challenge_id' => $tantangan->id, 'user_id' => $pengguna->id]
+                $nilai + ['challenge_id' => $tantangan->id, 'user_id' => $penggunaId]
             );
         }
 
-        // Dibaca ulang dengan kedua kuncinya, bukan lewat fresh(): tabel ini tanpa kolom id,
-        // jadi Eloquent tidak punya kunci tunggal untuk mengambil barisnya kembali.
-        $keikutsertaan = ChallengeUser015::query()
+        return ChallengeUser015::query()
             ->with(['tantangan', 'pengguna'])
             ->where('challenge_id', $tantangan->id)
-            ->where('user_id', $pengguna->id)
+            ->where('user_id', $penggunaId)
             ->firstOrFail();
-
-        // Hitung sekali di sini supaya kartunya tidak tampil 0% sampai penjadwal berjalan malam.
-        $this->penghitung->perbarui($keikutsertaan);
-
-        return redirect()->route('ikut.index')
-            ->with('sukses', 'Kamu mengikuti '.$tantangan->title.'. Catat aktivitasmu tiap hari supaya kemajuannya terbaca.');
     }
 
     // DELETE /tantangan/{tantangan}/mundur: barisnya tidak dihapus, statusnya menjadi "mundur".

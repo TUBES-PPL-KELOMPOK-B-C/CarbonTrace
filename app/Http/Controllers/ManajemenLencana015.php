@@ -65,29 +65,15 @@ class ManajemenLencana015 extends Controller
     {
         Gate::authorize('update', $lencana);
 
-        // Lencana yang musimnya sudah selesai dibekukan supaya hasil akhirnya tidak berubah.
-        // Admin harus memperpanjang musimnya dulu (tanggal selesai hari ini atau sesudahnya).
-        if ($lencana->statusMusim() === 'selesai') {
-            $selesaiBaru = $request->validated('ends_at');
-
-            if ($selesaiBaru === null || $selesaiBaru < Badge015::hariIni()->toDateString()) {
-                return redirect()->route('lencana.index', $this->tabUntuk($lencana))
-                    ->with('galat', 'Musim lencana ini sudah selesai. Perpanjang tanggal selesainya dulu.');
-            }
-        }
-
         $data = $request->dataLencana();
+        $penolakan = $this->alasanTolakUpdate($lencana, $data, $request->validated('ends_at'));
 
-        // Tahap yang sudah dicapai seseorang tercatat dengan nomornya di badge_milestones. Kalau
-        // angka atau jumlah tahapnya diubah, nomor itu menunjuk ke ambang yang lain, jadi tahapnya
-        // dikunci. Warna logamnya masih boleh diganti karena tidak mengubah hitungan.
-        $ambangBaru = array_column($data['tiers'], 'ambang');
+        if ($penolakan !== null) {
+            $redirect = redirect()->route('lencana.index', $this->tabUntuk($lencana))->with('galat', $penolakan['galat']);
 
-        if ($ambangBaru !== $lencana->ambangTahap() && $this->pemeriksa->sudahAdaKemajuan($lencana)) {
-            return redirect()->route('lencana.index', $this->tabUntuk($lencana))
-                ->withInput()
-                ->withErrors(['tiers' => 'Tahap lencana ini sudah dicapai pengguna, jadi angka dan jumlah tahapnya dikunci. Warna logamnya masih bisa diganti.'])
-                ->with('galat', 'Tahap lencana ini sudah dicapai pengguna, jadi angka dan jumlah tahapnya tidak bisa diubah.');
+            return isset($penolakan['errors'])
+                ? $redirect->withInput()->withErrors($penolakan['errors'])
+                : $redirect;
         }
 
         // Selama belum ada yang mencapai satu tahap pun, syarat boleh diturunkan maupun dinaikkan.
@@ -96,23 +82,63 @@ class ManajemenLencana015 extends Controller
         return redirect()->route('lencana.index', $this->tabUntuk($lencana))->with('sukses', 'Syarat lencana diperbarui.');
     }
 
-    // PATCH /admin/lencana/{lencana}/musim: memperpanjang musim lencana dari tab Selesai. Hanya
-    // tanggal selesai yang berubah; syarat dan peraihnya tetap. Lencananya kembali ke tab Berjalan.
+    // Mengembalikan detail penolakan update (musim selesai atau syarat terkunci), atau null bila sah.
+    private function alasanTolakUpdate(Badge015 $lencana, array $data, ?string $selesaiBaru): ?array
+    {
+        if ($lencana->statusMusim() === 'selesai'
+            && ($selesaiBaru === null || $selesaiBaru < Badge015::hariIni()->toDateString())) {
+            return ['galat' => 'Musim lencana ini sudah selesai. Perpanjang tanggal selesainya dulu.'];
+        }
+
+        $ambangBaru = array_column($data['tiers'], 'ambang');
+        $tahapBerubah = $ambangBaru !== $lencana->ambangTahap();
+        $jenisBerubah = isset($data['type']) && $data['type'] !== $lencana->type;
+
+        if (! ($tahapBerubah || $jenisBerubah) || ! $this->pemeriksa->sudahAdaKemajuan($lencana)) {
+            return null;
+        }
+
+        if ($jenisBerubah) {
+            return [
+                'errors' => ['type' => 'Lencana ini sudah dicapai pengguna, jadi jenis syaratnya dikunci.'],
+                'galat' => 'Lencana ini sudah dicapai pengguna, jadi jenis syaratnya tidak bisa diganti.',
+            ];
+        }
+
+        return [
+            'errors' => ['tiers' => 'Tahap lencana ini sudah dicapai pengguna, jadi angka dan jumlah tahapnya dikunci. Warna logamnya masih bisa diganti.'],
+            'galat' => 'Tahap lencana ini sudah dicapai pengguna, jadi angka dan jumlah tahapnya tidak bisa diubah.',
+        ];
+    }
+
+    // PATCH /admin/lencana/{lencana}/musim: memperpanjang musim lencana bermusim lewat tombol
+    // "Perpanjang musim" (muncul pada lencana berpelat "Musim selesai" di tab Tayang atau Draf).
+    // Hanya tanggal selesai yang berubah; syarat dan peraihnya tetap, dan lencananya tetap di
+    // tab yang sama.
     public function perpanjang(Request $request, Badge015 $lencana): RedirectResponse
     {
         Gate::authorize('update', $lencana);
 
-        $data = $request->validate([
-            'ends_at' => ['required', 'date', 'after_or_equal:'.Badge015::hariIni()->toDateString()],
-        ], [
-            'ends_at.required' => 'Tanggal selesai musim wajib diisi.',
-            'ends_at.date' => 'Tanggal selesai musim belum benar.',
-            'ends_at.after_or_equal' => 'Tanggal selesai baru harus hari ini atau sesudahnya.',
-        ]);
-
         if (! $lencana->bermusim()) {
             return redirect()->route('lencana.index', $this->tabUntuk($lencana))->with('galat', 'Lencana ini permanen, tidak punya musim.');
         }
+
+        // Batas bawah tanggal selesai: hari ini, atau tanggal mulai musim kalau musimnya belum
+        // mulai, supaya tanggal selesai tidak pernah jatuh sebelum tanggal mulai.
+        $hariIni = Badge015::hariIni()->startOfDay();
+        $mulai = $lencana->starts_at->copy()->startOfDay();
+        $belumMulai = $mulai->gt($hariIni);
+        $batas = $belumMulai ? $mulai : $hariIni;
+
+        $data = $request->validate([
+            'ends_at' => ['required', 'date', 'after_or_equal:'.$batas->toDateString()],
+        ], [
+            'ends_at.required' => 'Tanggal selesai musim wajib diisi.',
+            'ends_at.date' => 'Tanggal selesai musim belum benar.',
+            'ends_at.after_or_equal' => $belumMulai
+                ? 'Tanggal selesai baru tidak boleh sebelum tanggal mulai musim ('.$mulai->translatedFormat('j M Y').').'
+                : 'Tanggal selesai baru harus hari ini atau sesudahnya.',
+        ]);
 
         $lencana->update(['ends_at' => $data['ends_at']]);
 
@@ -142,13 +168,19 @@ class ManajemenLencana015 extends Controller
     {
         Gate::authorize('delete', $lencana);
 
-        // Lencana yang pernah diraih tidak boleh hilang dari galeri orang yang sudah meraihnya,
-        // jadi penghapusan permanen hanya untuk lencana yang belum diraih siapa pun.
+        // Lencana yang pernah diraih tidak boleh hilang dari galeri orang yang sudah meraihnya.
+        // Tahap yang sudah dicapai juga dihitung: poin tahapnya tercatat di point_logs, dan
+        // menghapus lencananya akan meninggalkan catatan poin tanpa lencana asal.
         $peraih = $this->pemeriksa->jumlahPeraih($lencana);
 
         if ($peraih > 0) {
             return redirect()->route('lencana.index', $this->tabUntuk($lencana))
                 ->with('galat', "Lencana ini sudah diraih {$peraih} pengguna. Jadikan draf saja.");
+        }
+
+        if ($this->pemeriksa->sudahAdaKemajuan($lencana)) {
+            return redirect()->route('lencana.index', $this->tabUntuk($lencana))
+                ->with('galat', 'Sudah ada pengguna yang mencapai tahap lencana ini. Jadikan draf saja.');
         }
 
         $tab = $this->tabUntuk($lencana);

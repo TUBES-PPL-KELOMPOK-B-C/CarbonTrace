@@ -59,7 +59,7 @@ class PengingatPencatatanHarian022 extends Controller
             : 'Pengingat pukul '.$this->jamTeks($pengingat).' dimatikan.');
     }
 
-    public function destroy(Request $request, Reminder022 $pengingat): RedirectResponse
+    public function destroy(Reminder022 $pengingat): RedirectResponse
     {
         Gate::authorize('delete', $pengingat);
         $pengingat->delete();

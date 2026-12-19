@@ -130,10 +130,11 @@ class Autentikasi111 extends Controller
 
         $sebagai = $kredensial['sebagai'] ?? null;
         unset($kredensial['sebagai']);
+        $kredensial['email'] = Str::lower(trim($kredensial['email']));
 
         // 5 kali salah untuk email yang sama dari IP yang sama: dikunci 1 menit.
         // Hanya percobaan gagal yang dihitung, dan hitungan direset setelah berhasil masuk.
-        $kunci = 'masuk|'.Str::lower($kredensial['email']).'|'.$request->ip();
+        $kunci = 'masuk|'.$kredensial['email'].'|'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($kunci, self::BATAS_GAGAL)) {
             return ['Terlalu banyak percobaan masuk. Silakan coba lagi dalam '.RateLimiter::availableIn($kunci).' detik.', 429];
@@ -148,15 +149,23 @@ class Autentikasi111 extends Controller
 
         RateLimiter::clear($kunci);
 
-        // Akun nonaktif ditolak dengan pesan tersendiri, bukan pesan sandi salah.
+        // Akun nonaktif atau pilihan "Masuk sebagai" tidak sesuai peran akun.
+        $galat = $this->periksaKelayakanAkun($request, $sebagai);
+        if (! $galat) {
+            $request->session()->regenerate();
+        }
+
+        return $galat;
+    }
+
+    private function periksaKelayakanAkun(Request $request, ?string $sebagai): ?array
+    {
         if (! Auth::user()->is_active) {
             $this->akhiriSesi($request);
 
             return [self::PESAN_NONAKTIF, 403];
         }
 
-        // Pilihan "Masuk sebagai" harus cocok dengan peran akun. Sandinya sudah benar, jadi tidak
-        // dihitung sebagai percobaan gagal; pengguna cukup memilih jenis masuk yang tepat.
         if ($sebagai) {
             $admin = Auth::user()->hasAnyRole(['administrator', 'admin']);
             if ($admin !== ($sebagai === 'administrator')) {
@@ -165,8 +174,6 @@ class Autentikasi111 extends Controller
                 return [$admin ? self::PESAN_AKUN_ADMIN : self::PESAN_BUKAN_ADMIN, 403];
             }
         }
-
-        $request->session()->regenerate();
 
         return null;
     }
@@ -178,7 +185,7 @@ class Autentikasi111 extends Controller
         // Satu transaksi supaya tidak ada akun tanpa peran. Nama peran bawaan "user" mengikuti
         // seeder Modul 2 (MasterDataEmisiStubSeeder); selama perannya belum dibuat, akun tetap jadi.
         $pengguna = DB::transaction(function () use ($data) {
-            $role = Role::whereIn('name', ['user', 'pengguna'])->where('guard_name', 'web')->first()
+            $role = Role::whereIn('name', [self::PERAN_BAWAAN, 'pengguna'])->where('guard_name', 'web')->first()
                 ?? Role::firstOrCreate(['name' => 'pengguna', 'guard_name' => 'web']);
 
             $pengguna = User::create([

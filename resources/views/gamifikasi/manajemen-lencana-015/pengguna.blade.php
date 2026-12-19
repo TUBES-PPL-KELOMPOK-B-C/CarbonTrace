@@ -74,7 +74,7 @@
                         <td data-kolom="Tahap">
                             <span class="ct-tahap-pengguna">
                                 <span class="ct-opsi__logam ct-medali--{{ $lencana->logamTahap((int) $baris->tahap) }}" aria-hidden="true"></span>
-                                {{ \App\Models\Badge015::LOGAM[$lencana->logamTahap((int) $baris->tahap)] }}, tahap {{ $baris->tahap }} dari {{ $jumlahTahap }}
+                                {{ $lencana->namaTahap((int) $baris->tahap) }} · {{ \App\Models\Badge015::LOGAM[$lencana->logamTahap((int) $baris->tahap)] }}, {{ $baris->tahap }} dari {{ $jumlahTahap }} tahap
                             </span>
                         </td>
                         <td data-kolom="Terakhir naik">

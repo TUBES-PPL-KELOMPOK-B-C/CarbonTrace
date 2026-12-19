@@ -130,22 +130,28 @@ class GamifikasiTest015 extends DuskTestCase
         $this->browse(function (Browser $browser) use ($pengguna) {
             $browser->loginAs($pengguna)->visit('/lencana')
                 ->waitFor('[data-tahap-baru]')
-                ->assertSeeIn('[data-tahap-ringkas]', 'Pencatat Rajin naik ke Perak (tahap 2).')
+                ->assertSeeIn('[data-tahap-ringkas]', 'Kamu meraih Pencatat Rajin II (Perak).')
                 ->assertSeeIn('[data-tahap-ringkas]', '+10 poin')
                 ->assertPresent('.ct-jalur__titik--baru .ct-jalur__chip');
 
             // Animasinya benar-benar terpasang di Chrome, bukan hanya kelasnya. Chip poin sengaja
             // muncul lalu memudar, jadi yang diperiksa gayanya, bukan kelihatan-tidaknya saat ini.
-            [$isi, $chip] = $browser->script([
+            [$isi, $chip, $angin, $gesper] = $browser->script([
                 "return getComputedStyle(document.querySelector('[data-tahap-baru] .ct-jalur__isi')).animationName;",
                 "return getComputedStyle(document.querySelector('.ct-jalur__titik--baru .ct-jalur__chip')).animationName;",
+                "return getComputedStyle(document.querySelector('.ct-medali__ayun')).animationName;",
+                "return getComputedStyle(document.querySelector('.ct-medali__gesper')).animationName;",
             ]);
             $this->assertSame('ct-jalur-gambar', $isi);
             $this->assertSame('ct-chip-naik', $chip);
+            // Kain medali berayun tertiup angin, termasuk yang masih terkunci; gespernya diam.
+            // Di galeri, kainnya juga terbuka dari gulungan saat halaman tampil.
+            $this->assertSame('ct-medali-buka, ct-medali-ayun, ct-medali-riak', $angin);
+            $this->assertSame('none', $gesper);
 
             // Pemuatan kedua: tahapnya tetap terlihat, perayaannya tidak diulang.
             $browser->visit('/lencana')
-                ->waitForText('Perak, tahap 2 dari 4')
+                ->waitForText('Perak, 2 dari 4 tahap')
                 ->assertMissing('[data-tahap-baru]')
                 ->assertMissing('[data-tahap-ringkas]');
         });
@@ -276,10 +282,10 @@ class GamifikasiTest015 extends DuskTestCase
                 ->waitFor('#tambah-name')
                 // Tiga tahap bawaan: perunggu, perak, emas. Medali penuh memakai logam tahap terakhir.
                 ->assertAttributeContains($pratinjau, 'class', 'ct-medali--emas')
-                ->click('label[for="tambah-shape-perisai"]')
+                ->click('label[for="tambah-shape-walet"]')
                 ->click('label[for="tambah-tiers-2-logam-obsidian"]')
                 ->click('label[for="tambah-icon-mahkota"]')
-                ->assertAttributeContains($pratinjau, 'class', 'ct-medali--perisai')
+                ->assertAttributeContains($pratinjau, 'class', 'ct-medali--walet')
                 ->assertAttributeContains($pratinjau, 'class', 'ct-medali--obsidian')
                 // Contoh bingkai ikut berganti ke logam tahap terakhir.
                 ->assertAttributeContains('label[for="tambah-frame_style-gerigi"] .ct-bingkai', 'class', 'ct-bingkai--obsidian')
@@ -290,18 +296,18 @@ class GamifikasiTest015 extends DuskTestCase
             $this->isiTahap($browser, ['10', '20', '30'])
                 ->within('#modal-lencana-tambah', fn (Browser $modal) => $modal->press('Simpan'))
                 ->waitForText('Lencana ditambahkan.')
-                ->assertSeeIn('.ct-tabel-lencana', 'Bingkai Gerigi');
+                ->assertSeeIn('.ct-tabel-lencana', 'Bingkai Duri');
         });
 
         $lencana = Badge015::where('name', 'Juara Desember')->first();
-        $this->assertSame(['perisai', 'obsidian', 'mahkota', 'gerigi'], [$lencana->shape, $lencana->metal, $lencana->icon, $lencana->frame_style]);
+        $this->assertSame(['walet', 'obsidian', 'mahkota', 'gerigi'], [$lencana->shape, $lencana->metal, $lencana->icon, $lencana->frame_style]);
         $this->assertSame(['perunggu', 'perak', 'obsidian'], array_column($lencana->tahapan(), 'logam'));
     }
 
     public function test_pengguna_memakai_lalu_melepas_bingkai_dari_galeri(): void
     {
         $pengguna = $this->buatPengguna();
-        $lencana = Badge015::create(['name' => 'Juara Desember', 'icon' => 'mahkota', 'shape' => 'perisai', 'metal' => 'emas',
+        $lencana = Badge015::create(['name' => 'Juara Desember', 'icon' => 'mahkota', 'shape' => 'walet', 'metal' => 'emas',
             'frame_style' => 'aurora', 'type' => 'aktivitas', 'required_value' => 50, 'is_active' => true]);
         DB::table('badge_user')->insert(['user_id' => $pengguna->id, 'badge_id' => $lencana->id, 'earned_at' => now()]);
 
@@ -369,6 +375,74 @@ class GamifikasiTest015 extends DuskTestCase
         });
 
         $this->assertNotNull($tantangan->fresh()->closed_at);
+    }
+
+    // Hapus dua langkah: nama yang salah tidak membuka tombolnya, lalu tantangan pindah ke tab Dihapus.
+    public function test_admin_menghapus_tantangan_dengan_dua_langkah_lalu_masuk_riwayat(): void
+    {
+        $faktor = $this->siapkanMasterEmisi();
+        $admin = $this->buatAdmin();
+        $tantangan = $this->tantangan($faktor['kategoriListrik']);
+
+        $this->browse(function (Browser $browser) use ($admin, $tantangan) {
+            $browser->loginAs($admin)->visit('/admin/tantangan')
+                ->waitForTextIn('[data-panel-tab="berjalan"]', 'Pekan Hemat Listrik')
+                ->click('[data-panel-tab="berjalan"] [data-hapus-url]')
+                ->waitForText('Langkah 1 dari 2')
+                ->assertMissing('[data-hapus-kirim]')
+                ->click('[data-hapus-lanjut]')
+                ->waitForText('Langkah 2 dari 2')
+                ->assertMissing('[data-hapus-lanjut]')
+                ->type('#hapus-ketik-nama-015', 'Pekan Hemat')
+                ->assertDisabled('[data-hapus-kirim]')
+                ->keys('#hapus-ketik-nama-015', WebDriverKeys::ENTER)
+                ->pause(300);
+            $this->assertNull($tantangan->fresh()->deleted_at);
+
+            $browser->type('#hapus-ketik-nama-015', 'pekan hemat listrik')
+                ->assertEnabled('[data-hapus-kirim]')
+                ->click('[data-hapus-kirim]')
+                ->waitForText('Catatannya ada di tab Dihapus.')
+                ->assertSeeIn('[data-panel-tab="dihapus"]', 'Pekan Hemat Listrik')
+                ->assertSeeIn('[data-panel-tab="dihapus"]', $admin->name);
+        });
+
+        $this->assertSoftDeleted('challenges', ['id' => $tantangan->id]);
+    }
+
+    public function test_klik_kanan_membuka_menu_yang_sama_dengan_kolom_aksi(): void
+    {
+        $faktor = $this->siapkanMasterEmisi();
+        $admin = $this->buatAdmin();
+        $tantangan = $this->tantangan($faktor['kategoriListrik']);
+        $this->ikutkan($this->buatPengguna()->id, $tantangan->id);
+        $lencana = Badge015::create(['name' => 'Sudah Diraih', 'icon' => 'mahkota', 'type' => 'aktivitas', 'required_value' => 50, 'is_active' => true]);
+        DB::table('badge_user')->insert(['user_id' => $admin->id, 'badge_id' => $lencana->id, 'earned_at' => now()]);
+
+        $this->browse(function (Browser $browser) use ($admin, $tantangan) {
+            $browser->loginAs($admin)->visit('/admin/tantangan')
+                ->waitForTextIn('[data-panel-tab="berjalan"]', 'Pekan Hemat Listrik')
+                ->rightClick('tr[data-menu-baris] .ct-tantangan__judul')
+                ->waitFor('.ct-menu-baris');
+            $this->assertSame("Lihat peserta\nUbah\nTutup", $browser->text('.ct-menu-baris'));
+
+            $browser->keys('.ct-menu-baris__item', WebDriverKeys::ESCAPE)
+                ->waitUntilMissing('.ct-menu-baris')
+                ->rightClick('tr[data-menu-baris] .ct-tantangan__judul')
+                ->waitFor('.ct-menu-baris')
+                ->click('.ct-menu-baris__item:nth-child(2)')
+                ->waitFor('#form-tantangan-ubah-'.$tantangan->id);
+
+            // Lencana yang sudah diraih: alasannya langsung muncul, dan draf ditawarkan.
+            $browser->visit('/admin/lencana')
+                ->waitFor('[data-hapus-ditolak]')
+                ->click('[data-hapus-ditolak]')
+                ->waitForText('Sudah diraih 1 pengguna')
+                ->click('[data-ditolak-draf]')
+                ->waitForText('Lencana dijadikan draf.');
+        });
+
+        $this->assertFalse((bool) Badge015::first()->is_active);
     }
 
     // Laporan dampak: dari tab Berakhir ke halaman peserta, lalu kartunya ditumpuk di layar sempit.
@@ -451,8 +525,8 @@ class GamifikasiTest015 extends DuskTestCase
                 ->assertSee('5 kg CO2e/hari')
                 ->assertSee('4 kg CO2e/hari');
 
-            $lebar = $browser->script("return document.querySelector('{$isi} .ct-kemajuan__batang').style.width;")[0];
-            $this->assertSame('20%', $lebar);
+            $lebar = $browser->script("return document.querySelector('{$isi} [data-batang-kini]').style.width;")[0];
+            $this->assertSame('80%', $lebar, '4 dari 5 kg: batang Sekarang digambar pada skala emisi sebelum ikut');
         });
     }
 
@@ -466,8 +540,15 @@ class GamifikasiTest015 extends DuskTestCase
         $this->browse(function (Browser $browser) use ($pengguna, $tantangan) {
             $modal = '#modal-mundur-'.$tantangan->id;
 
+            $tombol = '[data-buka-modal="modal-mundur-'.$tantangan->id.'"]';
+
+            // Tombol digulir ke tengah dulu: tanpa itu WebDriver hanya menggulir sampai tepi bawah
+            // layar, tempat bilah navigasi bawah menutupi tombolnya dan menerima kliknya.
             $browser->loginAs($pengguna)->visit('/tantangan-saya')
-                ->click('[data-buka-modal="modal-mundur-'.$tantangan->id.'"]')
+                ->waitFor($tombol)
+                ->script("document.querySelector('{$tombol}').scrollIntoView({block: 'center'});");
+
+            $browser->click($tombol)
                 ->waitFor($modal)
                 ->assertSeeIn($modal, 'Poin yang sudah kamu peroleh tidak ditarik kembali')
                 ->within($modal, fn (Browser $m) => $m->press('Ya, mundur'))
@@ -492,6 +573,11 @@ class GamifikasiTest015 extends DuskTestCase
         $faktor = $this->siapkanMasterEmisi();
         $admin = $this->buatAdmin();
         $pengguna = $this->buatPengguna();
+        // Rak medali hanya berisi lencana yang sudah diraih, jadi beri pengguna beberapa lencana
+        // supaya kolom raknya bisa dihitung.
+        foreach (Badge015::limit(7)->pluck('id') as $idLencana) {
+            DB::table('badge_user')->insert(['user_id' => $pengguna->id, 'badge_id' => $idLencana, 'earned_at' => now()]);
+        }
 
         foreach (['Pekan Hemat Listrik', 'Bulan Tanpa Motor', 'Dapur Rendah Emisi'] as $judul) {
             $tantangan = $this->tantangan($faktor['kategoriListrik'], ['title' => $judul]);

@@ -29,22 +29,18 @@ class SimpanManajemenLencana015 extends FormRequest
     protected function prepareForValidation(): void
     {
         $gabung = [];
+        $requiredValue = $this->input('required_value');
 
-        // Orang Indonesia menulis 150,5 bukan 150.5.
-        if (is_string($this->input('required_value'))) {
-            $gabung['required_value'] = str_replace(',', '.', trim($this->input('required_value')));
+        if (is_string($requiredValue)) {
+            $gabung['required_value'] = $this->normalisasiDesimal($requiredValue);
         }
 
-        if (is_array($this->input('tiers'))) {
-            $gabung['tiers'] = array_values(array_map(fn ($baris) => [
-                'ambang' => is_string($baris['ambang'] ?? null)
-                    ? str_replace(',', '.', trim($baris['ambang']))
-                    : ($baris['ambang'] ?? null),
-                'logam' => $baris['logam'] ?? null,
-            ], array_filter($this->input('tiers'), 'is_array')));
+        $tiers = $this->normalisasiTahap($this->input('tiers'));
+
+        if ($tiers !== null) {
+            $gabung['tiers'] = $tiers;
         }
 
-        // Tombol Permanen membuang tanggal yang mungkin tertinggal di isian yang disembunyikan.
         if ($this->input('masa') === 'permanen') {
             $gabung['starts_at'] = null;
             $gabung['ends_at'] = null;
@@ -56,9 +52,24 @@ class SimpanManajemenLencana015 extends FormRequest
         }
 
         $this->merge($gabung);
+        $this->mergeIfMissing(['shape' => Badge015::bentukUntukJenis($this->input('type'))]);
+    }
 
-        // Formulir lama dan klien API yang belum mengirim medali mendapat rupa bawaan.
-        $this->mergeIfMissing(['shape' => 'bulat']);
+    private function normalisasiDesimal(mixed $nilai): mixed
+    {
+        return is_string($nilai) ? str_replace(',', '.', trim($nilai)) : $nilai;
+    }
+
+    private function normalisasiTahap(mixed $tiers): ?array
+    {
+        if (! is_array($tiers)) {
+            return null;
+        }
+
+        return array_values(array_map(fn (array $baris) => [
+            'ambang' => $this->normalisasiDesimal($baris['ambang'] ?? null),
+            'logam' => $baris['logam'] ?? null,
+        ], array_filter($tiers, 'is_array')));
     }
 
     public function rules(): array
@@ -99,6 +110,12 @@ class SimpanManajemenLencana015 extends FormRequest
     public function after(): array
     {
         return [function (Validator $validator) {
+            // Template acara musiman hanya untuk lencana yang punya musim.
+            if (Badge015::bingkaiMusiman($this->input('frame_style')) && ! $this->filled('starts_at')
+                && ! $validator->errors()->has('frame_style')) {
+                $validator->errors()->add('frame_style', 'Bingkai Mesir hanya untuk lencana bermusim. Pilih Bermusim di Masa berlaku, atau pilih bingkai lain.');
+            }
+        }, function (Validator $validator) {
             if ($this->jalurLama() || $validator->errors()->hasAny(['tiers', 'tiers.*'])) {
                 return;
             }
@@ -145,9 +162,9 @@ class SimpanManajemenLencana015 extends FormRequest
             'tiers.*.logam.required' => 'Pilih warna logam tahap :position.',
             'tiers.*.logam.in' => 'Warna logam tahap :position belum benar.',
             'shape.required' => 'Bentuk medali wajib dipilih.',
-            'shape.in' => 'Bentuk medali belum benar. Pilih bulat, perisai, heksagon, atau bintang.',
+            'shape.in' => 'Bentuk medali belum benar. Pilih runcing, datar, lengkung, ekor walet, atau zigzag.',
             'metal.in' => 'Warna logam belum benar. Pilih perunggu, perak, emas, zamrud, atau obsidian.',
-            'frame_style.in' => 'Template bingkai belum benar. Pilih tanpa bingkai, cincin, daun, gerigi, orbit, atau aurora.',
+            'frame_style.in' => 'Template bingkai belum benar. Pilih tanpa bingkai, mahkota, daun, duri, kompas, sayap, atau mesir.',
             'masa.in' => 'Pilih Permanen atau Bermusim.',
             'starts_at.date' => 'Tanggal mulai musim belum benar.',
             'starts_at.required_with' => 'Isi juga tanggal mulai musim, atau pilih Permanen.',

@@ -48,9 +48,7 @@
                 @endif
             </p>
             <div class="lj-unduh__kemajuan" data-unduh-kemajuan hidden>
-                <div class="lj-kemajuan" role="progressbar" aria-label="Kemajuan penyusunan PDF" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                    <span data-unduh-batang style="width: 0%"></span>
-                </div>
+                <progress class="lj-kemajuan" data-unduh-batang value="0" max="100" aria-label="Kemajuan penyusunan PDF">0%</progress>
                 <span class="lj-unduh__persen" data-unduh-persen aria-hidden="true">0%</span>
             </div>
             <p class="tg-gagal" data-unduh-galat role="alert" hidden></p>

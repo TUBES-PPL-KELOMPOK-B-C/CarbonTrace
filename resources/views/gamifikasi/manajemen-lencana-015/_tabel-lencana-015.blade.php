@@ -9,7 +9,7 @@
             $ringkas = $pengguna[$lencana->id] ?? ['meraih' => 0, 'menuju' => 0];
             $musimSelesai = $lencana->statusMusim() === 'selesai';
         @endphp
-        <tr @class(['ct-tabel-lencana__baris--nonaktif' => ! $lencana->is_active])>
+        <tr @class(['ct-tabel-lencana__baris--nonaktif' => ! $lencana->is_active]) data-menu-baris="{{ $lencana->name }}">
             <td data-kolom="Lencana">
                 <div class="ct-tabel-lencana__nama">
                     @include('gamifikasi.manajemen-lencana-015._medali-015', ['lencana' => $lencana, 'ukuran' => 'kecil'])
@@ -50,6 +50,7 @@
                     @csrf
                     @method('PATCH')
                     <button type="submit" role="switch" class="ct-saklar"
+                            data-menu-aksi="{{ $lencana->is_active ? 'Jadikan draf' : 'Tayangkan' }}"
                             aria-checked="{{ $lencana->is_active ? 'true' : 'false' }}"
                             aria-label="{{ $lencana->is_active ? 'Jadikan draf' : 'Tayangkan' }} {{ $lencana->name }}"
                             title="{{ $lencana->is_active ? 'Tayang. Klik untuk menjadikan draf' : 'Draf. Klik untuk menayangkan' }}">
@@ -60,28 +61,41 @@
             <td data-kolom="Aksi">
                 <div class="ct-tantangan__aksi">
                     @if ($musimSelesai)
-                        <x-tombol varian="sekunder" data-buka-modal="modal-lencana-perpanjang-{{ $lencana->id }}">
+                        <x-tombol varian="sekunder" data-menu-aksi="Perpanjang musim" data-buka-modal="modal-lencana-perpanjang-{{ $lencana->id }}">
                             Perpanjang musim
                         </x-tombol>
                     @else
-                        <x-tombol varian="sekunder" data-buka-modal="modal-lencana-ubah-{{ $lencana->id }}">
+                        <x-tombol varian="sekunder" data-menu-aksi="Ubah" data-buka-modal="modal-lencana-ubah-{{ $lencana->id }}">
                             Ubah
                         </x-tombol>
                     @endif
 
-                    {{-- Lencana yang sudah diraih tidak bisa dihapus permanen. Tombolnya tetap
-                         ada supaya admin melihat alasannya, bukan hilang tanpa penjelasan. --}}
-                    <form method="POST" action="{{ route('lencana.destroy', $lencana) }}"
-                          data-konfirmasi="Hapus lencana {{ $lencana->name }} secara permanen?">
-                        @csrf
-                        @method('DELETE')
-                        <x-tombol varian="bahaya" tipe="submit"
-                                  title="{{ $ringkas['meraih'] > 0
-                                      ? 'Sudah diraih '.$ringkas['meraih'].' pengguna, jadikan draf saja'
-                                      : 'Hapus lencana ini' }}">
+                    {{-- Lencana yang sudah diraih atau tahapnya sudah dicapai tidak bisa dihapus permanen. Tombolnya tetap
+                         ada, berwarna kelabu, dan menjelaskan alasannya saat diklik, bukan hilang begitu saja. --}}
+                    @if ($ringkas['meraih'] > 0 || $ringkas['menuju'] > 0)
+                        @php
+                            $alasan = $ringkas['meraih'] > 0
+                                ? 'Sudah diraih '.$ringkas['meraih'].' pengguna'
+                                : $ringkas['menuju'].' pengguna sudah mencapai tahapnya';
+                            $saran = $lencana->is_active ? ', jadikan draf saja' : '. Lencana ini sudah berstatus draf';
+                        @endphp
+                        <x-tombol varian="sekunder" class="ct-aksi-terkunci" data-menu-aksi="Hapus (tidak bisa)"
+                                  :data-hapus-nama="$lencana->name"
+                                  :data-hapus-ditolak="$alasan.$saran.'. Lencana draf hilang dari galeri, tetapi tetap terlihat oleh yang sudah meraihnya.'"
+                                  :title="$alasan.$saran">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
                             Hapus
                         </x-tombol>
-                    </form>
+                    @else
+                        <x-tombol varian="bahaya" data-menu-aksi="Hapus"
+                                  :data-hapus-url="route('lencana.destroy', $lencana)"
+                                  :data-hapus-nama="$lencana->name"
+                                  data-hapus-akibat="Lencana ini dihapus permanen dan tidak bisa dikembalikan. Kalau hanya ingin menyembunyikannya, jadikan draf."
+                                  title="Hapus lencana ini">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>
+                            Hapus
+                        </x-tombol>
+                    @endif
                 </div>
             </td>
         </tr>

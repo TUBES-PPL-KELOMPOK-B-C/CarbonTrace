@@ -14,6 +14,8 @@ use Illuminate\View\View;
 
 class PapanPeringkatKomunitas314 extends Controller
 {
+    private const PER_HALAMAN = 10;
+
     /**
      * Menampilkan halaman utama papan peringkat komunitas.
      */
@@ -35,11 +37,10 @@ class PapanPeringkatKomunitas314 extends Controller
         // Ambil 3 besar untuk podium
         $podium = array_slice($hasil, 0, 3);
 
-        // Paginasi manual untuk tabel (10 per halaman)
-        $perHalaman = 10;
-        $offset = ($halaman - 1) * $perHalaman;
-        $dataTabel = array_slice($hasil, $offset, $perHalaman);
-        $totalHalaman = max(1, (int) ceil($totalPeserta / $perHalaman));
+        // Paginasi konsisten memakai konstanta PER_HALAMAN
+        $offset = ($halaman - 1) * self::PER_HALAMAN;
+        $dataTabel = array_slice($hasil, $offset, self::PER_HALAMAN);
+        $totalHalaman = max(1, (int) ceil($totalPeserta / self::PER_HALAMAN));
 
         // Muat bingkai avatar sekaligus dalam 1 query agar tidak terjadi N+1
         $idPenggunaTampil = collect($podium)
@@ -79,13 +80,15 @@ class PapanPeringkatKomunitas314 extends Controller
         $currentUser = auth()->user();
         $posisiSaya = $this->temukanPosisiSaya($hasil, $currentUser, $totalPeserta);
 
-        // Paginasi jika diminta, default ambil 20
-        $perHalaman = 20;
-        $offset = ($halaman - 1) * $perHalaman;
-        $dataSlice = array_slice($hasil, $offset, $perHalaman);
+        // Ambil 3 besar untuk podium & irisan tabel konsisten dengan PER_HALAMAN
+        $podium = array_slice($hasil, 0, 3);
+        $offset = ($halaman - 1) * self::PER_HALAMAN;
+        $dataSlice = array_slice($hasil, $offset, self::PER_HALAMAN);
+        $totalHalaman = max(1, (int) ceil($totalPeserta / self::PER_HALAMAN));
 
-        // Sertakan bingkai avatar untuk setiap peserta dalam 1 query
-        $idPengguna = collect($dataSlice)
+        // Sertakan bingkai avatar untuk podium, tabel, dan pengguna aktif dalam 1 query (anti N+1)
+        $idPengguna = collect($podium)
+            ->merge($dataSlice)
             ->pluck('user_id')
             ->when($currentUser, fn ($c) => $c->push($currentUser->id));
         $bingkaiPeta = $bingkaiService->untukBanyak($idPengguna);
@@ -100,9 +103,17 @@ class PapanPeringkatKomunitas314 extends Controller
             ? $this->formatBingkai($bingkaiPeta[$currentUser->id] ?? null)
             : null;
 
+        $podiumHtml = view('akun-dan-administrasi-pengguna.papan-peringkat-komunitas-314._podium', [
+            'podium' => $podium,
+            'bingkaiPeta' => $bingkaiPeta,
+        ])->render();
+
         return response()->json([
             'periode' => $periode,
             'urut' => $urut,
+            'halaman' => $halaman,
+            'total_halaman' => $totalHalaman,
+            'podium_html' => $podiumHtml,
             'data' => $dataDenganBingkai,
             'saya' => $posisiSaya,
             'total_peserta' => $totalPeserta,

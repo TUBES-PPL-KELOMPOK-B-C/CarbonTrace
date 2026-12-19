@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FormatGamifikasi015;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -40,6 +41,7 @@ class ChallengeUser015 extends Pivot
         'baseline_emission',
         'baseline_is_fallback',
         'current_avg',
+        'calculated_at',
         'joined_at',
     ];
 
@@ -50,6 +52,7 @@ class ChallengeUser015 extends Pivot
             'baseline_emission' => 'decimal:4',
             'baseline_is_fallback' => 'boolean',
             'current_avg' => 'decimal:4',
+            'calculated_at' => 'datetime',
             'joined_at' => 'datetime',
         ];
     }
@@ -97,6 +100,16 @@ class ChallengeUser015 extends Pivot
         return $this->status === 'mundur';
     }
 
+    public function akhirTantanganTimestamp(): int
+    {
+        return $this->tantangan->end_date->getTimestamp();
+    }
+
+    public function mulaiTantanganTimestamp(): int
+    {
+        return $this->tantangan->start_date->getTimestamp();
+    }
+
     // "5,2 kg CO2e" — angka emisi harian untuk kartu; null kalau belum dihitung penjadwal.
     public static function emisiTerbaca(mixed $nilai): ?string
     {
@@ -104,18 +117,23 @@ class ChallengeUser015 extends Pivot
             return null;
         }
 
-        return rtrim(rtrim(number_format((float) $nilai, 2, ',', '.'), '0'), ',').' kg CO2e';
+        return FormatGamifikasi015::angka($nilai).' kg CO2e';
+    }
+
+    // "Terakhir dihitung 11 Des, 00.30" untuk kartu; null kalau belum pernah dihitung sejak
+    // mendaftar. Jam ditulis dengan titik, mengikuti penulisan waktu bahasa Indonesia.
+    public function dihitungTerbaca(): ?string
+    {
+        if ($this->calculated_at === null) {
+            return null;
+        }
+
+        return FormatGamifikasi015::waktuWib($this->calculated_at, false);
     }
 
     // "62,5%" — dipakai batang kemajuan dan padanan teksnya.
     public function kemajuanTerbaca(): string
     {
-        $angka = (float) $this->progress;
-
-        $teks = $angka == (int) $angka
-            ? number_format($angka, 0, ',', '.')
-            : rtrim(rtrim(number_format($angka, 2, ',', '.'), '0'), ',');
-
-        return $teks.'%';
+        return FormatGamifikasi015::angka($this->progress).'%';
     }
 }

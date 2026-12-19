@@ -225,4 +225,62 @@ class ManajemenPenggunaTest314 extends TestCase
 
         $response->assertSessionHasErrors('email');
     }
+
+    /**
+     * Serah terima peran administrator ke akun nonaktif harus ditolak agar sistem tidak kehilangan admin aktif.
+     */
+    public function test_serah_terima_administrator_ke_akun_nonaktif_ditolak(): void
+    {
+        $akunNonaktif = User314::factory()->create([
+            'role_id' => $this->userRoleId,
+            'is_active' => false,
+        ]);
+        $akunNonaktif->assignRole('pengguna');
+
+        $response = $this->actingAs($this->admin)->patch("/admin/pengguna/{$akunNonaktif->id}/peran", [
+            'role_id' => $this->adminRoleId,
+        ]);
+
+        $response->assertSessionHasErrors('peran');
+        $this->assertEquals($this->adminRoleId, $this->admin->fresh()->role_id);
+        $this->assertEquals($this->userRoleId, $akunNonaktif->fresh()->role_id);
+    }
+
+    /**
+     * Pencarian karakter wildcard '%' di-escape sehingga tidak menampilkan semua pengguna.
+     */
+    public function test_pencarian_persen_tidak_menampilkan_semua_pengguna(): void
+    {
+        User314::factory()->create([
+            'role_id' => $this->userRoleId,
+            'name' => 'Diskon 50% Hemat',
+            'email' => 'diskon@carbontrace.id',
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($this->admin)->get('/admin/pengguna?cari=%25');
+        $response->assertStatus(200);
+        $response->assertSee('Diskon 50% Hemat');
+        $response->assertDontSee($this->penggunaBiasa->email);
+    }
+
+    /**
+     * Admin menambah akun dengan surel huruf besar dinormalkan dan disimpan huruf kecil.
+     */
+    public function test_admin_menambah_akun_dengan_surel_huruf_besar_disimpan_huruf_kecil(): void
+    {
+        $response = $this->actingAs($this->admin)->post('/admin/pengguna', [
+            'name' => 'Pengguna Huruf Besar',
+            'email' => '  Budi.Besar@CarbonTrace.ID  ',
+            'password' => 'Password123!',
+            'role_id' => $this->userRoleId,
+        ]);
+
+        $response->assertRedirect('/admin/pengguna');
+        $response->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('users', [
+            'email' => 'budi.besar@carbontrace.id',
+            'name' => 'Pengguna Huruf Besar',
+        ]);
+    }
 }

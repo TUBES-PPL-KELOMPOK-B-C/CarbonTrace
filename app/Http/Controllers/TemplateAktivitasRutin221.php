@@ -5,8 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SimpanTemplateAktivitasRutin221;
 use App\Models\Activitie221;
 use App\Models\ActivityTemplate221;
-use App\Models\Category;
-use App\Models\EmissionFactor;
 use App\Services\EmissionCalculatorService221;
 use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -30,7 +28,7 @@ class TemplateAktivitasRutin221 extends Controller
         $userId = auth()->id();
 
         $templates = ActivityTemplate221::with(['emissionFactor.category'])
-            ->where('user_id', $userId)
+            ->milikPengguna($userId)
             ->orderBy('name', 'asc')
             ->get();
 
@@ -38,26 +36,16 @@ class TemplateAktivitasRutin221 extends Controller
         foreach ($templates as $t) {
             if ($t->emissionFactor && $t->emissionFactor->is_active) {
                 $hasil = $this->calculator->calculate($t->emissionFactor, (float) $t->amount, auth()->user());
-                if (abs((float) $t->estimated_emission - (float) $hasil['emisi_persis']) > 0.0001) {
+                if ($t->perluSegarkanEmisi((float) $hasil['emisi_persis'])) {
                     $t->update(['estimated_emission' => $hasil['emisi_persis']]);
                 }
             }
         }
 
-        $kategoriList = Category::where('is_active', true)
-            ->with(['emissionFactors' => fn ($q) => $q->where('is_active', true)])
-            ->get();
-
-        $faktorEmisiList = EmissionFactor::where('is_active', true)
-            ->with('category')
-            ->get();
-
         return view('pencatatan-aktivitas.template-aktivitas-rutin-221.index', [
             'templates' => $templates,
-            'kategoriList' => $kategoriList,
-            'faktorEmisiList' => $faktorEmisiList,
             'bukaFormulir' => $request->get('buka') === 'buat',
-        ]);
+        ] + $this->calculator->daftarPilihanAktif());
     }
 
     /**
@@ -65,26 +53,12 @@ class TemplateAktivitasRutin221 extends Controller
      */
     public function store(SimpanTemplateAktivitasRutin221 $request): RedirectResponse
     {
-        $validated = $request->validated();
-        $user = auth()->user();
+        $atribut = $this->siapkanAtributTemplate($request);
 
-        // Hitung estimasi emisi
-        $hasil = $this->calculator->calculate(
-            $validated['emission_factor_id'],
-            (float) $validated['amount'],
-            $user
-        );
-
-        ActivityTemplate221::create([
-            'user_id' => $user->id,
-            'emission_factor_id' => $validated['emission_factor_id'],
-            'name' => $validated['name'],
-            'amount' => round((float) $validated['amount'], 4),
-            'estimated_emission' => $hasil['emisi_persis'],
-        ]);
+        ActivityTemplate221::create($atribut + ['user_id' => auth()->id()]);
 
         return redirect()->route('template.index')
-            ->with('sukses', "Template {$validated['name']} berhasil disimpan.");
+            ->with('sukses', "Template {$atribut['name']} berhasil disimpan.");
     }
 
     /**
@@ -94,24 +68,27 @@ class TemplateAktivitasRutin221 extends Controller
     {
         $this->authorize('update', $template);
 
-        $validated = $request->validated();
-        $user = auth()->user();
+        $template->update($this->siapkanAtributTemplate($request));
 
+        return redirect()->route('template.index')
+            ->with('sukses', "Template {$template->name} berhasil diperbarui.");
+    }
+
+    private function siapkanAtributTemplate(SimpanTemplateAktivitasRutin221 $request): array
+    {
+        $validated = $request->validated();
         $hasil = $this->calculator->calculate(
             $validated['emission_factor_id'],
             (float) $validated['amount'],
-            $user
+            auth()->user(),
         );
 
-        $template->update([
+        return [
             'emission_factor_id' => $validated['emission_factor_id'],
             'name' => $validated['name'],
             'amount' => round((float) $validated['amount'], 4),
             'estimated_emission' => $hasil['emisi_persis'],
-        ]);
-
-        return redirect()->route('template.index')
-            ->with('sukses', "Template {$template->name} berhasil diperbarui.");
+        ];
     }
 
     /**
@@ -147,14 +124,9 @@ class TemplateAktivitasRutin221 extends Controller
         // Hitung nilai emisi hari ini
         $hasil = $this->calculator->calculate($factor, (float) $template->amount, $user);
 
-        Activitie221::create([
-            'user_id' => $user->id,
-            'emission_factor_id' => $template->emission_factor_id,
-            'amount' => $template->amount,
-            'emission' => $hasil['emisi_persis'],
-            'activity_date' => Carbon::today()->toDateString(),
-            'note' => "Dicatat dari template: {$template->name}",
-        ]);
+        Activitie221::create(
+            $template->jadikanPayloadAktivitas($user->id, (float) $hasil['emisi_persis'], Carbon::today()->toDateString())
+        );
 
         return redirect()->route('template.index')
             ->with('sukses', "Tercatat dari template {$template->name}.");

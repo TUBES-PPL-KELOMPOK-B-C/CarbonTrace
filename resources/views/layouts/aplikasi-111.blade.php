@@ -79,7 +79,7 @@
             // agar sidebar tetap ringkas; submenu yang rutenya belum terdaftar otomatis tampil redup.
             ['Kelola Edukasi', null, 'edukasi', null, [
                 ['Kelola Artikel', 'artikel-edukasi.index', 'edukasi', 'artikel-edukasi.*'],
-                ['Rekomendasi Aksi', 'rekom.index', 'rekomendasi', 'rekom.*'],
+                ['Rekomendasi Aksi', 'rekomendasi-aksi.index', 'rekomendasi', 'rekom.*|rekomendasi-aksi.*'],
                 ['Pengumuman', 'umum.index', 'pengumuman', 'umum.*'],
                 ['Moderasi Balasan', 'balasan.antrean', 'balasan', 'balasan.*'],
             ]],
@@ -250,10 +250,10 @@
                     <button type="button" class="ap-lonceng" aria-expanded="false" aria-controls="ap-notif-panel" data-notif-tombol
                             aria-label="Notifikasi{{ $belumDibaca ? ', '.$belumDibaca.' belum dibaca' : '' }}">
                         <svg class="ap-ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
-                        @if ($belumDibaca)
-                            <span class="ap-lonceng__jumlah" aria-hidden="true">{{ $belumDibaca > 9 ? '9+' : $belumDibaca }}</span>
-                        @endif
                     </button>
+                    @if ($belumDibaca)
+                        <span class="ap-lonceng__jumlah" aria-hidden="true">{{ $belumDibaca > 9 ? '9+' : $belumDibaca }}</span>
+                    @endif
                     <div class="ap-notif__panel" id="ap-notif-panel" data-notif-panel hidden>
                         <div class="ap-notif__kepala">
                             <p class="ap-notif__judul">Notifikasi</p>

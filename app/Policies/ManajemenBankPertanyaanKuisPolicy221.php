@@ -18,7 +18,7 @@ class ManajemenBankPertanyaanKuisPolicy221
         return $this->isAdmin($user);
     }
 
-    public function view(User $user, QuizQuestion221 $quizQuestion221): bool
+    public function view(User $user): bool
     {
         return $this->isAdmin($user);
     }
@@ -28,7 +28,7 @@ class ManajemenBankPertanyaanKuisPolicy221
         return $this->isAdmin($user);
     }
 
-    public function update(User $user, QuizQuestion221 $quizQuestion221): bool
+    public function update(User $user): bool
     {
         return $this->isAdmin($user);
     }

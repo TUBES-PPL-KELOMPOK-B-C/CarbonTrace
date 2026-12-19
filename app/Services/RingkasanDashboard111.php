@@ -2,7 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\User;
+use App\Models\User314;
+use App\Models\Announcement365;
 use App\Services\RingkasanTarget022;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -26,7 +27,7 @@ class RingkasanDashboard111
     /** @var array<string, true> */
     private array $tabel = [];
 
-    public function untuk(User $pengguna, ?Carbon $hariIni = null): array
+    public function untuk(User314 $pengguna, ?Carbon $hariIni = null): array
     {
         $hariIni ??= Carbon::now(self::ZONA_WAKTU)->startOfDay();
         // Satu kueri untuk mengetahui tabel mana yang sudah ada, bukan satu kueri per tabel.
@@ -47,43 +48,62 @@ class RingkasanDashboard111
     }
 
     // Emisi hari ini dan bulan ini dalam satu kueri.
-    private function emisi(User $pengguna, Carbon $hariIni): array
+    private function emisi(User314 $pengguna, Carbon $hariIni): array
     {
         if (! $this->ada('activities')) {
             return ['hariIni' => 0.0, 'bulanIni' => 0.0, 'jumlahCatatan' => 0, 'garisDasar' => null, 'soalKuis' => 0];
         }
 
-        $kueri = DB::table('activities')
-            ->where('user_id', $pengguna->id);
+        $adaKuis = $this->ada('onboarding_results') && $this->ada('quiz_questions');
+        $baris = $this->muatRingkasanEmisi((int) $pengguna->id, $adaKuis, $this->batasTanggalEmisi($hariIni));
+
+        return $this->susunRingkasanEmisi((array) $baris, $adaKuis);
+    }
+
+    /** @return array{0: string, 1: string, 2: string} */
+    private function batasTanggalEmisi(Carbon $hariIni): array
+    {
+        return [
+            $hariIni->toDateString(),
+            $hariIni->copy()->startOfMonth()->toDateString(),
+            $hariIni->copy()->endOfMonth()->toDateString(),
+        ];
+    }
+
+    /** @param array{0: string, 1: string, 2: string} $batas */
+    private function muatRingkasanEmisi(int $penggunaId, bool $adaKuis, array $batas): ?object
+    {
+        $kueri = DB::table('activities')->where('user_id', $penggunaId);
 
         // KF-25: garis dasar kuis awal ikut dihitung di kueri yang sama lewat subkueri.
-        $adaKuis = $this->ada('onboarding_results') && $this->ada('quiz_questions');
         if ($adaKuis) {
-            $kueri->selectRaw('(SELECT SUM(o.score) FROM onboarding_results o JOIN quiz_questions q ON q.id = o.quiz_question_id AND q.is_active = ? WHERE o.user_id = ?) as garis_dasar', [true, $pengguna->id])
+            $kueri->selectRaw('(SELECT SUM(o.score) FROM onboarding_results o JOIN quiz_questions q ON q.id = o.quiz_question_id AND q.is_active = ? WHERE o.user_id = ?) as garis_dasar', [true, $penggunaId])
                 ->selectRaw('(SELECT COUNT(*) FROM quiz_questions WHERE is_active = ?) as soal_kuis', [true]);
         }
 
-        $baris = $kueri
+        return $kueri
             ->selectRaw('COUNT(*) as jumlah')
-            ->selectRaw('COALESCE(SUM(CASE WHEN activity_date = ? THEN emission ELSE 0 END), 0) as hari_ini', [$hariIni->toDateString()])
-            ->selectRaw('COALESCE(SUM(CASE WHEN activity_date BETWEEN ? AND ? THEN emission ELSE 0 END), 0) as bulan_ini', [
-                $hariIni->copy()->startOfMonth()->toDateString(),
-                $hariIni->copy()->endOfMonth()->toDateString(),
-            ])
+            ->selectRaw('COALESCE(SUM(CASE WHEN activity_date = ? THEN emission ELSE 0 END), 0) as hari_ini', [$batas[0]])
+            ->selectRaw('COALESCE(SUM(CASE WHEN activity_date BETWEEN ? AND ? THEN emission ELSE 0 END), 0) as bulan_ini', [$batas[1], $batas[2]])
             ->first();
+    }
+
+    private function susunRingkasanEmisi(array $data, bool $adaKuis): array
+    {
+        $garisDasar = $data['garis_dasar'] ?? null;
 
         return [
-            'hariIni' => (float) $baris->hari_ini,
-            'bulanIni' => (float) $baris->bulan_ini,
-            'jumlahCatatan' => (int) $baris->jumlah,
-            'garisDasar' => $adaKuis && $baris->garis_dasar !== null ? round((float) $baris->garis_dasar, 2) : null,
-            'soalKuis' => $adaKuis ? (int) $baris->soal_kuis : 0,
+            'hariIni' => (float) ($data['hari_ini'] ?? 0),
+            'bulanIni' => (float) ($data['bulan_ini'] ?? 0),
+            'jumlahCatatan' => (int) ($data['jumlah'] ?? 0),
+            'garisDasar' => $adaKuis && $garisDasar !== null ? round((float) $garisDasar, 2) : null,
+            'soalKuis' => $adaKuis ? (int) ($data['soal_kuis'] ?? 0) : 0,
         ];
     }
 
     // Sisa kuota target yang sedang berjalan. Tanpa target berjalan: null, supaya kartunya
     // menampilkan tombol "Tetapkan Target", bukan angka nol yang membingungkan.
-    private function target(User $pengguna): ?array
+    private function target(User314 $pengguna): ?array
     {
         if (! $this->ada('targets')) {
             return null;
@@ -103,7 +123,7 @@ class RingkasanDashboard111
 
     // EcoPoint: kolom users.points bila sudah ada (modul Gamifikasi yang mengisinya),
     // kalau belum, jumlah dari point_logs, kalau belum juga, nol.
-    private function poin(User $pengguna): int
+    private function poin(User314 $pengguna): int
     {
         $poinUser = (int) $pengguna->getAttribute('points');
         if ($poinUser > 0) {
@@ -115,7 +135,7 @@ class RingkasanDashboard111
             : 0;
     }
 
-    private function aktivitasTerbaru(User $pengguna): Collection
+    private function aktivitasTerbaru(User314 $pengguna): Collection
     {
         if (! $this->ada('activities')) {
             return collect();
@@ -147,14 +167,11 @@ class RingkasanDashboard111
             return null;
         }
 
-        $tanggal = $hariIni->toDateString();
-
-        return DB::table('announcements')
-            ->where('start_date', '<=', $tanggal)
-            ->where('end_date', '>=', $tanggal)
+        return Announcement365::query()
+            ->active($hariIni->toDateString())
             ->orderByDesc('start_date')
             ->orderByDesc('id')
-            ->first(['title', 'content']);
+            ->first(['id', 'title', 'content', 'updated_at']);
     }
 
     private function ada(string $tabel): bool

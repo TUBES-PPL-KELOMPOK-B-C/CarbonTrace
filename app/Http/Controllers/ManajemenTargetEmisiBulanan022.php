@@ -22,25 +22,10 @@ class ManajemenTargetEmisiBulanan022 extends Controller
 
     public function index(Request $request): View
     {
-        $pengguna = $request->user();
-        $hariIni = RingkasanTarget022::hariIni()->toDateString();
-        $semua = Target022::where('user_id', $pengguna->id)->orderByDesc('period_start')->get();
-
-        // Target yang periodenya sudah lewat otomatis pindah ke riwayat, tanpa disimpan statusnya.
-        $berjalan = $semua->first(fn ($t) => $t->period_start <= $hariIni && $t->period_end >= $hariIni);
-        $akanDatang = $semua->filter(fn ($t) => $t->period_start > $hariIni)->sortBy('period_start')->values();
-        $riwayat = $semua->filter(fn ($t) => $t->period_end < $hariIni)->values();
-
-        // Seluruh target diringkas dengan satu kueri ke tabel activities, berapa pun jumlahnya.
-        $ringkas = $this->ringkasan->ringkasBanyak($semua);
-
-        return view('target-pengingat-dan-laporan.manajemen-target-emisi-bulanan-022.index', [
-            'berjalan' => $berjalan,
-            'ringkasanBerjalan' => $berjalan ? $ringkas[$berjalan->id] : null,
-            'akanDatang' => $akanDatang->map(fn ($t) => [$t, $ringkas[$t->id]]),
-            'riwayat' => $riwayat->map(fn ($t) => [$t, $ringkas[$t->id]]),
-            'saran' => $berjalan ? null : $this->ringkasan->saranBatas($pengguna),
-        ]);
+        return view(
+            'target-pengingat-dan-laporan.manajemen-target-emisi-bulanan-022.index',
+            $this->ringkasan->halamanPengguna($request->user()),
+        );
     }
 
     public function store(SimpanManajemenTargetEmisiBulanan022 $request): RedirectResponse
@@ -94,7 +79,7 @@ class ManajemenTargetEmisiBulanan022 extends Controller
         return redirect()->route('target.index')->with('sukses', 'Target diperbarui.');
     }
 
-    public function destroy(Request $request, Target022 $target): RedirectResponse
+    public function destroy(Target022 $target): RedirectResponse
     {
         Gate::authorize('delete', $target);
         $target->delete();

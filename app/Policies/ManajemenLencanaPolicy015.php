@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-use App\Models\Badge015;
 use App\Models\User314;
 
 // PBI-13: lencana hanya boleh dikelola administrator. Galeri lencana terbuka untuk semua
@@ -19,12 +18,12 @@ class ManajemenLencanaPolicy015
         return $this->administrator($user);
     }
 
-    public function update(User314 $user, Badge015 $lencana): bool
+    public function update(User314 $user): bool
     {
         return $this->administrator($user);
     }
 
-    public function delete(User314 $user, Badge015 $lencana): bool
+    public function delete(User314 $user): bool
     {
         return $this->administrator($user);
     }

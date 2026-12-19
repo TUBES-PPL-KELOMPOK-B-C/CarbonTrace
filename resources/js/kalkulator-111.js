@@ -60,7 +60,7 @@ if (form) {
         kotakKosong.hidden = true;
         kotakIsi.hidden = false;
         kotakIsi.classList.remove('ct-kartu-hasil--baru');
-        void kotakIsi.offsetWidth; // ulang animasi naik setiap kali hasil baru muncul
+        kotakIsi.getBoundingClientRect(); // ulang animasi naik setiap kali hasil baru muncul
         kotakIsi.classList.add('ct-kartu-hasil--baru');
         kotakIsi.scrollIntoView({ behavior: kurangiGerak ? 'auto' : 'smooth', block: 'center' });
     };

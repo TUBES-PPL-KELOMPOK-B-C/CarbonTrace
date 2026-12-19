@@ -6,13 +6,14 @@
 <article class="ds-kartu gt" data-grafik-tren data-api="{{ route('dashboard.tren') }}" aria-labelledby="gt-judul">
     <div class="gt-kepala">
         <h2 class="ds-kartu__judul" id="gt-judul">Tren emisi <span data-gt-judul>7 hari</span></h2>
-        <div class="gt-rentang" role="group" aria-label="Pilih rentang grafik">
+        <fieldset class="gt-rentang">
+            <legend class="ct-tabel-tersembunyi">Pilih rentang grafik</legend>
             <button type="button" class="gt-rentang__tombol" data-rentang="7" aria-pressed="true">7 hari</button>
             <button type="button" class="gt-rentang__tombol" data-rentang="30" aria-pressed="false">30 hari</button>
             @if ($adaTarget)
                 <button type="button" class="gt-rentang__tombol" data-rentang="target" aria-pressed="false">Periode Target</button>
             @endif
-        </div>
+        </fieldset>
     </div>
 
     <p class="gt-ringkas" data-gt-ringkas aria-live="polite"></p>

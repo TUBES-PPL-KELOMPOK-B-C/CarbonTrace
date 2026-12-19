@@ -201,19 +201,19 @@ html:has(body.ap) { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, #
   display: grid; place-items: center;
   width: 40px; height: 40px;
   border-radius: 50%;
-  border: 1px solid var(--ct-border);
-  background: var(--ct-surface);
-  color: var(--ct-text-muted);
+  border: 1px solid rgb(94 190 151 / .28);
+  background: rgb(23 77 56 / .65);
+  color: var(--ap-me-mint);
   cursor: pointer;
 }
-.ap-lonceng:hover, .ap-keluar-atas button:hover { color: var(--ct-text); }
+.ap-lonceng:hover, .ap-keluar-atas button:hover { background: rgb(46 125 91 / .65); color: #fff; }
 
 /* Lonceng notifikasi */
 .ap-notif { position: relative; }
 .ap-lonceng { position: relative; }
 .ap-lonceng[aria-expanded="true"] { color: var(--ct-text); border-color: var(--ct-primary); }
 .ap-lonceng__jumlah {
-  position: absolute; top: -4px; right: -4px;
+  position: absolute; top: -4px; right: -4px; pointer-events: none;
   min-width: 18px; height: 18px; padding: 0 5px;
   display: grid; place-items: center;
   border-radius: 999px; background: var(--ct-danger); color: #fff;
@@ -333,8 +333,13 @@ a.ap-pengguna:focus-visible { outline: 2px solid var(--ct-primary); outline-offs
 .ka-kartu { display: grid; gap: var(--ct-s4); }
 .ka-kemajuan { display: grid; gap: var(--ct-s2); }
 .ka-kemajuan__teks { margin: 0; font-size: 13px; font-weight: 600; color: var(--ct-text-muted); }
-.ka-kemajuan__batang { height: 6px; border-radius: 999px; background: var(--ct-surface); overflow: hidden; }
-.ka-kemajuan__batang span { display: block; height: 100%; background: linear-gradient(90deg, var(--ct-primary), var(--ct-accent)); }
+.ka-kemajuan__batang {
+  appearance: none; display: block; width: 100%; height: 6px;
+  border: 0; border-radius: 999px; background: var(--ct-surface); overflow: hidden;
+}
+.ka-kemajuan__batang::-webkit-progress-bar { background: var(--ct-surface); border-radius: 999px; }
+.ka-kemajuan__batang::-webkit-progress-value { background: linear-gradient(90deg, var(--ct-primary), var(--ct-accent)); border-radius: 999px; }
+.ka-kemajuan__batang::-moz-progress-bar { background: linear-gradient(90deg, var(--ct-primary), var(--ct-accent)); border-radius: 999px; }
 .ka-form { display: grid; gap: var(--ct-s4); }
 .ka-pilihan { border: 0; margin: 0; padding: 0; display: grid; gap: var(--ct-s3); }
 .ka-soal { padding: 0; margin-bottom: var(--ct-s3); font-size: 20px; font-weight: 700; line-height: 1.4; color: var(--ct-text); }
@@ -505,9 +510,6 @@ a.ap-pengguna:focus-visible { outline: 2px solid var(--ct-primary); outline-offs
 .ap .ap-notif__kepala { background: transparent; }
 .ap .ct-latar-belakang { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 
-/* lonceng dan tombol bulat di bilah atas */
-.ap-lonceng, .ap-keluar-atas button { background: rgb(23 77 56 / .65); border-color: rgb(94 190 151 / .28); color: var(--ap-me-mint); }
-.ap-lonceng:hover, .ap-keluar-atas button:hover { background: rgb(46 125 91 / .65); color: #fff; }
 .ap a.ap-pengguna:hover, .ap a.ap-pengguna[aria-current="page"] { background: rgb(23 77 56 / .72); }
 
 /* KF-25 Kuis Awal: pilihan jawaban ikut kaca */

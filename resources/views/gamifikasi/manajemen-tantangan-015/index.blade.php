@@ -42,7 +42,7 @@
             <x-tombol varian="utama" data-buka-modal="modal-tantangan-tambah">Buat Tantangan</x-tombol>
         </div>
 
-        @if ($semua->isEmpty())
+        @if ($semua->isEmpty() && $tab['dihapus']->isEmpty())
             <x-kosong pesan="Belum ada tantangan"
                       subpesan="Buat tantangan pertama untuk mendorong satu perubahan kebiasaan dalam periode tertentu.">
                 <x-slot:aksi>
@@ -51,7 +51,7 @@
             </x-kosong>
         @else
             <x-tab
-                :item="collect(\App\Models\Challenge015::STATUS)->map(fn ($label, $id) => [
+                :item="collect($daftarTab)->map(fn ($label, $id) => [
                     'id' => $id,
                     'label' => $label.' ('.$tab[$id]->count().')',
                 ])->values()->all()"
@@ -72,14 +72,15 @@
                                     ? 'Buat tantangan dengan tanggal mulai di kemudian hari untuk mengisi tab ini.'
                                     : 'Tantangan pindah ke sini sehari setelah tanggal berakhirnya.') }}" />
                     @else
+                        <p class="ct-petunjuk-menu">Klik kanan pada baris juga membuka aksi yang sama dengan kolom Aksi.</p>
                         <x-tabel :kepala="$kepalaTabel" class="ct-tabel-tantangan">
                             @foreach ($tab[$id] as $tantangan)
-                                <tr>
+                                <tr data-menu-baris="{{ $tantangan->title }}">
                                     <td data-kolom="Tantangan">
                                         <span class="ct-tantangan__judul">{{ $tantangan->title }}</span>
                                         <span class="ct-tantangan__kategori">
                                             {{-- Kategori yang dihapus menyisakan tantangan tanpa kategori, bukan baris hilang. --}}
-                                            {{ $tantangan->kategori->name ?? 'Kategori kosong' }}
+                                            {{ $tantangan->kategoriTerbaca(untukAdmin: true) }}
                                         </span>
                                         <x-pelat :varian="$tantangan->varianPelat()" class="ct-tantangan__pelat">
                                             {{ $tantangan->statusTerbaca() }}
@@ -101,7 +102,8 @@
 
                                     <td data-kolom="Peserta" class="angka">
                                         @if ($tantangan->jumlah_peserta > 0)
-                                            <a href="{{ route('tantangan.peserta', $tantangan) }}" class="ct-tantangan__peserta">
+                                            <a href="{{ route('tantangan.peserta', $tantangan) }}" class="ct-tantangan__peserta"
+                                               data-menu-aksi="Lihat peserta">
                                                 {{ $tantangan->jumlah_peserta }} orang
                                             </a>
                                             {{-- Ringkasan dampak, hanya di tab Berakhir. Rinciannya di halaman peserta. --}}
@@ -128,23 +130,33 @@
                                             <span style="color: var(--ct-text-muted);">—</span>
                                         @else
                                         <div class="ct-tantangan__aksi">
-                                            <x-tombol varian="sekunder" data-buka-modal="modal-tantangan-ubah-{{ $tantangan->id }}">
+                                            <x-tombol varian="sekunder" data-menu-aksi="Ubah"
+                                                      data-buka-modal="modal-tantangan-ubah-{{ $tantangan->id }}">
                                                 Ubah
                                             </x-tombol>
 
-                                            <form method="POST" action="{{ route('tantangan.destroy', $tantangan) }}"
-                                                  data-konfirmasi="{{ $tantangan->jumlah_baris > 0
-                                                      ? 'Tutup tantangan '.$tantangan->title.'? Peserta tetap menyimpan poin yang sudah diperoleh.'
-                                                      : 'Batalkan dan hapus tantangan '.$tantangan->title.'?' }}">
-                                                @csrf
-                                                @method('DELETE')
-                                                <x-tombol varian="bahaya" tipe="submit"
-                                                          title="{{ $tantangan->jumlah_baris > 0
-                                                              ? 'Sudah pernah diikuti — hanya ditutup, tidak dihapus'
-                                                              : 'Batalkan tantangan ini' }}">
-                                                    {{ $tantangan->jumlah_baris > 0 ? 'Tutup' : 'Batalkan' }}
+                                            {{-- Pernah diikuti: hanya ditutup. Belum pernah: dihapus, dengan dua langkah. --}}
+                                            @if ($tantangan->jumlah_baris > 0)
+                                                <form method="POST" action="{{ route('tantangan.destroy', $tantangan) }}"
+                                                      data-konfirmasi="Tutup tantangan {{ $tantangan->title }}? Peserta tetap menyimpan poin yang sudah diperoleh.">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <x-tombol varian="sekunder" tipe="submit" class="ct-aksi-tutup" data-menu-aksi="Tutup"
+                                                              title="Sudah pernah diikuti, jadi hanya ditutup, tidak dihapus">
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                                                        Tutup
+                                                    </x-tombol>
+                                                </form>
+                                            @else
+                                                <x-tombol varian="bahaya" data-menu-aksi="Hapus"
+                                                          :data-hapus-url="route('tantangan.destroy', $tantangan)"
+                                                          :data-hapus-nama="$tantangan->title"
+                                                          data-hapus-akibat="Tantangan ini hilang dari daftar pengguna dan tidak bisa dikembalikan dari halaman ini. Catatannya tetap ada di tab Dihapus."
+                                                          title="Belum pernah diikuti, jadi bisa dihapus">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>
+                                                    Hapus
                                                 </x-tombol>
-                                            </form>
+                                            @endif
                                         </div>
                                         @endif
                                     </td>
@@ -154,6 +166,31 @@
                     @endif
                 </div>
             @endforeach
+
+            {{-- Riwayat: hanya dibaca, tanpa kolom Aksi. --}}
+            <div data-panel-tab="dihapus" role="tabpanel" aria-label="Dihapus"
+                 @unless ($tabTerbuka === 'dihapus') hidden @endunless>
+                @if ($tab['dihapus']->isEmpty())
+                    <x-kosong pesan="Belum ada tantangan yang dihapus"
+                              subpesan="Tantangan yang dihapus tercatat di sini beserta waktu dan admin yang menghapusnya." />
+                @else
+                    <x-tabel :kepala="['Tantangan', 'Periode', 'Target', 'Poin', 'Dihapus pada', 'Dihapus oleh']" class="ct-tabel-tantangan">
+                        @foreach ($tab['dihapus'] as $tantangan)
+                            <tr>
+                                <td data-kolom="Tantangan">
+                                    <span class="ct-tantangan__judul">{{ $tantangan->title }}</span>
+                                    <span class="ct-tantangan__kategori">{{ $tantangan->kategoriTerbaca(untukAdmin: true) }}</span>
+                                </td>
+                                <td data-kolom="Periode">{{ $tantangan->periodeTerbaca() }}</td>
+                                <td data-kolom="Target" class="angka">{{ $tantangan->targetTerbaca() }}</td>
+                                <td data-kolom="Poin" class="angka">{{ number_format($tantangan->reward_points, 0, ',', '.') }}</td>
+                                <td data-kolom="Dihapus pada">{{ $tantangan->dihapusTerbaca() }} WIB</td>
+                                <td data-kolom="Dihapus oleh">{{ $tantangan->penghapus?->name ?? 'Tidak diketahui' }}</td>
+                            </tr>
+                        @endforeach
+                    </x-tabel>
+                @endif
+            </div>
         @endif
     </div>
 
@@ -195,6 +232,8 @@
         </x-modal>
     @endforeach
 
+    @include('gamifikasi._aksi-admin-015')
+
     <script>
         (function () {
             // Kerangka muat diganti isi sesungguhnya begitu halaman selesai diurai.
@@ -205,7 +244,7 @@
                 isi.hidden = false;
             }
 
-            var urutanTab = @json(array_keys(\App\Models\Challenge015::STATUS));
+            var urutanTab = @json(array_keys($daftarTab));
 
             // Komponen tab memanggil pilihTab() lewat onclick, jadi fungsinya harus global.
             window.pilihTab = function (id) {

@@ -24,7 +24,7 @@
             <p class="lp-auth__sub">Lanjutkan mencatat dan menurunkan jejak karbonmu.</p>
 
             @if (session('status'))
-                <div class="lp-auth__info" role="status">{{ session('status') }}</div>
+                <output class="lp-auth__info">{{ session('status') }}</output>
             @endif
 
             @if (session('galat_masuk'))

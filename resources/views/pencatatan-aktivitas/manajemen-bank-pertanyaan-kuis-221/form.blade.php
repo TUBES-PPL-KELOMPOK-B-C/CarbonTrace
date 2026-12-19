@@ -73,9 +73,9 @@
                     <!-- 3. Pilihan Jawaban (2 sampai 6 pilihan) -->
                     <div class="space-y-3">
                         <div class="flex items-center justify-between">
-                            <label class="ct-label block">
+                            <p class="ct-label block m-0">
                                 Pilihan Jawaban & Bobot Nilai (2 – 6 Pilihan) <span class="text-rose-500">*</span>
-                            </label>
+                            </p>
                             <button type="button"
                                     id="tombol-tambah-opsi"
                                     onclick="tambahOpsi()"

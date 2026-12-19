@@ -17,27 +17,29 @@
             @csrf
 
             <!-- Kategori -->
-            <div>
-                <label class="ct-label mb-2 block">Pilih Kategori <span class="text-rose-500">*</span></label>
-                <div class="ct-pilihan-kartu" role="radiogroup" aria-label="Kategori emisi">
+            <fieldset class="border-0 p-0 m-0">
+                <legend class="ct-label mb-2 block">Pilih Kategori <span class="text-rose-500">*</span></legend>
+                <div class="ct-pilihan-kartu">
                     @foreach($kategoriList as $index => $kat)
-                        <div class="ct-kartu-pilihan {{ $index === 0 ? 'ct-aktif' : '' }}"
-                             tabindex="0"
-                             role="radio"
-                             aria-checked="{{ $index === 0 ? 'true' : 'false' }}"
-                             onclick="pilihKategori({{ $kat->id }}, this)">
-                            <div class="text-xl mb-1">
+                        <label class="ct-kartu-pilihan {{ $index === 0 ? 'ct-aktif' : '' }}">
+                            <input type="radio"
+                                   name="kategori_pilihan"
+                                   value="{{ $kat->id }}"
+                                   class="sr-only"
+                                   @checked($index === 0)
+                                   onchange="pilihKategori({{ $kat->id }}, this.closest('.ct-kartu-pilihan'))">
+                            <span class="text-xl mb-1 block">
                                 @if(str_contains(strtolower($kat->name), 'trans')) 🚗
                                 @elseif(str_contains(strtolower($kat->name), 'listrik')) ⚡
                                 @elseif(str_contains(strtolower($kat->name), 'makan')) 🍱
                                 @else ♻️
                                 @endif
-                            </div>
+                            </span>
                             <span class="text-xs font-semibold block text-[#E8EDEB]">{{ $kat->name }}</span>
-                        </div>
+                        </label>
                     @endforeach
                 </div>
-            </div>
+            </fieldset>
 
             <!-- Faktor Emisi -->
             <div class="ct-isian-grup">
@@ -182,8 +184,8 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-        const elAwal = document.querySelector('.ct-kartu-pilihan');
-        if (elAwal) elAwal.click();
+        const radioAwal = document.querySelector('input[name="kategori_pilihan"]:checked') || document.querySelector('input[name="kategori_pilihan"]');
+        if (radioAwal) pilihKategori(radioAwal.value, radioAwal.closest('.ct-kartu-pilihan'));
     });
 </script>
 @endpush

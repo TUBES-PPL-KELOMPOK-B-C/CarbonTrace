@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\User314;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class SimpanManajemenProfilPengguna314 extends FormRequest
@@ -11,6 +12,15 @@ class SimpanManajemenProfilPengguna314 extends FormRequest
     public function authorize(): bool
     {
         return auth()->check();
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('email'))) {
+            $this->merge([
+                'email' => Str::lower(trim($this->input('email'))),
+            ]);
+        }
     }
 
     public function rules(): array
@@ -37,6 +47,7 @@ class SimpanManajemenProfilPengguna314 extends FormRequest
             'name.required' => 'Nama lengkap wajib diisi.',
             'name.max' => 'Nama lengkap maksimal 100 karakter.',
             'email.required' => 'Surel wajib diisi.',
+            'email.lowercase' => 'Surel harus ditulis dengan huruf kecil.',
             'email.email' => 'Format surel tidak valid.',
             'email.unique' => 'Surel ini sudah dipakai akun lain.',
             'photo.image' => 'Berkas harus berupa gambar.',

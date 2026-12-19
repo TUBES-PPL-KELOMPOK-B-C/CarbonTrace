@@ -20,6 +20,8 @@ class DatabaseSeeder extends Seeder
             MasterDataEmisiStubSeeder::class,
             ManajemenKategoriEmisiSeeder154::class,
             ManajemenFaktorEmisiSeeder154::class,
+            ManajemenRekomendasiAksiSeeder365::class,
+            ManajemenPengumumanSeeder365::class,
             AcuanKonversiSatuanSeeder154::class, // data dummy PBI-09
             PencatatanAktivitasEmisiHarianSeeder221::class,
             TemplateAktivitasRutinSeeder221::class,
