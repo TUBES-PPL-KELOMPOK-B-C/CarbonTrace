@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToEmissionFactor;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Appliance extends Model
 {
+    use BelongsToEmissionFactor;
     use HasFactory;
 
     protected $table = 'appliances';
@@ -21,9 +22,4 @@ class Appliance extends Model
     protected $casts = [
         'wattage' => 'decimal:2',
     ];
-
-    public function emissionFactor(): BelongsTo
-    {
-        return $this->belongsTo(EmissionFactor::class, 'emission_factor_id');
-    }
 }

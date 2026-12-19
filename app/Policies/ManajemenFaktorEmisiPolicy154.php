@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-use App\Models\EmissionFactor154;
 use App\Models\User314;
 
 class ManajemenFaktorEmisiPolicy154
@@ -21,7 +20,7 @@ class ManajemenFaktorEmisiPolicy154
         return $this->adalahAdministrator($user);
     }
 
-    public function view(User314 $user, EmissionFactor154 $faktor): bool
+    public function view(User314 $user): bool
     {
         return $this->adalahAdministrator($user);
     }
@@ -31,12 +30,12 @@ class ManajemenFaktorEmisiPolicy154
         return $this->adalahAdministrator($user);
     }
 
-    public function update(User314 $user, EmissionFactor154 $faktor): bool
+    public function update(User314 $user): bool
     {
         return $this->adalahAdministrator($user);
     }
 
-    public function delete(User314 $user, EmissionFactor154 $faktor): bool
+    public function delete(User314 $user): bool
     {
         return $this->adalahAdministrator($user);
     }

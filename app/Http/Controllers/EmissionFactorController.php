@@ -42,18 +42,7 @@ class EmissionFactorController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'category_id'  => 'required|exists:categories,id',
-            'name'         => 'required|string|max:150',
-            'factor_value' => 'required|numeric|min:0',
-            'unit'         => 'required|string|max:50',
-            'source_url'   => 'nullable|url|max:255',
-            'is_active'    => 'sometimes|boolean',
-        ]);
-
-        $validated['is_active'] = $request->boolean('is_active');
-
-        EmissionFactor::create($validated);
+        EmissionFactor::create($this->validasiFaktorEmisi($request));
 
         return redirect()
             ->route('emission-factors.index')
@@ -75,18 +64,7 @@ class EmissionFactorController extends Controller
      */
     public function update(Request $request, EmissionFactor $emissionFactor)
     {
-        $validated = $request->validate([
-            'category_id'  => 'required|exists:categories,id',
-            'name'         => 'required|string|max:150',
-            'factor_value' => 'required|numeric|min:0',
-            'unit'         => 'required|string|max:50',
-            'source_url'   => 'nullable|url|max:255',
-            'is_active'    => 'sometimes|boolean',
-        ]);
-
-        $validated['is_active'] = $request->boolean('is_active');
-
-        $emissionFactor->update($validated);
+        $emissionFactor->update($this->validasiFaktorEmisi($request));
 
         return redirect()
             ->route('emission-factors.index')
@@ -109,5 +87,21 @@ class EmissionFactorController extends Controller
         return redirect()
             ->route('emission-factors.index')
             ->with('success', 'Faktor emisi berhasil dihapus.');
+    }
+
+    private function validasiFaktorEmisi(Request $request): array
+    {
+        $validated = $request->validate([
+            'category_id'  => 'required|exists:categories,id',
+            'name'         => 'required|string|max:150',
+            'factor_value' => 'required|numeric|min:0',
+            'unit'         => 'required|string|max:50',
+            'source_url'   => 'nullable|url|max:255',
+            'is_active'    => 'sometimes|boolean',
+        ]);
+
+        $validated['is_active'] = $request->boolean('is_active');
+
+        return $validated;
     }
 }

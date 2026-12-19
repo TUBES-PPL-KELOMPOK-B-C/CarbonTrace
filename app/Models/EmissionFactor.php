@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasEmissionFactorRelations;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class EmissionFactor extends Model
 {
+    use HasEmissionFactorRelations;
     use HasFactory;
 
     protected $table = 'emission_factors';
@@ -30,15 +31,5 @@ class EmissionFactor extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class, 'category_id');
-    }
-
-    public function appliances(): HasMany
-    {
-        return $this->hasMany(Appliance::class, 'emission_factor_id');
-    }
-
-    public function portionUnits(): HasMany
-    {
-        return $this->hasMany(PortionUnit::class, 'emission_factor_id');
     }
 }

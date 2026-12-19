@@ -1,4 +1,4 @@
-@extends('layouts.aplikasi-111')
+﻿@extends('layouts.aplikasi-111')
 @section('judul', 'Manajemen Kategori Emisi')
 @section('isi')
     <style>
@@ -140,16 +140,25 @@
         </form>
     </x-panel-geser>
 
-    <script>
+        <script>
+        function bukaPanelGeser(id) {
+            const backdrop = document.getElementById(id + '-backdrop');
+            const panel = document.getElementById(id);
+            if (backdrop) backdrop.classList.remove('hidden');
+            if (panel) {
+                requestAnimationFrame(() => panel.classList.remove('translate-x-full'));
+            }
+        }
+
         function bukaPanelTambahKategori() {
             const f = document.getElementById('formKategoriEmisi');
             f.action = "{{ route('kategori.store') }}";
             document.getElementById('methodKategoriEmisi').value = 'POST';
             f.reset();
             document.getElementById('inputWarnaKategori').value = '#22C55E';
-            const p = document.getElementById('panelKategoriEmisi');
-            p.showModal ? p.showModal() : p.classList.remove('hidden');
+            bukaPanelGeser('panelKategoriEmisi');
         }
+
         function bukaPanelUbahKategori(k) {
             const f = document.getElementById('formKategoriEmisi');
             f.action = `/admin/kategori-emisi/${k.id}`;
@@ -158,8 +167,6 @@
             document.getElementById('inputWarnaKategori').value = k.color || '#22C55E';
             document.getElementById('inputSatuanKategori').value = k.base_unit || 'km';
             document.getElementById('inputIkonKategori').value = k.icon || 'leaf';
-            const p = document.getElementById('panelKategoriEmisi');
-            p.showModal ? p.showModal() : p.classList.remove('hidden');
+            bukaPanelGeser('panelKategoriEmisi');
         }
     </script>
-@endsection
