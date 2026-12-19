@@ -70,6 +70,7 @@
 
 /* pesan berhasil, mis. "tautan sudah dikirim" atau "kata sandi berhasil diubah" */
 .lp-auth__info {
+  display: block;
   margin-bottom: var(--ct-s4);
   padding: var(--ct-s3) var(--ct-s4);
   border-radius: var(--ct-r-ctrl);

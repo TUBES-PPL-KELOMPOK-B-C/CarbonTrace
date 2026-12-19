@@ -332,7 +332,8 @@ class LaporanJejakKarbonTest022 extends TestCase
         $this->actingAs($this->pengguna)->get(route('laporan.show', $laporan))
             ->assertSee('Unduh PDF')
             ->assertSee('PDF sekitar 1 halaman')
-            ->assertSee('aria-valuenow="0"', false)
+            ->assertSee('<progress class="lj-kemajuan"', false)
+            ->assertSee('value="0" max="100"', false)
             ->assertDontSee('disusun di latar belakang');
     }
 

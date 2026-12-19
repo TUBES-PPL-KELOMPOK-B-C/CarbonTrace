@@ -55,6 +55,7 @@ if (nav) {
 // 4. Menu aktif mengikuti bagian yang sedang dilihat; penanda pelat meluncur ke menu aktif
 const daftar = document.querySelector('[data-nav-tautan]');
 const halamanKini = daftar?.querySelector('[aria-current="page"]');
+let selaraskanFont = null;
 
 // Di halaman lain (mis. kalkulator) tidak ada bagian yang diikuti: penanda cukup diam di menu halaman itu
 if (halamanKini) {
@@ -65,7 +66,7 @@ if (halamanKini) {
     };
     letakkan();
     window.addEventListener('resize', letakkan);
-    document.fonts?.ready.then(letakkan);
+    selaraskanFont = letakkan;
 } else if (daftar?.querySelector('a[href^="#"]')) {
     const tautan = [...daftar.querySelectorAll('a[href^="#"]')];
     const bagian = tautan.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
@@ -105,7 +106,7 @@ if (halamanKini) {
         requestAnimationFrame(() => { cari(); antre = false; });
     }, { passive: true });
     window.addEventListener('resize', () => tandai(aktif));
-    document.fonts?.ready.then(() => tandai(aktif));
+    selaraskanFont = () => tandai(aktif);
 
     // saat diklik: langsung aktif, dan penanda tidak ikut berpindah selama gulir halus berjalan
     tautan.forEach((a) => a.addEventListener('click', () => {
@@ -133,4 +134,9 @@ if (!kurangiGerak && 'IntersectionObserver' in window) {
     }, { rootMargin: '0px 0px -10% 0px', threshold: 0.1 });
 
     document.querySelectorAll('[data-muncul]').forEach((el) => pengamat.observe(el));
+}
+
+if (selaraskanFont && document.fonts?.ready) {
+    await document.fonts.ready;
+    selaraskanFont();
 }

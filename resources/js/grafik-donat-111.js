@@ -256,5 +256,5 @@ if (kartu) {
     pilih.addEventListener('change', muat);
     q('[data-gd-coba]').addEventListener('click', muat);
 
-    muat();
+    await muat();
 }

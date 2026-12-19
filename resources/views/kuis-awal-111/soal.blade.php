@@ -10,9 +10,7 @@
         <section class="ct-kartu ka-kartu" aria-labelledby="ka-soal">
             <div class="ka-kemajuan">
                 <p class="ka-kemajuan__teks">Soal {{ $nomor }} dari {{ $total }}</p>
-                <div class="ka-kemajuan__batang" role="progressbar" aria-valuemin="0" aria-valuemax="{{ $total }}" aria-valuenow="{{ $nomor }}" aria-label="Kemajuan kuis">
-                    <span style="width: {{ round($nomor / $total * 100) }}%"></span>
-                </div>
+                <progress class="ka-kemajuan__batang" value="{{ $nomor }}" max="{{ $total }}" aria-label="Kemajuan kuis">{{ round($nomor / $total * 100) }}%</progress>
             </div>
 
             <form method="POST" action="{{ route('kuis-awal.jawab') }}" class="ka-form">

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Category;
 use App\Models\EmissionFactor;
 use App\Models\User;
 use App\Models\UserSetting;
@@ -23,11 +24,42 @@ class EmissionCalculatorService221
      */
     public function calculate($factor, float $amount, $user = null): array
     {
+        $faktor = $this->muatDanValidasiFaktor($factor, $amount);
+        $nilaiFaktor = (float) $faktor->factor_value;
+        $pembagi = $this->apakahKategoriListrik($faktor) ? $this->ukuranRumahTangga($user) : 1;
+        $totalEmisi = ($amount * $nilaiFaktor) / $pembagi;
+
+        return [
+            'emisi' => round($totalEmisi, 2),
+            'emisi_persis' => round($totalEmisi, 4),
+            'satuan' => 'kg CO2e',
+            'rincian' => $this->buatRincian($faktor, $amount, $nilaiFaktor, $pembagi),
+            'faktor' => $this->ringkasFaktor($faktor, $nilaiFaktor),
+        ];
+    }
+
+    /**
+     * Data pendukung kategori dan faktor emisi aktif untuk formulir aktivitas & template.
+     */
+    public function daftarPilihanAktif(): array
+    {
+        return [
+            'kategoriList' => Category::where('is_active', true)
+                ->with(['emissionFactors' => fn ($q) => $q->where('is_active', true)])
+                ->get(),
+            'faktorEmisiList' => EmissionFactor::where('is_active', true)
+                ->with('category')
+                ->get(),
+        ];
+    }
+
+    private function muatDanValidasiFaktor($factor, float $amount): EmissionFactor
+    {
         if (is_numeric($factor)) {
             $factor = EmissionFactor::with('category')->findOrFail($factor);
         }
 
-        if (!$factor->is_active) {
+        if (! $factor->is_active) {
             throw new InvalidArgumentException('Faktor emisi ini sudah diarsipkan, pilih yang lain.');
         }
 
@@ -39,52 +71,46 @@ class EmissionCalculatorService221
             throw new InvalidArgumentException('Jumlah maksimal adalah 100.000.');
         }
 
-        $factorValue = (float) $factor->factor_value;
-        $totalEmission = $amount * $factorValue;
+        return $factor;
+    }
 
-        // Cek kategori listrik (dibagi household_size)
-        $isListrik = false;
+    private function apakahKategoriListrik(EmissionFactor $factor): bool
+    {
         $categoryName = strtolower($factor->category->name ?? '');
         $categoryCode = strtolower($factor->category->code ?? '');
-        if (str_contains($categoryName, 'listrik') || str_contains($categoryCode, 'listrik') || str_contains(strtolower($factor->unit), 'kwh')) {
-            $isListrik = true;
-            $householdSize = 1;
 
-            $userId = $user instanceof User ? $user->id : $user;
-            if ($userId) {
-                $setting = UserSetting::where('user_id', $userId)->first();
-                if ($setting && $setting->household_size > 0) {
-                    $householdSize = $setting->household_size;
-                }
-            }
+        return str_contains($categoryName, 'listrik')
+            || str_contains($categoryCode, 'listrik')
+            || str_contains(strtolower($factor->unit), 'kwh');
+    }
 
-            if ($householdSize > 1) {
-                $totalEmission = $totalEmission / $householdSize;
-            }
+    private function ukuranRumahTangga($user): int
+    {
+        $userId = $user instanceof User ? $user->id : $user;
+        if (! $userId) {
+            return 1;
         }
 
-        $emissionExact = round($totalEmission, 4);
-        $emissionDisplay = round($totalEmission, 2);
+        $setting = UserSetting::where('user_id', $userId)->first();
 
-        // Format angka Indonesia (koma untuk desimal)
+        return $setting && $setting->household_size > 0 ? (int) $setting->household_size : 1;
+    }
+
+    private function buatRincian(EmissionFactor $factor, float $amount, float $factorValue, int $pembagi): string
+    {
         $jumlahFormatted = str_replace('.', ',', (string) round($amount, 2));
         $nilaiFaktorFormatted = str_replace('.', ',', (string) $factorValue);
-
         $rincian = "{$jumlahFormatted} {$factor->unit} x {$nilaiFaktorFormatted} kg CO2e/{$factor->unit}";
-        if ($isListrik && isset($householdSize) && $householdSize > 1) {
-            $rincian .= " : {$householdSize} orang";
-        }
 
+        return $pembagi > 1 ? "{$rincian} : {$pembagi} orang" : $rincian;
+    }
+
+    private function ringkasFaktor(EmissionFactor $factor, float $factorValue): array
+    {
         return [
-            'emisi' => $emissionDisplay,
-            'emisi_persis' => $emissionExact,
-            'satuan' => 'kg CO2e',
-            'rincian' => $rincian,
-            'faktor' => [
-                'nama' => $factor->name,
-                'nilai' => $factorValue,
-                'sumber' => $factor->source_url ?? 'Katalog Emisi Nasional / IPCC',
-            ],
+            'nama' => $factor->name,
+            'nilai' => $factorValue,
+            'sumber' => $factor->source_url ?? 'Katalog Emisi Nasional / IPCC',
         ];
     }
 }

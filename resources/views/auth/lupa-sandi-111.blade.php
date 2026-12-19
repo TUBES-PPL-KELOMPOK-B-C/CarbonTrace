@@ -24,12 +24,12 @@
             <p class="lp-auth__sub">Masukkan email akun Anda. Kami akan mengirimkan tautan untuk membuat kata sandi baru.</p>
 
             @if (session('status'))
-                <div class="lp-auth__info" role="status" tabindex="-1" data-galat-fokus>
+                <output class="lp-auth__info" tabindex="-1" data-galat-fokus>
                     {{ session('status') }}
                     @if (session('tautan_lokal'))
                         <a href="{{ session('tautan_lokal') }}" class="ct-tombol ct-tombol--sekunder lp-auth__tautan-lokal">Buat Kata Sandi Baru</a>
                     @endif
-                </div>
+                </output>
             @endif
 
             <form method="POST" action="{{ route('auth.kirim') }}" class="lp-auth__form" novalidate data-form-auth>

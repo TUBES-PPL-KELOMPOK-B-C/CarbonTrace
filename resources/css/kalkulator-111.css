@@ -105,11 +105,14 @@
 .ct-kartu-hasil__rincian { font-size: 13px; color: var(--ct-text-muted); }
 .ct-kartu-hasil__aksi { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ct-s3); margin-top: var(--ct-s2); }
 
-/* kartu hasil naik singkat saat muncul; dimatikan oleh aturan gerak dikurangi di beranda-022.css */
+/* kartu hasil naik singkat saat muncul */
 .ct-kartu-hasil--baru { animation: ct-hasil-naik .35s ease-out; }
 @keyframes ct-hasil-naik {
   from { opacity: 0; transform: translateY(16px); }
   to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ct-kartu-hasil--baru { animation: none; }
 }
 
 /* 768px: pola latar disederhanakan, tinggal garis kisi dan simpulnya tanpa aliran, halo, dan kerlip */

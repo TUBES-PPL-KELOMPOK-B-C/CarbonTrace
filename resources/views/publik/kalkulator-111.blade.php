@@ -44,12 +44,12 @@
 
             @if ($kategori->isEmpty())
                 {{-- Tabel faktor emisi (PBI Renaya) belum ada atau masih kosong --}}
-                <section class="ct-kartu lp-kal__kosong" role="status">
+                <output class="ct-kartu lp-kal__kosong">
                     <svg class="lp-lambang" aria-hidden="true" focusable="false"><use href="#ct-lambang"/></svg>
                     <h2 class="ct-kartu__judul">Kalkulator belum siap</h2>
                     <p>Data faktor emisi belum diisi administrator, jadi belum ada aktivitas yang bisa dihitung. Coba lagi nanti.</p>
                     <a href="{{ route('beranda') }}" class="ct-tombol ct-tombol--sekunder">Kembali ke Beranda</a>
-                </section>
+                </output>
             @else
                 <form method="POST" action="{{ route('kalkulator.hitung') }}" class="ct-kartu lp-kal__form" novalidate
                       data-kalkulator data-api="{{ route('kalkulator.api') }}">

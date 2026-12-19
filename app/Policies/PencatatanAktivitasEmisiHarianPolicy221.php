@@ -9,7 +9,7 @@ class PencatatanAktivitasEmisiHarianPolicy221
 {
     public function viewAny(User $user): bool
     {
-        return true;
+        return $user->getAuthIdentifier() !== null;
     }
 
     public function view(User $user, Activitie221 $activitie221): bool
@@ -19,7 +19,7 @@ class PencatatanAktivitasEmisiHarianPolicy221
 
     public function create(User $user): bool
     {
-        return true;
+        return $user->getAuthIdentifier() !== null;
     }
 
     public function update(User $user, Activitie221 $activitie221): bool

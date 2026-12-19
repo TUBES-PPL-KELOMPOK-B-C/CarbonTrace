@@ -111,6 +111,11 @@ class LupaSandi111 extends Controller
             return [self::PESAN_NONAKTIF, 403];
         }
 
+        return $this->kirimEmailPemulihan($pengguna);
+    }
+
+    private function kirimEmailPemulihan(User $pengguna): ?array
+    {
         ResetPassword::toMailUsing(function (User $pengguna, string $token) {
             $this->tautanPemulihan = route('auth.atur.form', ['token' => $token, 'email' => $pengguna->email]);
 
