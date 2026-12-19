@@ -11,6 +11,8 @@ use Illuminate\View\View;
 
 class ManajemenKategoriEmisiController154 extends Controller
 {
+    private const PESAN_KATEGORI_PREFIX = 'Kategori emisi "';
+
     public function index(): View
     {
         Gate::authorize('viewAny', Categorie154::class);
@@ -47,7 +49,7 @@ class ManajemenKategoriEmisiController154 extends Controller
 
         return redirect()
             ->route('kategori.index')
-            ->with('sukses', 'Kategori emisi "' . $data['name'] . '" berhasil ditambahkan.');
+            ->with('sukses', self::PESAN_KATEGORI_PREFIX . $data['name'] . '" berhasil ditambahkan.');
     }
 
     public function update(SimpanManajemenKategoriEmisi154 $request, Categorie154 $kategori): RedirectResponse
@@ -62,7 +64,7 @@ class ManajemenKategoriEmisiController154 extends Controller
 
         return redirect()
             ->route('kategori.index')
-            ->with('sukses', 'Kategori emisi "' . $kategori->name . '" berhasil diperbarui.');
+            ->with('sukses', self::PESAN_KATEGORI_PREFIX . $kategori->name . '" berhasil diperbarui.');
     }
 
     public function toggleStatus(Categorie154 $kategori): RedirectResponse
@@ -77,7 +79,7 @@ class ManajemenKategoriEmisiController154 extends Controller
 
         return redirect()
             ->route('kategori.index')
-            ->with('sukses', 'Kategori emisi "' . $kategori->name . '" berhasil ' . $statusLabel . '.');
+            ->with('sukses', self::PESAN_KATEGORI_PREFIX . $kategori->name . '" berhasil ' . $statusLabel . '.');
     }
 
     public function destroy(Categorie154 $kategori): RedirectResponse
@@ -99,6 +101,6 @@ class ManajemenKategoriEmisiController154 extends Controller
 
         return redirect()
             ->route('kategori.index')
-            ->with('sukses', 'Kategori emisi "' . $namaKategori . '" berhasil dihapus.');
+            ->with('sukses', self::PESAN_KATEGORI_PREFIX . $namaKategori . '" berhasil dihapus.');
     }
 }

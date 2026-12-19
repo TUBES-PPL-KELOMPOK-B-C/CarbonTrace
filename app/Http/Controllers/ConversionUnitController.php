@@ -29,23 +29,14 @@ class ConversionUnitController extends Controller
 
     public function createPortion()
     {
-        $emissionFactors = EmissionFactor::with('category')
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->get();
+        $emissionFactors = $this->daftarFaktorEmisi(true);
 
         return view('master-emisi.conversion-units.create-portion', compact('emissionFactors'));
     }
 
     public function storePortion(Request $request)
     {
-        $validated = $request->validate([
-            'emission_factor_id' => 'required|exists:emission_factors,id',
-            'name'               => 'required|string|max:120',
-            'gram_per_portion'   => 'required|numeric|min:0.01',
-        ]);
-
-        PortionUnit::create($validated);
+        PortionUnit::create($this->validasiPorsi($request));
 
         return redirect()
             ->route('conversion-units.index')
@@ -54,22 +45,14 @@ class ConversionUnitController extends Controller
 
     public function editPortion(PortionUnit $portionUnit)
     {
-        $emissionFactors = EmissionFactor::with('category')
-            ->orderBy('name')
-            ->get();
+        $emissionFactors = $this->daftarFaktorEmisi();
 
         return view('master-emisi.conversion-units.edit-portion', compact('portionUnit', 'emissionFactors'));
     }
 
     public function updatePortion(Request $request, PortionUnit $portionUnit)
     {
-        $validated = $request->validate([
-            'emission_factor_id' => 'required|exists:emission_factors,id',
-            'name'               => 'required|string|max:120',
-            'gram_per_portion'   => 'required|numeric|min:0.01',
-        ]);
-
-        $portionUnit->update($validated);
+        $portionUnit->update($this->validasiPorsi($request));
 
         return redirect()
             ->route('conversion-units.index')
@@ -89,23 +72,14 @@ class ConversionUnitController extends Controller
 
     public function createAppliance()
     {
-        $emissionFactors = EmissionFactor::with('category')
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->get();
+        $emissionFactors = $this->daftarFaktorEmisi(true);
 
         return view('master-emisi.conversion-units.create-appliance', compact('emissionFactors'));
     }
 
     public function storeAppliance(Request $request)
     {
-        $validated = $request->validate([
-            'emission_factor_id' => 'required|exists:emission_factors,id',
-            'name'               => 'required|string|max:120',
-            'wattage'            => 'required|numeric|min:0.01',
-        ]);
-
-        Appliance::create($validated);
+        Appliance::create($this->validasiPerangkat($request));
 
         return redirect()
             ->route('conversion-units.index')
@@ -114,22 +88,14 @@ class ConversionUnitController extends Controller
 
     public function editAppliance(Appliance $appliance)
     {
-        $emissionFactors = EmissionFactor::with('category')
-            ->orderBy('name')
-            ->get();
+        $emissionFactors = $this->daftarFaktorEmisi();
 
         return view('master-emisi.conversion-units.edit-appliance', compact('appliance', 'emissionFactors'));
     }
 
     public function updateAppliance(Request $request, Appliance $appliance)
     {
-        $validated = $request->validate([
-            'emission_factor_id' => 'required|exists:emission_factors,id',
-            'name'               => 'required|string|max:120',
-            'wattage'            => 'required|numeric|min:0.01',
-        ]);
-
-        $appliance->update($validated);
+        $appliance->update($this->validasiPerangkat($request));
 
         return redirect()
             ->route('conversion-units.index')
@@ -143,5 +109,31 @@ class ConversionUnitController extends Controller
         return redirect()
             ->route('conversion-units.index')
             ->with('success', 'Acuan daya perangkat listrik berhasil dihapus.');
+    }
+
+    private function daftarFaktorEmisi(bool $hanyaAktif = false)
+    {
+        return EmissionFactor::with('category')
+            ->when($hanyaAktif, fn ($query) => $query->where('is_active', true))
+            ->orderBy('name')
+            ->get();
+    }
+
+    private function validasiPorsi(Request $request): array
+    {
+        return $request->validate([
+            'emission_factor_id' => 'required|exists:emission_factors,id',
+            'name'               => 'required|string|max:120',
+            'gram_per_portion'   => 'required|numeric|min:0.01',
+        ]);
+    }
+
+    private function validasiPerangkat(Request $request): array
+    {
+        return $request->validate([
+            'emission_factor_id' => 'required|exists:emission_factors,id',
+            'name'               => 'required|string|max:120',
+            'wattage'            => 'required|numeric|min:0.01',
+        ]);
     }
 }

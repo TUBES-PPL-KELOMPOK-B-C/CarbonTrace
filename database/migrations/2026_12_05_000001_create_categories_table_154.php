@@ -15,7 +15,7 @@ return new class extends Migration
                 $table->string('code', 50)->nullable();
                 $table->text('description')->nullable();
                 $table->string('base_unit', 20)->default('kg');
-                $table->string('color', 7)->default('#22C55E');
+                $table->string('color', 7)->nullable();
                 $table->string('icon', 40)->nullable();
                 $table->boolean('is_active')->default(true);
                 $table->timestamps();
@@ -32,7 +32,7 @@ return new class extends Migration
                 $table->string('base_unit', 20)->default('kg')->after('description');
             }
             if (!Schema::hasColumn('categories', 'color')) {
-                $table->string('color', 7)->default('#22C55E')->after('base_unit');
+                $table->string('color', 7)->nullable()->after('base_unit');
             }
             if (!Schema::hasColumn('categories', 'is_active')) {
                 $table->boolean('is_active')->default(true)->after('icon');
