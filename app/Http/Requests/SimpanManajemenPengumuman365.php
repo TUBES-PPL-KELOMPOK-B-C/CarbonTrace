@@ -25,6 +25,7 @@ class SimpanManajemenPengumuman365 extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
+            if ($validator->errors()->hasAny(['start_date', 'end_date'])) return;
             if ($this->filled('start_date') && $this->filled('end_date')
                 && $this->date('end_date')?->lt($this->date('start_date'))) {
                 $validator->errors()->add('end_date', 'Tanggal berakhir harus setelah tanggal mulai.');

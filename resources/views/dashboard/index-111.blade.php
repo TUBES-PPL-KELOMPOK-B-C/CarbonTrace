@@ -53,7 +53,7 @@
 
     {{-- Pengumuman terbaru yang sedang berlaku (PBI-18) --}}
     @if (is_object($pengumuman))
-        <aside class="ds-umum" aria-label="Pengumuman" data-pengumuman-banner data-pengumuman-id="{{ $pengumuman->id ?? '' }}">
+        <aside class="ds-umum" aria-label="Pengumuman" data-pengumuman-banner data-pengumuman-key="{{ ($pengumuman->id ?? '') . '-' . ($pengumuman->updated_at ?? '') }}">
             <svg class="ap-ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10v4h3l6 4V6L7 10zM17 9a4 4 0 0 1 0 6"/></svg>
             <div>
                 <p class="ds-umum__judul">{{ $pengumuman->title }}</p>

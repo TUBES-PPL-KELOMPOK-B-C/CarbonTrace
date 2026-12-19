@@ -14,12 +14,12 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RoleSeeder314::class,
             ArticleCategorySeeder365::class,
-            ManajemenRekomendasiAksiSeeder365::class,
-            ManajemenPengumumanSeeder365::class,
             ManajemenProfilPenggunaSeeder314::class,
             PengaturanKonsumsiRumahTanggaSeeder314::class,
             PapanPeringkatKomunitasSeeder314::class,
             MasterDataEmisiStubSeeder::class,
+            ManajemenRekomendasiAksiSeeder365::class,
+            ManajemenPengumumanSeeder365::class,
             AcuanKonversiSatuanSeeder154::class, // data dummy PBI-09
             PencatatanAktivitasEmisiHarianSeeder221::class,
             TemplateAktivitasRutinSeeder221::class,

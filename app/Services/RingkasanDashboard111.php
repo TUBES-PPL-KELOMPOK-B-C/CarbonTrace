@@ -152,7 +152,7 @@ class RingkasanDashboard111
             ->active($hariIni->toDateString())
             ->orderByDesc('start_date')
             ->orderByDesc('id')
-            ->first(['title', 'content']);
+            ->first(['id', 'title', 'content', 'updated_at']);
     }
 
     private function ada(string $tabel): bool

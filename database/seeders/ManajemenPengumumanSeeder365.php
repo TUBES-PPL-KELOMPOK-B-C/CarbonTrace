@@ -10,7 +10,10 @@ class ManajemenPengumumanSeeder365 extends Seeder
 {
     public function run(): void
     {
-        $admin = User314::query()->where('role_id', 1)->first();
+        $admin = User314::query()
+            ->where('is_active', true)
+            ->get()
+            ->first(fn (User314 $user) => $user->hasRole('administrator'));
 
         if ($admin && ! Announcement365::query()->exists()) {
             Announcement365::create([
