@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SimpanPencatatanAktivitasEmisiHarian221;
 use App\Models\Activitie221;
 use App\Models\ActivityTemplate221;
-use App\Models\Category;
 use App\Models\EmissionFactor;
 use App\Services\EmissionCalculatorService221;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -31,7 +30,7 @@ class PencatatanAktivitasEmisiHarian221 extends Controller
         $userId = auth()->id();
 
         $query = Activitie221::with(['emissionFactor.category'])
-            ->where('user_id', $userId);
+            ->milikPengguna($userId);
 
         // Filter kategori
         if ($request->filled('kategori_id')) {
@@ -57,22 +56,11 @@ class PencatatanAktivitasEmisiHarian221 extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        // Data pendukung untuk pemilih formulir & filter
-        $kategoriList = Category::where('is_active', true)
-            ->with(['emissionFactors' => fn ($q) => $q->where('is_active', true)])
-            ->get();
-
-        $faktorEmisiList = EmissionFactor::where('is_active', true)
-            ->with('category')
-            ->get();
-
         return view('pencatatan-aktivitas.pencatatan-aktivitas-emisi-harian-221.index', [
             'aktivitas' => $aktivitas,
             'totalEmisiRentang' => $totalEmisiRentang,
-            'kategoriList' => $kategoriList,
-            'faktorEmisiList' => $faktorEmisiList,
             'bukaFormulir' => $request->get('buka') === 'buat',
-        ]);
+        ] + $this->calculator->daftarPilihanAktif());
     }
 
     /**
@@ -80,18 +68,10 @@ class PencatatanAktivitasEmisiHarian221 extends Controller
      */
     public function create(): View
     {
-        $kategoriList = Category::where('is_active', true)
-            ->with(['emissionFactors' => fn ($q) => $q->where('is_active', true)])
-            ->get();
-
-        $faktorEmisiList = EmissionFactor::where('is_active', true)
-            ->with('category')
-            ->get();
-
-        return view('pencatatan-aktivitas.pencatatan-aktivitas-emisi-harian-221.create', [
-            'kategoriList' => $kategoriList,
-            'faktorEmisiList' => $faktorEmisiList,
-        ]);
+        return view(
+            'pencatatan-aktivitas.pencatatan-aktivitas-emisi-harian-221.create',
+            $this->calculator->daftarPilihanAktif(),
+        );
     }
 
     /**
@@ -109,7 +89,7 @@ class PencatatanAktivitasEmisiHarian221 extends Controller
             $user
         );
 
-        $aktivitas = Activitie221::create([
+        Activitie221::create([
             'user_id' => $user->id,
             'emission_factor_id' => $validated['emission_factor_id'],
             'amount' => round((float) $validated['amount'], 4),
@@ -146,19 +126,9 @@ class PencatatanAktivitasEmisiHarian221 extends Controller
     {
         $this->authorize('update', $aktivitas);
 
-        $kategoriList = Category::where('is_active', true)
-            ->with(['emissionFactors' => fn ($q) => $q->where('is_active', true)])
-            ->get();
-
-        $faktorEmisiList = EmissionFactor::where('is_active', true)
-            ->with('category')
-            ->get();
-
         return view('pencatatan-aktivitas.pencatatan-aktivitas-emisi-harian-221.edit', [
             'aktivitas' => $aktivitas,
-            'kategoriList' => $kategoriList,
-            'faktorEmisiList' => $faktorEmisiList,
-        ]);
+        ] + $this->calculator->daftarPilihanAktif());
     }
 
     /**
@@ -172,11 +142,8 @@ class PencatatanAktivitasEmisiHarian221 extends Controller
         $user = auth()->user();
 
         // Hanya hitung ulang jika jumlah atau faktor emisi berubah
-        $faktorBerubah = (int) $aktivitas->emission_factor_id !== (int) $validated['emission_factor_id'];
-        $jumlahBerubah = abs((float) $aktivitas->amount - (float) $validated['amount']) > 0.00001;
-
         $nilaiEmisi = $aktivitas->emission;
-        if ($faktorBerubah || $jumlahBerubah) {
+        if ($aktivitas->perluHitungUlang((int) $validated['emission_factor_id'], (float) $validated['amount'])) {
             $hasilHitung = $this->calculator->calculate(
                 $validated['emission_factor_id'],
                 (float) $validated['amount'],
@@ -223,20 +190,20 @@ class PencatatanAktivitasEmisiHarian221 extends Controller
 
         $factor = EmissionFactor::with('category')->find($request->emission_factor_id);
 
-        if (!$factor) {
+        if (! $factor) {
             return response()->json([
                 'message' => 'Faktor emisi tidak ditemukan.',
             ], 404);
         }
 
-        if (!$factor->is_active) {
-            return response()->json([
-                'message' => 'Faktor emisi ini sudah diarsipkan, pilih yang lain.',
-            ], 422);
-        }
+        return $this->hitungPratinjau($factor, (float) $request->amount);
+    }
 
+    private function hitungPratinjau(EmissionFactor $factor, float $amount): JsonResponse
+    {
         try {
-            $hasil = $this->calculator->calculate($factor, (float) $request->amount, auth()->user());
+            $hasil = $this->calculator->calculate($factor, $amount, auth()->user());
+
             return response()->json([
                 'emisi' => $hasil['emisi'],
                 'satuan' => $hasil['satuan'],

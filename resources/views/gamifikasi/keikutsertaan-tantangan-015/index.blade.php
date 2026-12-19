@@ -56,7 +56,7 @@
                     @if ($bagian['daftar']->isEmpty())
                         <p class="ct-catatan m-0">{{ $bagian['kosong'] }}</p>
                     @else
-                        <ul class="ct-tantangan-kisi" role="list">
+                        <ul class="ct-tantangan-kisi">
                             @foreach ($bagian['daftar'] as $ikut)
                                 @include('gamifikasi.keikutsertaan-tantangan-015._kartu-tantangan-saya-015', [
                                     'ikut' => $ikut,
@@ -112,12 +112,12 @@
                         var isi = document.querySelector('[data-kemajuan-isi="' + baris.tantangan_id + '"]');
                         if (isi) {
                             var batang = isi.querySelector('[data-batang-kini]');
-                            var wadah = isi.querySelector('[role="progressbar"]');
+                            var wadah = isi.querySelector('progress');
                             if (batang && baris.rata_sekarang !== null && baris.garis_dasar !== null) {
                                 var skala = Math.max(baris.garis_dasar, baris.rata_sekarang, 0.0001);
                                 batang.style.width = (baris.rata_sekarang / skala * 100) + '%';
                             }
-                            if (wadah) { wadah.setAttribute('aria-valuenow', baris.progres); }
+                            if (wadah) { wadah.value = baris.progres; }
                         }
                         tampilkan(baris.tantangan_id);
                     });

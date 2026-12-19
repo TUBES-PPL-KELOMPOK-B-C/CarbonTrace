@@ -24,10 +24,11 @@ class ManajemenPenggunaDanPeran314 extends Controller
 
         $query = User314::with('role');
 
-        if ($cari) {
-            $query->where(function ($q) use ($cari) {
-                $q->where('name', 'LIKE', "%{$cari}%")
-                  ->orWhere('email', 'LIKE', "%{$cari}%");
+        if ($cari !== null && $cari !== '') {
+            $pola = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], (string) $cari) . '%';
+            $query->where(function ($q) use ($pola) {
+                $q->whereRaw("name LIKE ? ESCAPE '!'", [$pola])
+                  ->orWhereRaw("email LIKE ? ESCAPE '!'", [$pola]);
             });
         }
 
@@ -111,9 +112,9 @@ class ManajemenPenggunaDanPeran314 extends Controller
         }
 
         // Aturan: Administrator terakhir tidak boleh diturunkan perannya
-        $isSaatIniAdmin = (int) $pengguna->role_id === 1 || ($pengguna->role && in_array(strtolower($pengguna->role->name), ['administrator', 'admin']));
-        if ($isSaatIniAdmin && $roleIdBaru !== 1) {
-            $totalAdminAktif = User314::where('role_id', 1)->where('is_active', true)->count();
+        $isSaatIniAdmin = $this->peranAdmin((int) $pengguna->role_id);
+        if ($isSaatIniAdmin && ! $this->peranAdmin($roleIdBaru)) {
+            $totalAdminAktif = User314::whereIn('role_id', $this->idPeranAdmin())->where('is_active', true)->count();
             if ($totalAdminAktif <= 1) {
                 return back()->withErrors(['peran' => 'Sistem harus punya minimal satu administrator aktif.']);
             }
@@ -141,9 +142,9 @@ class ManajemenPenggunaDanPeran314 extends Controller
         }
 
         // Aturan: Administrator terakhir tidak boleh dinonaktifkan
-        $isSaatIniAdmin = (int) $pengguna->role_id === 1 || ($pengguna->role && in_array(strtolower($pengguna->role->name), ['administrator', 'admin']));
+        $isSaatIniAdmin = $this->peranAdmin((int) $pengguna->role_id);
         if ($isSaatIniAdmin && $pengguna->is_active) {
-            $totalAdminAktif = User314::where('role_id', 1)->where('is_active', true)->count();
+            $totalAdminAktif = User314::whereIn('role_id', $this->idPeranAdmin())->where('is_active', true)->count();
             if ($totalAdminAktif <= 1) {
                 return back()->withErrors(['status' => 'Sistem harus punya minimal satu administrator aktif.']);
             }
@@ -167,14 +168,31 @@ class ManajemenPenggunaDanPeran314 extends Controller
         return in_array(strtolower((string) $nama), ['administrator', 'admin'], true);
     }
 
+    // Daftar seluruh ID peran administrator/admin dari tabel roles (tanpa hardcode ID).
+    private function idPeranAdmin(): array
+    {
+        return DB::table('roles')
+            ->whereIn(DB::raw('lower(name)'), ['administrator', 'admin'])
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
     private function serahkanAdministrator(User314 $penerima, int $roleIdAdmin): RedirectResponse
     {
+        // Akun nonaktif tidak boleh menerima peran administrator agar sistem tidak kehabisan admin aktif.
+        if (! $penerima->is_active) {
+            return back()->withErrors([
+                'peran' => 'Akun nonaktif tidak bisa menerima peran administrator. Aktifkan akunnya terlebih dahulu.',
+            ]);
+        }
+
         $rolePengguna = DB::table('roles')->whereIn('name', ['pengguna', 'user'])->orderByRaw("name = 'pengguna' desc")->first();
         if (! $rolePengguna) {
             return back()->withErrors(['peran' => 'Peran pengguna belum tersedia, serah terima dibatalkan.']);
         }
 
-        $idPeranAdmin = DB::table('roles')->whereIn(DB::raw('lower(name)'), ['administrator', 'admin'])->pluck('id');
+        $idPeranAdmin = $this->idPeranAdmin();
         $namaPeranAdmin = DB::table('roles')->where('id', $roleIdAdmin)->value('name');
 
         DB::transaction(function () use ($penerima, $roleIdAdmin, $namaPeranAdmin, $rolePengguna, $idPeranAdmin) {

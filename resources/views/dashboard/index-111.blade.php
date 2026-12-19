@@ -201,9 +201,9 @@
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
         </a>
     @else
-        <span class="ds-tambah" aria-disabled="true" role="img" aria-label="Catat aktivitas (segera hadir)" title="Halaman pencatatan segera hadir">
+        <button type="button" class="ds-tambah" disabled aria-label="Catat aktivitas (segera hadir)" title="Halaman pencatatan segera hadir">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
-        </span>
+        </button>
     @endif
 </div>
 @endsection

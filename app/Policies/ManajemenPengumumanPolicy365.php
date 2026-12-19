@@ -30,6 +30,6 @@ class ManajemenPengumumanPolicy365
     private function admin(User314 $user): bool
     {
         return (bool) $user->is_active
-            && $user->hasRole('administrator');
+            && $user->hasAnyRole(['administrator', 'admin']);
     }
 }

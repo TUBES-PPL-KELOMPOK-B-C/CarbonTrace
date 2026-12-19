@@ -69,12 +69,7 @@ class LaporanJejakKarbon022 extends Controller
         Gate::authorize('view', $laporan);
 
         if ($token = $request->query('token')) {
-            $status = $this->statusMilik($request, $laporan, (string) $token);
-            if (($status['status'] ?? null) !== 'selesai' || ! Storage::disk('local')->exists(SusunPdfLaporan022::berkas($token))) {
-                return redirect()->route('laporan.show', $laporan)->with('galat', 'Berkas PDF sudah kedaluwarsa. Silakan unduh ulang.');
-            }
-
-            return Storage::disk('local')->download(SusunPdfLaporan022::berkas($token), $this->pdf->namaBerkas($laporan));
+            return $this->unduhHasilAntrean($request, $laporan, (string) $token);
         }
 
         if ($this->pdf->perluAntrean($laporan)) {
@@ -88,6 +83,16 @@ class LaporanJejakKarbon022 extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="'.$this->pdf->namaBerkas($laporan).'"',
         ]);
+    }
+
+    private function unduhHasilAntrean(Request $request, SavedReport022 $laporan, string $token): Response
+    {
+        $status = $this->statusMilik($request, $laporan, $token);
+        if (($status['status'] ?? null) !== 'selesai' || ! Storage::disk('local')->exists(SusunPdfLaporan022::berkas($token))) {
+            return redirect()->route('laporan.show', $laporan)->with('galat', 'Berkas PDF sudah kedaluwarsa. Silakan unduh ulang.');
+        }
+
+        return Storage::disk('local')->download(SusunPdfLaporan022::berkas($token), $this->pdf->namaBerkas($laporan));
     }
 
     // POST /api/laporan/{laporan}/pdf: dipanggil tombol "Unduh PDF".

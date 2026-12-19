@@ -2,18 +2,25 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RelasiAktivitasEmisi221;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Activitie221 extends Model
 {
     use HasFactory;
+    use RelasiAktivitasEmisi221;
 
     /**
      * Nama tabel MySQL yang dipakai bersama modul lain.
      */
     protected $table = 'activities';
+
+    protected $casts = [
+        'amount' => 'decimal:4',
+        'emission' => 'decimal:4',
+        'activity_date' => 'date',
+    ];
 
     protected $fillable = [
         'user_id',
@@ -24,19 +31,9 @@ class Activitie221 extends Model
         'note',
     ];
 
-    protected $casts = [
-        'amount' => 'decimal:4',
-        'emission' => 'decimal:4',
-        'activity_date' => 'date',
-    ];
-
-    public function user(): BelongsTo
+    public function perluHitungUlang(int $faktorId, float $jumlah): bool
     {
-        return $this->belongsTo(User::class, 'user_id');
-    }
-
-    public function emissionFactor(): BelongsTo
-    {
-        return $this->belongsTo(EmissionFactor::class, 'emission_factor_id');
+        return (int) $this->emission_factor_id !== $faktorId
+            || abs((float) $this->amount - $jumlah) > 0.00001;
     }
 }

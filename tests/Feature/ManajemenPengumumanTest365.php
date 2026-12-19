@@ -44,6 +44,30 @@ class ManajemenPengumumanTest365 extends TestCase
         $this->actingAs($this->user)->get('/admin/pengumuman')->assertForbidden();
     }
 
+    public function test_admin_dapat_membuka_halaman_daftar_dan_formulir_pengumuman(): void
+    {
+        $item = Announcement365::create(['user_id' => $this->admin->id] + $this->data());
+
+        $this->actingAs($this->admin)
+            ->get('/admin/pengumuman')
+            ->assertOk()
+            ->assertSee('Pengumuman CarbonTrace');
+
+        $this->actingAs($this->admin)
+            ->get('/admin/pengumuman/create')
+            ->assertOk()
+            ->assertSee('name="title"', false)
+            ->assertSee('name="content"', false)
+            ->assertSee('name="start_date"', false)
+            ->assertSee('name="end_date"', false);
+
+        $this->actingAs($this->admin)
+            ->get("/admin/pengumuman/{$item->id}/edit")
+            ->assertOk()
+            ->assertSee('name="title"', false)
+            ->assertSee('Pengumuman CarbonTrace');
+    }
+
     public function test_admin_dapat_membuat_mengubah_dan_menghapus_pengumuman(): void
     {
         $this->actingAs($this->admin)->post('/admin/pengumuman', $this->data())->assertRedirect(route('umum.index'));

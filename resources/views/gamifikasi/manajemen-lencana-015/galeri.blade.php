@@ -79,7 +79,7 @@
             {{-- Ringkasan tahap baru: teks yang menetap (bukan notifikasi yang hilang), supaya tetap
                  terbaca saat animasi dimatikan dan diumumkan pembaca layar lewat role="status". --}}
             @if ($tahapBaru->isNotEmpty())
-                <p class="ct-tahap-ringkas" role="status" data-tahap-ringkas>
+                <output class="ct-tahap-ringkas" data-tahap-ringkas>
                     @if ($tahapBaru->count() === 1)
                         @php $satu = $tahapBaru->first(); @endphp
                         Kamu meraih {{ $satu['lencana']->namaTahap($satu['tahap']) }} ({{ \App\Models\Badge015::LOGAM[$satu['lencana']->logamTahap($satu['tahap'])] }}).
@@ -89,7 +89,7 @@
                     @if ($poinTahapBaru > 0)
                         <strong>+{{ number_format($poinTahapBaru, 0, ',', '.') }} poin</strong> masuk ke akunmu.
                     @endif
-                </p>
+                </output>
             @endif
 
             {{-- 1. Hampir terbuka: satu baris per lencana, jalur tahap di tengah. Baris teratas
@@ -97,7 +97,7 @@
             @if ($dituju->isNotEmpty())
                 <section class="ct-galeri__bagian" aria-labelledby="judul-dituju">
                     <h2 id="judul-dituju" class="ct-galeri__judul">Hampir terbuka</h2>
-                    <ul class="ct-lencana-daftar" role="list">
+                    <ul class="ct-lencana-daftar">
                         @foreach ($dituju as $baris)
                             @include('gamifikasi.manajemen-lencana-015._baris-lencana-015', ['utama' => $loop->first])
                         @endforeach
@@ -114,7 +114,7 @@
                 @if ($terbuka->isEmpty())
                     <p class="ct-galeri__kosong">Rakmu masih kosong. Medali pertama muncul di sini begitu satu lencana penuh.</p>
                 @else
-                    <ul class="ct-lencana-kisi ct-rak" role="list">
+                    <ul class="ct-lencana-kisi ct-rak">
                         @foreach ($terbuka as $baris)
                             @php $lencana = $baris['lencana']; @endphp
                             <li class="ct-rak__medali">
@@ -157,7 +157,7 @@
                     <h2 id="judul-belum" class="ct-galeri__judul">
                         Terkunci <span class="ct-galeri__jumlah">{{ $belum->count() }}</span>
                     </h2>
-                    <ul class="ct-lencana-daftar ct-lencana-daftar--tenang" role="list">
+                    <ul class="ct-lencana-daftar ct-lencana-daftar--tenang">
                         @foreach ($belum as $baris)
                             @include('gamifikasi.manajemen-lencana-015._baris-lencana-015', ['utama' => false])
                         @endforeach
@@ -172,7 +172,7 @@
     @if ($baruDiraih->isNotEmpty())
         <x-modal id="modal-lencana-baru" judul="Lencana baru terbuka">
             <p class="text-sm mb-3">Syaratnya sudah kamu penuhi. Selamat.</p>
-            <ul role="list" class="space-y-2">
+            <ul class="space-y-2">
                 @foreach ($baruDiraih as $lencana)
                     <li class="flex items-center gap-3">
                         @include('gamifikasi.manajemen-lencana-015._medali-015', [

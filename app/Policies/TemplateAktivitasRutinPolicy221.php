@@ -9,7 +9,7 @@ class TemplateAktivitasRutinPolicy221
 {
     public function viewAny(User $user): bool
     {
-        return true;
+        return $user->getAuthIdentifier() !== null;
     }
 
     public function view(User $user, ActivityTemplate221 $activityTemplate221): bool
@@ -19,7 +19,7 @@ class TemplateAktivitasRutinPolicy221
 
     public function create(User $user): bool
     {
-        return true;
+        return $user->getAuthIdentifier() !== null;
     }
 
     public function update(User $user, ActivityTemplate221 $activityTemplate221): bool

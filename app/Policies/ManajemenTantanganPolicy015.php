@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-use App\Models\Challenge015;
 use App\Models\User314;
 
 // PBI-14: tantangan hanya boleh dikelola administrator. Daftar tantangan bagi pengguna biasa
@@ -19,12 +18,12 @@ class ManajemenTantanganPolicy015
         return $this->administrator($user);
     }
 
-    public function update(User314 $user, Challenge015 $tantangan): bool
+    public function update(User314 $user): bool
     {
         return $this->administrator($user);
     }
 
-    public function delete(User314 $user, Challenge015 $tantangan): bool
+    public function delete(User314 $user): bool
     {
         return $this->administrator($user);
     }

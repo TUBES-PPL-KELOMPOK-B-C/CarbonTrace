@@ -12,6 +12,7 @@ use Illuminate\Support\Carbon;
 class SimpanLaporanJejakKarbon022 extends FormRequest
 {
     private const MAKS_HARI = 366;
+    private const PESAN_KATEGORI_TIDAK_TERSEDIA = 'Kategori yang dipilih tidak tersedia.';
 
     // Saat mengubah, kepemilikan diperiksa sebelum validasi (laporan orang lain langsung 403).
     public function authorize(): bool
@@ -58,9 +59,9 @@ class SimpanLaporanJejakKarbon022 extends FormRequest
             'period_end.date_format' => 'Tanggal selesai belum benar.',
             'period_end.after_or_equal' => 'Tanggal selesai tidak boleh sebelum tanggal mulai.',
             'period_end.before_or_equal' => 'Tanggal selesai tidak boleh melewati hari ini.',
-            'kategori.array' => 'Kategori yang dipilih tidak tersedia.',
-            'kategori.*.integer' => 'Kategori yang dipilih tidak tersedia.',
-            'kategori.*.exists' => 'Kategori yang dipilih tidak tersedia.',
+            'kategori.array' => self::PESAN_KATEGORI_TIDAK_TERSEDIA,
+            'kategori.*.integer' => self::PESAN_KATEGORI_TIDAK_TERSEDIA,
+            'kategori.*.exists' => self::PESAN_KATEGORI_TIDAK_TERSEDIA,
         ];
     }
 

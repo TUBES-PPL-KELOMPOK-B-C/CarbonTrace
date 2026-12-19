@@ -18,11 +18,9 @@
         <p class="ds-stat__angka">{{ $angka }} <span class="ds-stat__satuan">{{ $satuan }}</span></p>
         @if ($kemajuan !== null)
             @php $persen = (int) round(max(0, $kemajuan)); @endphp
-            <div class="ds-stat__batang {{ $persen > 100 ? 'ds-stat__batang--lewat' : '' }}" role="progressbar"
-                 aria-label="Kuota target terpakai" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ min($persen, 100) }}"
-                 aria-valuetext="{{ $persen }} persen terpakai">
-                <span style="width: {{ min($persen, 100) }}%"></span>
-            </div>
+            <progress class="ds-stat__batang {{ $persen > 100 ? 'ds-stat__batang--lewat' : '' }}"
+                      value="{{ min($persen, 100) }}" max="100"
+                      aria-label="Kuota target terpakai" aria-valuetext="{{ $persen }} persen terpakai">{{ $persen }}%</progress>
         @endif
         @isset($keterangan)
             <p class="ds-stat__ket">{{ $keterangan }}</p>

@@ -599,6 +599,10 @@
 }
 
 /* ---------- Kontrol Paginasi Papan Peringkat ---------- */
+.ct-paginasi[hidden] {
+    display: none;
+}
+
 .ct-paginasi {
     display: flex;
     align-items: center;

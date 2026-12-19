@@ -2,16 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\MilikPengguna022;
 use App\Policies\PengingatPencatatanHarianPolicy022;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 // PBI-11: satu jadwal pengingat harian. Jam disimpan sebagai waktu Asia/Jakarta "HH:MM:00".
 #[UsePolicy(PengingatPencatatanHarianPolicy022::class)]
 class Reminder022 extends Model
 {
+    use MilikPengguna022;
+
     protected $table = 'reminders';
 
     protected $fillable = ['user_id', 'remind_time', 'is_active'];
@@ -20,11 +22,6 @@ class Reminder022 extends Model
         'user_id' => 'integer',
         'is_active' => 'boolean',
     ];
-
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
-    }
 
     // Masukan "20:00" disimpan "20:00:00" supaya pencocokan jam di penjadwal selalu seragam.
     protected function remindTime(): Attribute

@@ -23,7 +23,7 @@
     <div class="gd-isi" data-gd-isi aria-busy="true">
         <div class="ct-grafik-donat gd-donat" data-gd-wadah>
             {{-- tabindex -1: yang dicapai Tab adalah tiap potongan (tautan), bukan donat secara utuh --}}
-            <svg class="gd-svg" data-gd-svg viewBox="0 0 200 200" role="group" aria-labelledby="gd-judul" tabindex="-1"></svg>
+            <svg class="gd-svg" data-gd-svg viewBox="0 0 200 200" aria-labelledby="gd-judul" tabindex="-1"></svg>
             <div class="gd-tengah" data-gd-tengah aria-hidden="true">
                 <strong data-gd-tengah-angka></strong>
                 <span data-gd-tengah-label></span>

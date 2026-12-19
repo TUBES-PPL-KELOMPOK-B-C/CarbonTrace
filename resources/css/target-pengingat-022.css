@@ -225,8 +225,13 @@
 .lj-unduh__info { margin: 0; font-size: 13px; color: var(--ct-text-muted); }
 .lj-unduh__kemajuan { display: flex; align-items: center; gap: var(--ct-s3); }
 .lj-unduh__kemajuan[hidden] { display: none; }
-.lj-kemajuan { flex: 1; height: 8px; border-radius: 999px; background: var(--ct-surface); overflow: hidden; }
-.lj-kemajuan span { display: block; height: 100%; background: linear-gradient(90deg, var(--ct-primary), var(--ct-accent)); transition: width .3s ease; }
+.lj-kemajuan {
+  appearance: none; flex: 1; width: 100%; height: 8px;
+  border: 0; border-radius: 999px; background: var(--ct-surface); overflow: hidden;
+}
+.lj-kemajuan::-webkit-progress-bar { background: var(--ct-surface); border-radius: 999px; }
+.lj-kemajuan::-webkit-progress-value { background: linear-gradient(90deg, var(--ct-primary), var(--ct-accent)); border-radius: 999px; transition: width .3s ease; }
+.lj-kemajuan::-moz-progress-bar { background: linear-gradient(90deg, var(--ct-primary), var(--ct-accent)); border-radius: 999px; }
 .lj-unduh__persen { min-width: 40px; font-size: 13px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* 768px: pratinjau pindah ke bawah formulir */

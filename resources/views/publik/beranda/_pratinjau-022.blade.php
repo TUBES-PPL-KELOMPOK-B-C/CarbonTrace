@@ -12,7 +12,7 @@
 
         <div class="lp-pratinjau" data-muncul>
             {{-- Di layar sempit bingkai ini digeser mendatar di dalam wadahnya sendiri. --}}
-            <div class="lp-pratinjau__gulir" tabindex="0" role="region" aria-label="Pratinjau dashboard">
+            <section class="lp-pratinjau__gulir" aria-label="Pratinjau dashboard">
                 <div class="lp-jendela">
                     <div class="lp-jendela__bilah" aria-hidden="true">
                         <span></span><span></span><span></span>
@@ -73,7 +73,7 @@
                         </div>
                     </div>
                 </div>
-            </div>
+            </section>
 
             {{-- Data contoh: kartu kecil mengambang --}}
             <div class="lp-apung lp-apung--1">

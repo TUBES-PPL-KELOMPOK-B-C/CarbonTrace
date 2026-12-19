@@ -49,8 +49,8 @@
         </div>
 
         {{-- Jalur tahap: garis dari titik awal menuju medali, satu titik per tahap. --}}
-        <div class="ct-jalur" role="img"
-             aria-label="Tahap {{ $baris['tahap'] }} dari {{ $jumlahTahap }}: {{ $kemajuanTeks }}"
+        <span class="sr-only">Tahap {{ $baris['tahap'] }} dari {{ $jumlahTahap }}: {{ $kemajuanTeks }}</span>
+        <div class="ct-jalur"
              style="--isi: {{ $baris['isi'] }}%; @if ($isiAwal !== null) --isi-awal: {{ $isiAwal }}%; @endif">
             <span class="ct-jalur__garis" aria-hidden="true">
                 <span class="ct-jalur__isi"></span>

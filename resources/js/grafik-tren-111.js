@@ -68,9 +68,12 @@ if (kartu) {
         let teks = `Total ${angka.format(total)} kg CO2e, rata-rata ${angka.format(rata)} kg per hari.`;
         if (data.pembanding > 0 && total > 0) {
             const selisih = Math.round(((rata - data.pembanding) / data.pembanding) * 100);
-            teks += selisih === 0
-                ? ' Sama dengan periode sebelumnya.'
-                : ` ${Math.abs(selisih)}% ${selisih < 0 ? 'lebih rendah' : 'lebih tinggi'} dari periode sebelumnya.`;
+            if (selisih === 0) {
+                teks += ' Sama dengan periode sebelumnya.';
+            } else {
+                const arah = selisih < 0 ? 'lebih rendah' : 'lebih tinggi';
+                teks += ` ${Math.abs(selisih)}% ${arah} dari periode sebelumnya.`;
+            }
         }
         ringkas.textContent = teks;
     };
@@ -113,8 +116,10 @@ if (kartu) {
         titik.forEach((t, i) => {
             const tampil = kecil ? i === 0 || i === n - 1 : i % langkah === 0;
             if (!tampil) return;
-            const jangkar = i === 0 ? 'start' : (i === n - 1 ? 'end' : 'middle');
-            const label = el('text', { x: x(i), y: H - 6, 'text-anchor': n === 1 ? 'middle' : jangkar });
+            let jangkar = 'middle';
+            if (n > 1 && i === 0) jangkar = 'start';
+            else if (n > 1 && i === n - 1) jangkar = 'end';
+            const label = el('text', { x: x(i), y: H - 6, 'text-anchor': jangkar });
             label.textContent = tglPendek.format(keTanggal(t.tanggal));
             sumbu.append(label);
         });
@@ -260,5 +265,5 @@ if (kartu) {
         bingkai = requestAnimationFrame(() => gambar(false));
     }).observe(wadah);
 
-    muat('7');
+    await muat('7');
 }

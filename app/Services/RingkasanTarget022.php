@@ -61,12 +61,18 @@ class RingkasanTarget022
             default => (int) $hariIni->diffInDays($selesai) + 1,
         };
 
+        $status = match (true) {
+            $persen > 100 => 'terlampaui',
+            $persen >= 70 => 'hampir',
+            default => 'aman',
+        };
+
         return [
             'batas' => round($batas, 2),
             'terpakai' => $terpakai,
             'sisa' => round($batas - $terpakai, 2),
             'persen' => $persen,
-            'status' => $persen > 100 ? 'terlampaui' : ($persen >= 70 ? 'hampir' : 'aman'),
+            'status' => $status,
             'sisa_hari' => $sisaHari,
         ];
     }
@@ -80,9 +86,10 @@ class RingkasanTarget022
         }
 
         $hariIni = self::hariIni();
+        $mulai = $hariIni->copy()->subDays(29);
         $total = (float) DB::table('activities')
             ->where('user_id', $pengguna->id)
-            ->whereBetween('activity_date', [$hariIni->copy()->subDays(29)->toDateString(), $hariIni->toDateString()])
+            ->whereBetween('activity_date', [$mulai->toDateString(), $hariIni->toDateString()])
             ->sum('emission');
 
         return $total > 0 ? max(0.1, round($total * 0.9, 1)) : null;
@@ -103,6 +110,25 @@ class RingkasanTarget022
         }
     }
 
+    // Data lengkap halaman daftar target milik satu pengguna: target berjalan, akan datang, dan riwayat.
+    public function halamanPengguna(User $pengguna): array
+    {
+        $hariIni = self::hariIni()->toDateString();
+        $semua = Target022::where('user_id', $pengguna->id)->orderByDesc('period_start')->get();
+        $ringkas = $this->ringkasBanyak($semua);
+        $berjalan = $semua->first(fn (Target022 $t) => $t->mencakupTanggal($hariIni));
+        $daftarAkanDatang = $semua->filter(fn (Target022 $t) => $t->akanDatangPada($hariIni));
+        $daftarRiwayat = $semua->filter(fn (Target022 $t) => $t->sudahBerakhirPada($hariIni));
+
+        return [
+            'berjalan' => $berjalan,
+            'ringkasanBerjalan' => $berjalan ? $ringkas[$berjalan->id] : null,
+            'akanDatang' => $this->pasangRingkasan($daftarAkanDatang->sortBy('period_start')->values(), $ringkas),
+            'riwayat' => $this->pasangRingkasan($daftarRiwayat->values(), $ringkas),
+            'saran' => $berjalan ? null : $this->saranBatas($pengguna),
+        ];
+    }
+
     // Ringkasan banyak target milik satu pengguna dengan satu kueri: emisi per tanggal diambil
     // sekali untuk rentang gabungan, lalu dijumlahkan per target di PHP.
     /** @return array<int, array{batas: float, terpakai: float, sisa: float, persen: float, status: string, sisa_hari: int}> kunci: id target */
@@ -112,34 +138,56 @@ class RingkasanTarget022
             return [];
         }
 
-        $perTanggal = [];
+        $perTanggal = $this->emisiPerTanggal(
+            (int) $targets->first()->user_id,
+            (string) $targets->min('period_start'),
+            (string) $targets->max('period_end'),
+        );
 
-        if ($this->adaTabelAktivitas()) {
-            $perTanggal = DB::table('activities')
-                ->where('user_id', $targets->first()->user_id)
-                ->whereBetween('activity_date', [$targets->min('period_start'), $targets->max('period_end').' 23:59:59'])
-                ->groupBy('activity_date')
-                ->selectRaw('activity_date, SUM(emission) as total')
-                ->get()
-                // Kolom bisa tersimpan "Y-m-d" atau "Y-m-d 00:00:00"; disamakan jadi "Y-m-d".
-                ->reduce(function (array $hasil, $baris) {
-                    $tanggal = substr((string) $baris->activity_date, 0, 10);
-                    $hasil[$tanggal] = ($hasil[$tanggal] ?? 0) + (float) $baris->total;
+        return $targets->mapWithKeys(fn (Target022 $target) => [
+            $target->id => $this->ringkas($target, $this->jumlahkanPeriode($target, $perTanggal)),
+        ])->all();
+    }
 
-                    return $hasil;
-                }, []);
+    /** @return array<string, float> */
+    private function emisiPerTanggal(int $penggunaId, string $mulai, string $selesai): array
+    {
+        if (! $this->adaTabelAktivitas()) {
+            return [];
         }
 
-        return $targets->mapWithKeys(function (Target022 $target) use ($perTanggal) {
-            $terpakai = 0.0;
-            foreach ($perTanggal as $tanggal => $total) {
-                if ($tanggal >= $target->period_start && $tanggal <= $target->period_end) {
-                    $terpakai += $total;
-                }
-            }
+        $barisList = DB::table('activities')
+            ->where('user_id', $penggunaId)
+            ->whereBetween('activity_date', [$mulai, $selesai.' 23:59:59'])
+            ->groupBy('activity_date')
+            ->selectRaw('activity_date, SUM(emission) as total')
+            ->get();
 
-            return [$target->id => $this->ringkas($target, $terpakai)];
-        })->all();
+        $hasil = [];
+        foreach ($barisList as $baris) {
+            // Kolom bisa tersimpan "Y-m-d" atau "Y-m-d 00:00:00"; disamakan jadi "Y-m-d".
+            $tanggal = substr((string) $baris->activity_date, 0, 10);
+            $hasil[$tanggal] = ($hasil[$tanggal] ?? 0.0) + (float) $baris->total;
+        }
+
+        return $hasil;
+    }
+
+    private function jumlahkanPeriode(Target022 $target, array $perTanggal): float
+    {
+        $terpakai = 0.0;
+        foreach ($perTanggal as $tanggal => $total) {
+            if ($target->mencakupTanggal($tanggal)) {
+                $terpakai += $total;
+            }
+        }
+
+        return $terpakai;
+    }
+
+    private function pasangRingkasan(Collection $targets, array $ringkas): Collection
+    {
+        return $targets->map(fn (Target022 $t) => [$t, $ringkas[$t->id]]);
     }
 
     private function terpakai(Target022 $target): float

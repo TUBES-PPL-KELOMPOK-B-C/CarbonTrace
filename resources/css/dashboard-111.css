@@ -13,7 +13,7 @@
 }
 
 /* kepala halaman: tanggal, salam besar, keterangan */
-.ds-kepala { margin: 0 0 var(--ct-s6); }
+.ds-kepala { --i: 0; margin: 0 0 var(--ct-s6); }
 .ds-kepala__tanggal {
   display: inline-flex; align-items: center; gap: 8px;
   margin: 0 0 var(--ct-s2); font-size: 13px; font-weight: 600; color: var(--ct-primary);
@@ -27,9 +27,10 @@
 
 /* banner pengumuman */
 .ds-umum {
+  position: relative;
   display: flex; align-items: flex-start; gap: var(--ct-s3);
   margin-bottom: var(--ct-s5);
-  padding: var(--ct-s4);
+  padding: var(--ct-s4) 3.5rem var(--ct-s4) var(--ct-s4);
   border-radius: var(--ds-r);
   border: 1px solid color-mix(in srgb, var(--ct-info) 35%, transparent);
   background: color-mix(in srgb, var(--ct-info) 9%, transparent);
@@ -38,7 +39,6 @@
 .ds-umum .ap-ikon { margin-top: 2px; color: var(--ct-info); }
 .ds-umum__judul { margin: 0; font-weight: 700; }
 .ds-umum__isi { margin: var(--ct-s1) 0 0; font-size: 14px; color: var(--ct-text-muted); }
-.ds-umum { position: relative; padding-right: 3.5rem; }
 .ds-umum[hidden] { display: none; }
 .ct-tombol-tutup { position: absolute; top: .75rem; right: .75rem; border: 0; background: transparent; color: var(--ct-text-muted); font-size: 1.5rem; cursor: pointer; }
 
@@ -101,11 +101,18 @@
 
 /* batang kuota target: bagian terpakai berwarna, sisanya diarsir */
 .ds-stat__batang {
-  height: 8px; margin-top: var(--ct-s1); border-radius: 999px; overflow: hidden;
+  appearance: none; display: block; width: 100%; height: 8px;
+  margin-top: var(--ct-s1); border: 0; border-radius: 999px; overflow: hidden;
   background: repeating-linear-gradient(135deg, color-mix(in srgb, #fff 10%, transparent) 0 2px, transparent 2px 7px), color-mix(in srgb, #fff 4%, transparent);
 }
-.ds-stat__batang span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--ct-primary), var(--ct-accent)); }
-.ds-stat__batang--lewat span { background: linear-gradient(90deg, var(--ct-warning), var(--ct-danger)); }
+.ds-stat__batang::-webkit-progress-bar {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, #fff 10%, transparent) 0 2px, transparent 2px 7px), color-mix(in srgb, #fff 4%, transparent);
+  border-radius: 999px;
+}
+.ds-stat__batang::-webkit-progress-value { border-radius: 999px; background: linear-gradient(90deg, var(--ct-primary), var(--ct-accent)); }
+.ds-stat__batang::-moz-progress-bar { border-radius: 999px; background: linear-gradient(90deg, var(--ct-primary), var(--ct-accent)); }
+.ds-stat__batang--lewat::-webkit-progress-value { background: linear-gradient(90deg, var(--ct-warning), var(--ct-danger)); }
+.ds-stat__batang--lewat::-moz-progress-bar { background: linear-gradient(90deg, var(--ct-warning), var(--ct-danger)); }
 
 /* tombol yang tujuannya belum ada */
 .ds-stat__tombol[aria-disabled="true"],
@@ -169,15 +176,15 @@
 /* KF-22 grafik tren emisi (Alvin-111) */
 .gt-kepala { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ct-s3); margin-bottom: var(--ct-s2); }
 .gt-kepala .ds-kartu__judul { margin: 0; }
-.gt-rentang { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--ds-garis, var(--ct-border)); border-radius: 999px; background: color-mix(in srgb, var(--ct-bg) 70%, transparent); }
+.gt-rentang { display: inline-flex; gap: 2px; margin: 0; padding: 3px; border: 1px solid var(--ds-garis, var(--ct-border)); border-radius: 999px; background: color-mix(in srgb, var(--ct-bg) 70%, transparent); }
 .gt-rentang__tombol {
   height: 32px; padding: 0 12px;
   border: 0; border-radius: 999px; background: transparent;
   font: inherit; font-size: 13px; font-weight: 600; color: var(--ct-text-muted);
   cursor: pointer;
+  transition: background-color .2s ease, color .2s ease;
 }
 .gt-rentang__tombol:hover { color: var(--ct-text); }
-.gt-rentang__tombol { transition: background-color .2s ease, color .2s ease; }
 .gt-rentang__tombol[aria-pressed="true"] {
   background: linear-gradient(135deg, var(--ct-primary), color-mix(in srgb, var(--ct-primary) 70%, var(--ct-accent)));
   color: var(--ct-bg); box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--ct-primary) 80%, transparent);
@@ -385,15 +392,15 @@ a.gd-legenda__butir:focus-visible { outline: 2px solid var(--ct-primary); outlin
   position: fixed; right: var(--ct-s6); bottom: var(--ct-s6); z-index: 15;
   display: grid; place-items: center;
   width: 56px; height: 56px;
-  border-radius: 50%;
+  padding: 0; border: 0; border-radius: 50%; font: inherit;
   background: linear-gradient(135deg, var(--ct-primary), var(--ct-accent));
   color: var(--ct-bg);
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--ct-primary) 14%, transparent), 0 10px 28px color-mix(in srgb, var(--ct-primary) 45%, transparent);
   transition: transform .2s ease, box-shadow .2s ease;
 }
-.ds-tambah:not([aria-disabled="true"]):hover { transform: translateY(-2px) rotate(90deg); }
+.ds-tambah:not([aria-disabled="true"]):not(:disabled):hover { transform: translateY(-2px) rotate(90deg); }
 .ds-tambah svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
-.ds-tambah[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.ds-tambah[aria-disabled="true"], .ds-tambah:disabled { opacity: .5; cursor: not-allowed; }
 
 /* 900px ke bawah: kartu statistik dua kolom */
 @media (max-width: 900px) {
@@ -422,7 +429,6 @@ a.gd-legenda__butir:focus-visible { outline: 2px solid var(--ct-primary); outlin
 .ap--intro-js :is(.ds-kepala, .ds-umum, .ds-kuis, .ds-statistik > *, .ds-ajak, .ds-grafik > *, .ds-terbaru, .ds-tambah) { animation: none; opacity: 0; }
 .ap--intro-tiba :is(.ds-kepala, .ds-umum, .ds-kuis, .ds-statistik > *, .ds-ajak, .ds-grafik > *, .ds-terbaru, .ds-tambah) { animation: ds-muncul .55s cubic-bezier(.2, .8, .2, 1) calc(var(--i, 0) * 70ms) both; }
 @keyframes ds-muncul { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-.ds-kepala { --i: 0; }
 .ds-umum, .ds-kuis { --i: 1; }
 .ds-statistik > :nth-child(1) { --i: 1; }
 .ds-statistik > :nth-child(2) { --i: 2; }

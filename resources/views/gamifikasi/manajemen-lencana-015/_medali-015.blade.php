@@ -50,7 +50,7 @@
         <span class="ct-medali__kain"></span>
         {{-- Jahitan tepi: satu jalur per bentuk ujung; CSS hanya menampilkan jalur bentuk yang
              sedang dipakai, sehingga pratinjau formulir cukup mengganti kelas bentuknya. --}}
-        <svg class="ct-medali__jahit" viewBox="0 0 64 104" preserveAspectRatio="none" focusable="false">
+        <svg class="ct-medali__jahit" viewBox="0 0 64 104" preserveAspectRatio="none" focusable="false" aria-hidden="true">
             <path data-ujung="runcing" d="M5.5 9H58.5V78L32 97L5.5 78Z"/>
             <path data-ujung="datar" d="M5.5 9H58.5V98H5.5Z"/>
             <path data-ujung="lengkung" d="M5.5 9H58.5V80A26.5 18 0 0 1 5.5 80Z"/>
@@ -67,7 +67,7 @@
     @if ($terkunci)
         <span class="ct-lencana__gembok">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                 stroke-linecap="round" stroke-linejoin="round">
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>
             </svg>
         </span>

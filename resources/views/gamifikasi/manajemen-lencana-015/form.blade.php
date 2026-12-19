@@ -96,7 +96,7 @@
             @endif
         </p>
 
-        <ol class="ct-tahap__daftar" role="list" data-tahap-daftar>
+        <ol class="ct-tahap__daftar" data-tahap-daftar>
             @foreach ($daftarTahap as $i => $baris)
                 @include('gamifikasi.manajemen-lencana-015._baris-tahap-015', [
                     'awalan' => $awalan,
@@ -183,7 +183,7 @@
         ])
         <div class="ct-pratinjau-medali__isi">
             <p class="ct-pratinjau-medali__teks">Rupa medali di galeri pengguna, dari tahap pertama sampai penuh.</p>
-            <ol class="ct-pratinjau-medali__tahap" role="list" data-pratinjau-tahap-medali aria-hidden="true"></ol>
+            <ol class="ct-pratinjau-medali__tahap" data-pratinjau-tahap-medali aria-hidden="true"></ol>
         </div>
     </div>
 

@@ -4,6 +4,7 @@
 // Fokus: selama panel atau modal terbuka, Tab berputar di dalamnya; setelah ditutup, fokus kembali
 // ke tombol yang membukanya.
 let pembuka = null;
+const muatanAwal = [];
 const bisaFokus = 'a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
 document.querySelectorAll('.ct-latar-belakang').forEach((latar) => {
@@ -122,7 +123,7 @@ if (kartuTarget) {
     };
 
     kartuTarget.querySelector('[data-coba-lagi]').addEventListener('click', muat);
-    muat();
+    muatanAwal.push(muat);
 }
 document.querySelectorAll('[data-tutup-modal]').forEach((tombol) => {
     tombol.addEventListener('click', () => document.getElementById(tombol.dataset.tutupModal)?.classList.add('hidden'));
@@ -323,7 +324,7 @@ if (pratinjau && formLaporan) {
     formLaporan.addEventListener('change', (e) => { if (e.target.name !== 'title') tunda(); });
     formLaporan.querySelectorAll('[data-mulai]').forEach((tombol) => tombol.addEventListener('click', tunda));
     pratinjau.querySelector('[data-coba-lagi]').addEventListener('click', muat);
-    muat();
+    muatanAwal.push(muat);
 }
 
 // PBI-12 Unduh PDF. Rentang pendek langsung diunduh; rentang panjang disusun di antrean dan kemajuannya
@@ -354,8 +355,8 @@ if (tombolUnduh) {
 
     const atur = (persen) => {
         kemajuan.hidden = false;
-        batang.style.width = `${persen}%`;
-        batang.parentElement.setAttribute('aria-valuenow', String(persen));
+        batang.value = persen;
+        batang.textContent = `${persen}%`;
         wadah.querySelector('[data-unduh-persen]').textContent = `${persen}%`;
     };
 
@@ -416,4 +417,8 @@ if (tombolUnduh) {
             gagal();
         }
     });
+}
+
+if (muatanAwal.length) {
+    await Promise.all(muatanAwal.map((jalankan) => jalankan()));
 }
