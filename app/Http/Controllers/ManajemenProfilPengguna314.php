@@ -31,18 +31,7 @@ class ManajemenProfilPengguna314 extends Controller
         $user = $request->user();
         Gate::authorize('update', $user);
         $validated = $request->validated();
-
-        if ($request->boolean('hapus_foto')) {
-            if ($user->photo && Storage::disk('public')->exists($user->photo)) {
-                Storage::disk('public')->delete($user->photo);
-            }
-            $user->photo = null;
-        } elseif ($request->hasFile('photo')) {
-            if ($user->photo && Storage::disk('public')->exists($user->photo)) {
-                Storage::disk('public')->delete($user->photo);
-            }
-            $validated['photo'] = $request->file('photo')->store('photos', 'public');
-        }
+        $validated = $this->kelolaFotoProfil($request, $user, $validated);
 
         $user->fill($validated);
 
@@ -53,6 +42,29 @@ class ManajemenProfilPengguna314 extends Controller
         $user->save();
 
         return redirect()->route('profil.index')->with('sukses', 'Profil tersimpan.');
+    }
+
+    /**
+     * Menangani penghapusan atau penyimpanan berkas foto profil.
+     */
+    private function kelolaFotoProfil(SimpanManajemenProfilPengguna314 $request, User314 $user, array $validated): array
+    {
+        if ($request->boolean('hapus_foto')) {
+            $this->hapusFotoLama($user->photo);
+            $user->photo = null;
+        } elseif ($request->hasFile('photo')) {
+            $this->hapusFotoLama($user->photo);
+            $validated['photo'] = $request->file('photo')->store('photos', 'public');
+        }
+
+        return $validated;
+    }
+
+    private function hapusFotoLama(?string $path): void
+    {
+        if ($path && Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
+        }
     }
 
     public function sandi(Request $request): RedirectResponse
@@ -94,16 +106,12 @@ class ManajemenProfilPengguna314 extends Controller
         Gate::authorize('delete', $user);
 
         // Administrator terakhir yang aktif tidak boleh dinonaktifkan.
-        // Memakai whereHas('roles') & whereHas('role') agar tidak bentrok dengan relasi role() di model User314.
-        $isAdmin = $user->hasAnyRole(['administrator', 'admin'])
-            || ($user->role && in_array(strtolower($user->role->name), ['administrator', 'admin'], true));
-
-        if ($isAdmin) {
+        if ($user->adalahAdministrator()) {
             $activeAdminCount = User314::query()
                 ->where('is_active', true)
                 ->where(function ($query) {
-                    $query->whereHas('roles', fn ($q) => $q->whereIn('name', ['administrator', 'admin']))
-                        ->orWhereHas('role', fn ($q) => $q->whereIn('name', ['administrator', 'admin']));
+                    $query->whereHas('roles', fn ($q) => $q->whereIn('name', User314::PERAN_ADMIN))
+                        ->orWhereHas('role', fn ($q) => $q->whereIn('name', User314::PERAN_ADMIN));
                 })
                 ->count();
 

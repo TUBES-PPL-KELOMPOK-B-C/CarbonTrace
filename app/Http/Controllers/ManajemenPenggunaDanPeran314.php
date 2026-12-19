@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SimpanPengguna314;
-use App\Models\Role314;
 use App\Models\User314;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -101,23 +100,13 @@ class ManajemenPenggunaDanPeran314 extends Controller
         $roleIdBaru = (int) $request->input('role_id');
 
         // Aturan satu administrator: menjadikan pengguna lain administrator berarti serah terima.
-        // Administrator lama otomatis menjadi pengguna biasa, sehingga administrator tetap satu.
         if ($this->peranAdmin($roleIdBaru) && ! $this->peranAdmin((int) $pengguna->role_id) && (int) $pengguna->id !== (int) auth()->id()) {
             return $this->serahkanAdministrator($pengguna, $roleIdBaru);
         }
 
-        // Aturan: Administrator tidak boleh menurunkan perannya sendiri
-        if ((int) $pengguna->id === (int) auth()->id()) {
-            return back()->withErrors(['peran' => 'Administrator tidak boleh mengubah atau menurunkan perannya sendiri.']);
-        }
-
-        // Aturan: Administrator terakhir tidak boleh diturunkan perannya
-        $isSaatIniAdmin = $this->peranAdmin((int) $pengguna->role_id);
-        if ($isSaatIniAdmin && ! $this->peranAdmin($roleIdBaru)) {
-            $totalAdminAktif = User314::whereIn('role_id', $this->idPeranAdmin())->where('is_active', true)->count();
-            if ($totalAdminAktif <= 1) {
-                return back()->withErrors(['peran' => 'Sistem harus punya minimal satu administrator aktif.']);
-            }
+        $galat = $this->periksaKelayakanUbahPeran($pengguna, $roleIdBaru);
+        if ($galat !== null) {
+            return back()->withErrors(['peran' => $galat]);
         }
 
         $pengguna->role_id = $roleIdBaru;
@@ -132,9 +121,29 @@ class ManajemenPenggunaDanPeran314 extends Controller
     }
 
     /**
+     * Memeriksa aturan bisnis sebelum mengubah peran pengguna.
+     */
+    private function periksaKelayakanUbahPeran(User314 $pengguna, int $roleIdBaru): ?string
+    {
+        if ((int) $pengguna->id === (int) auth()->id()) {
+            return 'Administrator tidak boleh mengubah atau menurunkan perannya sendiri.';
+        }
+
+        $isSaatIniAdmin = $this->peranAdmin((int) $pengguna->role_id);
+        if ($isSaatIniAdmin && ! $this->peranAdmin($roleIdBaru)) {
+            $totalAdminAktif = User314::whereIn('role_id', $this->idPeranAdmin())->where('is_active', true)->count();
+            if ($totalAdminAktif <= 1) {
+                return 'Sistem harus punya minimal satu administrator aktif.';
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Mengubah status aktif / nonaktif (blokir) pengguna.
      */
-    public function status(Request $request, User314 $pengguna): RedirectResponse
+    public function status(User314 $pengguna): RedirectResponse
     {
         // Aturan: Administrator tidak boleh menonaktifkan akunnya sendiri
         if ((int) $pengguna->id === (int) auth()->id()) {
@@ -150,11 +159,11 @@ class ManajemenPenggunaDanPeran314 extends Controller
             }
         }
 
-        $pengguna->is_active = !$pengguna->is_active;
+        $pengguna->is_active = ! $pengguna->is_active;
         $pengguna->save();
 
-        $pesan = $pengguna->is_active 
-            ? "Akun {$pengguna->name} berhasil diaktifkan kembali." 
+        $pesan = $pengguna->is_active
+            ? "Akun {$pengguna->name} berhasil diaktifkan kembali."
             : "Akun {$pengguna->name} berhasil dinonaktifkan.";
 
         return back()->with('sukses', $pesan);
@@ -165,14 +174,14 @@ class ManajemenPenggunaDanPeran314 extends Controller
     {
         $nama = DB::table('roles')->where('id', $roleId)->value('name');
 
-        return in_array(strtolower((string) $nama), ['administrator', 'admin'], true);
+        return in_array(strtolower((string) $nama), User314::PERAN_ADMIN, true);
     }
 
     // Daftar seluruh ID peran administrator/admin dari tabel roles (tanpa hardcode ID).
     private function idPeranAdmin(): array
     {
         return DB::table('roles')
-            ->whereIn(DB::raw('lower(name)'), ['administrator', 'admin'])
+            ->whereIn(DB::raw('lower(name)'), User314::PERAN_ADMIN)
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
             ->all();

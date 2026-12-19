@@ -256,3 +256,16 @@
     display: none;
   }
 }
+
+output.mp-notifikasi-sukses {
+    display: block;
+}
+
+dialog.ct-latar-belakang {
+    border: 0;
+    margin: 0;
+    max-width: none;
+    max-height: none;
+    width: 100%;
+    height: 100%;
+}

@@ -21,11 +21,7 @@ class PengaturanKonsumsiRumahTanggaPolicy314
 
     public function update(User314 $user, ?UserSetting314 $setting = null): bool
     {
-        if ($setting === null) {
-            return true;
-        }
-
-        return $user->id === $setting->user_id;
+        return $this->view($user, $setting);
     }
 
     public function delete(User314 $user, UserSetting314 $setting): bool
