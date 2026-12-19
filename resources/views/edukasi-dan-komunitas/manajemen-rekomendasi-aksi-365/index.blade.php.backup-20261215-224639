@@ -1,0 +1,108 @@
+@extends('layouts.aplikasi-111')
+
+@section('content')
+<div class="container-fluid py-4 rekomendasi-admin">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h2 class="fw-bold">Manajemen Rekomendasi Aksi</h2>
+            <p class="text-secondary mb-0">
+                Kelola rekomendasi pengurangan emisi berdasarkan kategori.
+            </p>
+        </div>
+
+        <a href="{{ route('rekom.create') }}" class="btn btn-success">
+            + Tambah Rekomendasi
+        </a>
+    </div>
+
+    @if(session('sukses'))
+        <div class="alert alert-success">
+            {{ session('sukses') }}
+        </div>
+    @endif
+
+    @if($errors->any())
+        <div class="alert alert-danger">
+            {{ $errors->first() }}
+        </div>
+    @endif
+
+    @forelse($rekomendasi as $namaKategori => $daftar)
+        <section class="rekomendasi-kategori mb-4">
+            <h5 class="fw-bold mb-3">{{ $namaKategori }}</h5>
+
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Judul</th>
+                            <th>Ambang Pemicu</th>
+                            <th>Estimasi Penghematan</th>
+                            <th class="text-end">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($daftar as $item)
+                            <tr>
+                                <td>
+                                    <strong>{{ $item->title }}</strong>
+                                    <div class="small text-secondary">
+                                        {{ $item->content }}
+                                    </div>
+                                </td>
+                                <td>{{ number_format((float)$item->threshold, 2, ',', '.') }} kg</td>
+                                <td>{{ number_format((float)$item->estimated_saving, 2, ',', '.') }} kg</td>
+                                <td class="text-end">
+                                    <a href="{{ route('rekom.edit', $item) }}"
+                                       class="btn btn-sm btn-outline-primary">
+                                        Edit
+                                    </a>
+
+                                    <form action="{{ route('rekom.destroy', $item) }}"
+                                          method="POST"
+                                          class="d-inline"
+                                          onsubmit="return confirm('Yakin ingin menghapus rekomendasi ini?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            Hapus
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    @empty
+        <div class="text-center py-5">
+            <h5>Belum ada rekomendasi aksi</h5>
+            <p class="text-secondary">
+                Tambahkan rekomendasi untuk mulai mengelola saran pengurangan emisi.
+            </p>
+        </div>
+    @endforelse
+</div>
+
+<style>
+.rekomendasi-admin {
+    color: var(--ct-text);
+}
+.rekomendasi-kategori {
+    background: var(--ct-surface);
+    border: 1px solid var(--ct-border, rgba(128,128,128,.2));
+    border-radius: 14px;
+    padding: 20px;
+}
+.rekomendasi-admin .table {
+    color: var(--ct-text);
+    margin-bottom: 0;
+}
+.rekomendasi-admin .table th,
+.rekomendasi-admin .table td {
+    background: transparent;
+    color: var(--ct-text);
+}
+</style>
+@endsection

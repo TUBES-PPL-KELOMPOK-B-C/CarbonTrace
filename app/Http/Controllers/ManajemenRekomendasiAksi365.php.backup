@@ -1,0 +1,234 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\SimpanManajemenRekomendasiAksi365;
+use App\Models\Activitie221;
+use App\Models\Category;
+use App\Models\Recommendation365;
+use App\Models\Target022;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\View\View;
+
+class ManajemenRekomendasiAksi365 extends Controller
+{
+    /**
+     * Menampilkan daftar rekomendasi yang dikelompokkan berdasarkan kategori.
+     */
+    public function index(): View
+    {
+        $rekomendasiPerKategori = Recommendation365::with('category')
+            ->orderBy('category_id')
+            ->orderBy('title')
+            ->get()
+            ->groupBy(fn ($item) => $item->category?->name ?? 'Kategori tidak tersedia');
+
+        return view(
+            'edukasi-dan-komunitas.manajemen-rekomendasi-aksi-365.index',
+            compact('rekomendasiPerKategori')
+        );
+    }
+
+    /**
+     * Menampilkan formulir tambah rekomendasi.
+     */
+    public function create(): View
+    {
+        $rekom = new Recommendation365();
+        $categories = Category::orderBy('name')->get();
+
+        return view(
+            'edukasi-dan-komunitas.manajemen-rekomendasi-aksi-365.form',
+            compact('rekom', 'categories')
+        );
+    }
+
+    /**
+     * Menyimpan rekomendasi baru.
+     */
+    public function store(
+        SimpanManajemenRekomendasiAksi365 $request
+    ): RedirectResponse {
+        Recommendation365::create($request->validated());
+
+        return redirect()
+            ->route('rekom.index')
+            ->with('success', 'Rekomendasi aksi berhasil ditambahkan.');
+    }
+
+    /**
+     * Menampilkan formulir edit rekomendasi.
+     */
+    public function edit(Recommendation365 $rekom): View
+    {
+        $categories = Category::orderBy('name')->get();
+
+        return view(
+            'edukasi-dan-komunitas.manajemen-rekomendasi-aksi-365.form',
+            compact('rekom', 'categories')
+        );
+    }
+
+    /**
+     * Memperbarui rekomendasi.
+     */
+    public function update(
+        SimpanManajemenRekomendasiAksi365 $request,
+        Recommendation365 $rekom
+    ): RedirectResponse {
+        $rekom->update($request->validated());
+
+        return redirect()
+            ->route('rekom.index')
+            ->with('success', 'Rekomendasi aksi berhasil diperbarui.');
+    }
+
+    /**
+     * Menghapus rekomendasi.
+     */
+    public function destroy(Recommendation365 $rekom): RedirectResponse
+    {
+        $rekom->delete();
+
+        return redirect()
+            ->route('rekom.index')
+            ->with('success', 'Rekomendasi aksi berhasil dihapus.');
+    }
+
+    /**
+     * API rekomendasi yang sesuai dengan emisi pengguna.
+     */
+    public function saya(Request $request): JsonResponse
+    {
+        $hariIni = now()->toDateString();
+
+        $target = Target022::query()
+            ->where('user_id', $request->user()->id)
+            ->where('period_start', '<=', $hariIni)
+            ->where('period_end', '>=', $hariIni)
+            ->orderByDesc('period_start')
+            ->first();
+
+        if (! $target) {
+            return response()->json(['data' => []]);
+        }
+
+        $totalEmisi = Activitie221::query()
+            ->join(
+                'emission_factors',
+                'activities.emission_factor_id',
+                '=',
+                'emission_factors.id'
+            )
+            ->where('activities.user_id', $request->user()->id)
+            ->whereBetween('activities.activity_date', [
+                $target->period_start,
+                $target->period_end,
+            ])
+            ->selectRaw(
+                'emission_factors.category_id, SUM(activities.emission) AS total_emisi'
+            )
+            ->groupBy('emission_factors.category_id')
+            ->pluck('total_emisi', 'emission_factors.category_id');
+
+        $rekomendasi = Recommendation365::with('category')
+            ->whereIn('category_id', $totalEmisi->keys())
+            ->orderByDesc('estimated_saving')
+            ->get()
+            ->filter(function ($item) use ($totalEmisi, $request) {
+                $emisi = (float) ($totalEmisi[$item->category_id] ?? 0);
+
+                return $emisi > (float) $item->threshold
+                    && ! Cache::has(
+                        $this->kunciPenutupan($request->user()->id, $item->id)
+                    );
+            })
+            ->take(3)
+            ->map(function ($item) use ($totalEmisi) {
+                $emisi = (float) $totalEmisi[$item->category_id];
+
+                return [
+                    'id' => $item->id,
+                    'judul' => $item->title,
+                    'isi' => $item->content,
+                    'kategori' => [
+                        'nama' => $item->category?->name,
+                        'warna' => $item->category?->color ?? '#22C55E',
+                    ],
+                    'perkiraan_hemat' => (float) $item->estimated_saving,
+                    'pemicu' => 'Emisimu pada kategori ini sebesar '
+                        . number_format($emisi, 2, ',', '.')
+                        . ' kg, melewati ambang '
+                        . number_format((float) $item->threshold, 2, ',', '.')
+                        . ' kg.',
+                ];
+            })
+            ->values();
+
+        return response()->json(['data' => $rekomendasi]);
+    }
+
+    /**
+     * Menutup rekomendasi selama tujuh hari untuk pengguna terkait.
+     */
+    public function tutup(
+        Request $request,
+        Recommendation365 $rekom
+    ): JsonResponse {
+        Cache::put(
+            $this->kunciPenutupan($request->user()->id, $rekom->id),
+            true,
+            now()->addDays(7)
+        );
+
+        return response()->json([
+            'pesan' => 'Rekomendasi berhasil disembunyikan selama tujuh hari.',
+        ]);
+    }
+
+    /**
+     * Menguji pemicu tanpa menyimpan aktivitas sungguhan.
+     */
+    public function ujiPemicu(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'emission' => ['required', 'numeric', 'min:0'],
+        ], [
+            'category_id.required' => 'Kategori wajib dipilih.',
+            'category_id.exists' => 'Kategori tidak ditemukan.',
+            'emission.required' => 'Nilai emisi wajib diisi.',
+            'emission.numeric' => 'Nilai emisi harus berupa angka.',
+            'emission.min' => 'Nilai emisi tidak boleh negatif.',
+        ]);
+
+        $hasil = Recommendation365::with('category')
+            ->where('category_id', $data['category_id'])
+            ->orderByDesc('estimated_saving')
+            ->get()
+            ->map(function ($item) use ($data) {
+                return [
+                    'judul' => $item->title,
+                    'ambang' => (float) $item->threshold,
+                    'emisi_uji' => (float) $data['emission'],
+                    'terpicu' => (float) $data['emission'] > (float) $item->threshold,
+                ];
+            });
+
+        return response()->json([
+            'pesan' => 'Pratinjau pemicu selesai. Tidak ada aktivitas yang disimpan.',
+            'data' => $hasil,
+        ]);
+    }
+
+    /**
+     * Kunci cache penutupan dibuat khusus untuk setiap pengguna dan rekomendasi.
+     */
+    private function kunciPenutupan(int $userId, int $rekomendasiId): string
+    {
+        return "rekomendasi_365_tutup_{$userId}_{$rekomendasiId}";
+    }
+}
