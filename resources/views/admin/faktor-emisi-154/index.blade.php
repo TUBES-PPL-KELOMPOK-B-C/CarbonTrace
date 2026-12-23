@@ -1,4 +1,6 @@
-<x-kerangka judul="Manajemen Faktor Emisi">
+@extends('layouts.aplikasi-111')
+@section('judul', 'Manajemen Faktor Emisi')
+@section('isi')
     <div style="display:flex; flex-direction:column; gap:1.5rem;">
         {{-- Header Halaman --}}
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem;">
@@ -118,7 +120,7 @@
                 deskripsi="Tambahkan faktor emisi baru atau ubah kata kunci pencarian dan filter kategori."
             />
         @else
-            <x-tabel :kolom="['Kategori', 'Nama Faktor Emisi', 'Nilai Faktor (kg CO₂e)', 'Satuan', 'Sumber Referensi', 'Status', 'Aksi']">
+            <x-tabel :kepala="['Kategori', 'Nama Faktor Emisi', 'Nilai Faktor (kg CO₂e)', 'Satuan', 'Sumber Referensi', 'Status', 'Aksi']">
                 @foreach ($daftarFaktor as $faktor)
                     <tr style="border-bottom:1px solid var(--ct-garis, #1F2937); opacity:{{ $faktor->is_active ? '1' : '0.72' }};">
                         <td style="padding:0.85rem 1rem;">
@@ -369,4 +371,6 @@
             }
         }
     </script>
-</x-kerangka>
+@endsection
+
+

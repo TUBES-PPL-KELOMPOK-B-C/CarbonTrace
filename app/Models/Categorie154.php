@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class Categorie154 extends Model
@@ -65,38 +66,48 @@ class Categorie154 extends Model
             $pemakaian[] = "{$faktorCount} faktor emisi";
         }
 
-        if (Schema::hasTable('appliances')) {
-            $perangkatCount = Schema::hasColumn('appliances', 'category_id')
-                ? \Illuminate\Support\Facades\DB::table('appliances')->where('category_id', $this->id)->count()
-                : $this->appliances()->count();
-            if ($perangkatCount > 0) {
-                $pemakaian[] = "{$perangkatCount} perangkat listrik";
-            }
+        $perangkatCount = $this->hitungDenganRelasi('appliances', fn () => $this->appliances()->count());
+        if ($perangkatCount > 0) {
+            $pemakaian[] = "{$perangkatCount} perangkat listrik";
         }
 
-        if (Schema::hasTable('portion_units')) {
-            $porsiCount = Schema::hasColumn('portion_units', 'category_id')
-                ? \Illuminate\Support\Facades\DB::table('portion_units')->where('category_id', $this->id)->count()
-                : $this->portionUnits()->count();
-            if ($porsiCount > 0) {
-                $pemakaian[] = "{$porsiCount} acuan porsi";
-            }
+        $porsiCount = $this->hitungDenganRelasi('portion_units', fn () => $this->portionUnits()->count());
+        if ($porsiCount > 0) {
+            $pemakaian[] = "{$porsiCount} acuan porsi";
         }
 
-        if (Schema::hasTable('challenges') && Schema::hasColumn('challenges', 'category_id')) {
-            $tantanganCount = \Illuminate\Support\Facades\DB::table('challenges')->where('category_id', $this->id)->count();
-            if ($tantanganCount > 0) {
-                $pemakaian[] = "{$tantanganCount} tantangan";
-            }
+        $tantanganCount = $this->hitungBerdasarkanKolomKategori('challenges');
+        if ($tantanganCount > 0) {
+            $pemakaian[] = "{$tantanganCount} tantangan";
         }
 
-        if (Schema::hasTable('recommendations') && Schema::hasColumn('recommendations', 'category_id')) {
-            $rekomendasiCount = \Illuminate\Support\Facades\DB::table('recommendations')->where('category_id', $this->id)->count();
-            if ($rekomendasiCount > 0) {
-                $pemakaian[] = "{$rekomendasiCount} rekomendasi aksi";
-            }
+        $rekomendasiCount = $this->hitungBerdasarkanKolomKategori('recommendations');
+        if ($rekomendasiCount > 0) {
+            $pemakaian[] = "{$rekomendasiCount} rekomendasi aksi";
         }
 
         return $pemakaian;
+    }
+
+    private function hitungDenganRelasi(string $tabel, callable $fallback): int
+    {
+        if (!Schema::hasTable($tabel)) {
+            return 0;
+        }
+
+        if (Schema::hasColumn($tabel, 'category_id')) {
+            return DB::table($tabel)->where('category_id', $this->id)->count();
+        }
+
+        return (int) $fallback();
+    }
+
+    private function hitungBerdasarkanKolomKategori(string $tabel): int
+    {
+        if (!Schema::hasTable($tabel) || !Schema::hasColumn($tabel, 'category_id')) {
+            return 0;
+        }
+
+        return DB::table($tabel)->where('category_id', $this->id)->count();
     }
 }

@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToEmissionFactor;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PortionUnit extends Model
 {
+    use BelongsToEmissionFactor;
     use HasFactory;
 
     protected $table = 'portion_units';
@@ -21,9 +22,4 @@ class PortionUnit extends Model
     protected $casts = [
         'gram_per_portion' => 'decimal:2',
     ];
-
-    public function emissionFactor(): BelongsTo
-    {
-        return $this->belongsTo(EmissionFactor::class, 'emission_factor_id');
-    }
 }

@@ -115,17 +115,7 @@ class ManajemenFaktorEmisiController154 extends Controller
             }
         }
 
-        $data = $query->get()->map(fn (EmissionFactor154 $item) => [
-            'id' => $item->id,
-            'category_id' => $item->category_id,
-            'category_name' => $item->category?->name,
-            'name' => $item->name,
-            'factor_value' => number_format((float) $item->factor_value, 4, '.', ''),
-            'factor_value_formatted' => $item->formatNilaiIndonesia(),
-            'unit' => $item->unit,
-            'source_url' => $item->source_url,
-            'is_active' => $item->is_active,
-        ]);
+        $data = $query->get()->map(fn (EmissionFactor154 $item) => $item->keArrayApi());
 
         return response()->json([
             'data' => $data,

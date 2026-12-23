@@ -9,15 +9,19 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
     // PBI-01: Manajemen Profil Pengguna
-    Route::get('/profil', [ManajemenProfilPengguna314::class, 'index'])->name('profil.index');
-    Route::put('/profil', [ManajemenProfilPengguna314::class, 'update'])->name('profil.update');
-    Route::put('/profil/sandi', [ManajemenProfilPengguna314::class, 'sandi'])->name('profil.sandi');
-    Route::delete('/profil', [ManajemenProfilPengguna314::class, 'destroy'])->name('profil.destroy');
+    Route::prefix('/profil')->controller(ManajemenProfilPengguna314::class)->group(function () {
+        Route::get('/', 'index')->name('profil.index');
+        Route::put('/', 'update')->name('profil.update');
+        Route::put('/sandi', 'sandi')->name('profil.sandi');
+        Route::delete('/', 'destroy')->name('profil.destroy');
+    });
 
     // PBI-02: Pengaturan Konsumsi Rumah Tangga
-    Route::get('/pengaturan-rumah-tangga', [PengaturanKonsumsiRumahTangga314::class, 'index'])->name('rumah.index');
-    Route::put('/pengaturan-rumah-tangga', [PengaturanKonsumsiRumahTangga314::class, 'upsert'])->name('rumah.upsert');
-    Route::delete('/pengaturan-rumah-tangga', [PengaturanKonsumsiRumahTangga314::class, 'destroy'])->name('rumah.destroy');
+    Route::prefix('/pengaturan-rumah-tangga')->controller(PengaturanKonsumsiRumahTangga314::class)->group(function () {
+        Route::get('/', 'index')->name('rumah.index');
+        Route::put('/', 'upsert')->name('rumah.upsert');
+        Route::delete('/', 'destroy')->name('rumah.destroy');
+    });
 
     // PBI-20: Papan Peringkat Komunitas
     Route::get('/papan-peringkat', [PapanPeringkatKomunitas314::class, 'index'])->name('peringkat.index');

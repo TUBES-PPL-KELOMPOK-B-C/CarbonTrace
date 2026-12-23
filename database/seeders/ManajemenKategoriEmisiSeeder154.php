@@ -50,7 +50,7 @@ class ManajemenKategoriEmisiSeeder154 extends Seeder
 
         foreach ($kategoriBaku as $kategori) {
             Categorie154::updateOrCreate(
-                ['name' => $kategori['name']],
+                ['code' => $kategori['code']],
                 $kategori
             );
         }
