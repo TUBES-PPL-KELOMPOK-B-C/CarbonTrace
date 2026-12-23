@@ -36,6 +36,8 @@ export default defineConfig({
                 'resources/css/rumah-tangga-314.css',
                 'resources/css/papan-peringkat-314.css',
                 'resources/css/manajemen-pengguna-314.css',
+                'resources/css/demo-presentasi-022.css',
+                'resources/js/demo-presentasi-022.js',
             ],
             refresh: true,
             fonts: [

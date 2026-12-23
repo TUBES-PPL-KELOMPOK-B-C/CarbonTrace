@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use App\Http\Controllers\PratinjauDemo022;
 use App\Models\Article365;
 
 require __DIR__.'/modul-autentikasi-111.php';
@@ -20,19 +21,26 @@ require __DIR__.'/modul-statistik-komunitas-111.php';
 Route::get('/', function () {
     $articles = collect();
 
-    if (
-        Schema::hasTable('articles') &&
-        Schema::hasTable('article_categories')
-    ) {
-        $articles = Article365::with('category')
-            ->where('status', 'terbit')
-            ->latest('published_at')
-            ->take(3)
-            ->get();
+    try {
+        if (
+            Schema::hasTable('articles') &&
+            Schema::hasTable('article_categories')
+        ) {
+            $articles = Article365::with('category')
+                ->where('status', 'terbit')
+                ->latest('published_at')
+                ->take(3)
+                ->get();
+        }
+    } catch (\Throwable) {
+        $articles = collect();
     }
 
     return view('publik.beranda', compact('articles'));
 })->name('beranda');
+
+// Ruang pratinjau interaktif (terisolasi di peramban, tanpa mengubah basis data utama)
+Route::get('/pratinjau-demo', PratinjauDemo022::class)->name('demo.presentasi');
 
 // Redirect helper jika user/browser mengakses /login atau /register
 Route::redirect('/login', '/masuk')->name('login');
