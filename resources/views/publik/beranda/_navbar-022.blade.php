@@ -37,6 +37,7 @@
         </nav>
 
         <div class="lp-nav__aksi">
+            @include('layouts._pemilih-tema-111', ['publik' => true])
             @include('publik.beranda._navbar-aksi-022', ['pengguna' => $pengguna])
         </div>
 

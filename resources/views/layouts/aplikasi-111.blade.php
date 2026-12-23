@@ -112,10 +112,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
 
+    @include('layouts._init-tema-111')
     {{-- beranda-022.css dimuat untuk token --ct-* sementara, sampai app.css versi Front-End Lead masuk --}}
     @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/css/beranda-022.css', 'resources/css/aplikasi-111.css', 'resources/js/aplikasi-111.js'])
     @stack('aset')
     @stack('styles')
+    @vite(['resources/css/tema-111.css', 'resources/js/tema-111.js'])
 </head>
 {{-- data-akun-*: dipakai aplikasi-111.js untuk memberi tahu bila akun di tab lain berganti --}}
 <body class="ap{{ session('intro') ? ' ap--intro' : '' }}" data-akun-id="{{ $pengguna->id }}" data-akun-nama="{{ $namaDepan }}">
@@ -237,6 +239,7 @@
         <header class="ap-atas">
             <h1 class="ap-atas__judul">{{ $judul }}</h1>
             <div class="ap-atas__aksi">
+                @include('layouts._pemilih-tema-111')
                 {{-- Lonceng notifikasi: hasil simpan data dan pengingat (Alvin-111). Satu kueri, sepuluh terbaru. --}}
                 @php
                     try {

@@ -13,13 +13,18 @@ class PratinjauDemoTest022 extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('lp-titik-pintasan', false)
-            ->assertSee(route('demo.presentasi'), false);
+            ->assertSee(route('demo.presentasi'), false)
+            ->assertSee('data-tema-tombol', false)
+            ->assertSee('Putih Bersih')
+            ->assertSee('Ungu Malam');
 
         $this->get('/pratinjau-demo')
             ->assertOk()
             ->assertSee('CARBONTRACE')
             ->assertSee('Moderasi Balasan')
-            ->assertSee('Edukasi');
+            ->assertSee('Edukasi')
+            ->assertSee('data-tema-tombol', false)
+            ->assertSee('Biru Samudra');
     }
 
     public function test_pratinjau_tidak_membuka_akses_rute_admin_atau_dashboard_asli(): void

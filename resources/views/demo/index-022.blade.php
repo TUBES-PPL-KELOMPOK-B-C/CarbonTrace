@@ -93,6 +93,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
 
+    @include('layouts._init-tema-111')
     @vite([
         'resources/css/app.css',
         'resources/js/app.js',
@@ -104,6 +105,8 @@
         'resources/css/papan-peringkat-314.css',
         'resources/css/demo-presentasi-022.css',
         'resources/js/demo-presentasi-022.js',
+        'resources/css/tema-111.css',
+        'resources/js/tema-111.js',
     ])
 </head>
 <body class="ap dm-body" data-beranda-url="{{ route('beranda') }}">
@@ -199,6 +202,7 @@
         <header class="ap-atas">
             <h1 class="ap-atas__judul" id="dm-page-title">Dashboard</h1>
             <div class="ap-atas__aksi">
+                @include('layouts._pemilih-tema-111')
                 <div class="ap-notif" id="dm-notif-wrap">
                     <button type="button" class="ap-lonceng" id="dm-notif-btn" aria-expanded="false" aria-controls="dm-notif-panel" aria-label="Notifikasi">
                         <svg class="ap-ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>

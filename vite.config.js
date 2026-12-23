@@ -19,6 +19,8 @@ export default defineConfig({
                 'resources/js/statistik-komunitas-111.js',
                 'resources/css/aplikasi-111.css',
                 'resources/js/aplikasi-111.js',
+                'resources/css/tema-111.css',
+                'resources/js/tema-111.js',
                 'resources/css/dashboard-111.css',
                 'resources/css/rekomendasi-aksi-365.css',
                 'resources/js/rekomendasi-aksi-365.js',
