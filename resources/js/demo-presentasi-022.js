@@ -132,6 +132,7 @@ function closeModal() {
 
 function syncChrome() {
   const user = store.currentUser();
+  const isAdmin = user.role === 'administrator';
   const firstName = user.name.trim().split(/\s+/)[0];
   const avatarEl = document.getElementById('dm-topbar-avatar');
   const nameEl = document.getElementById('dm-topbar-name');
@@ -141,16 +142,23 @@ function syncChrome() {
   }
   if (nameEl) nameEl.textContent = firstName;
 
+  // Tampilkan kelompok menu Administrator hanya bila akun aktif berperan administrator
+  const adminSection = document.getElementById('dm-admin-section');
+  if (adminSection) {
+    adminSection.hidden = !isAdmin;
+  }
+
   // Pending replies badge in sidebar
   const pending = store.pendingRepliesCount();
   const badgeEl = document.getElementById('dm-badge-balasan');
   if (badgeEl) {
     badgeEl.textContent = String(pending);
-    badgeEl.hidden = pending === 0;
+    badgeEl.hidden = !isAdmin || pending === 0;
   }
 
-  // Notification bell
-  const unread = store.state.notifications.filter((n) => !n.read).length;
+  // Notification bell (notifikasi jenis 'admin' hanya untuk administrator)
+  const visibleNotifs = store.state.notifications.filter((n) => isAdmin || n.jenis !== 'admin');
+  const unread = visibleNotifs.filter((n) => !n.read).length;
   const countEl = document.getElementById('dm-notif-count');
   if (countEl) {
     countEl.textContent = unread > 9 ? '9+' : String(unread);
@@ -158,8 +166,8 @@ function syncChrome() {
   }
   const listEl = document.getElementById('dm-notif-list');
   if (listEl) {
-    listEl.innerHTML = store.state.notifications.length
-      ? store.state.notifications.map((n) => `
+    listEl.innerHTML = visibleNotifs.length
+      ? visibleNotifs.map((n) => `
           <a href="#${esc(n.targetPage)}" class="ap-notif__butir ${n.read ? '' : 'ap-notif__butir--baru'}" data-action="open-notif" data-id="${n.id}" data-page="${esc(n.targetPage)}">
             <span class="ap-notif__ikon ap-notif__ikon--${esc(n.jenis)}">
               <svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg>
@@ -233,6 +241,10 @@ function render() {
 
 function navigate(page) {
   if (!PAGE_TITLES[page]) page = 'dashboard';
+  if (page.startsWith('admin-') && store.currentUser().role !== 'administrator') {
+    toast('Halaman tersebut khusus Administrator.', true);
+    page = 'dashboard';
+  }
   ui.page = page;
   if (page !== 'edukasi') {
     ui.replyToId = null;
@@ -619,8 +631,12 @@ document.addEventListener('click', (e) => {
     case 'switch-user':
       store.state.currentUserId = id;
       store.save();
-      toast(`Berpindah perspektif ke ${store.currentUser().name}.`);
-      render();
+      toast(`Berpindah perspektif ke ${store.currentUser().name} (${store.currentUser().role}).`);
+      if (ui.page.startsWith('admin-') && store.currentUser().role !== 'administrator') {
+        navigate('dashboard');
+      } else {
+        render();
+      }
       break;
     case 'reset-demo':
       store.reset();
@@ -648,8 +664,8 @@ document.addEventListener('click', (e) => {
       store.state.users.forEach((u) => { if (u.role === 'administrator') u.role = 'pengguna'; });
       target.role = 'administrator';
       store.save();
-      toast(`Peran administrator diserahkan kepada ${target.name}.`);
-      render();
+      toast(`Peran administrator diserahkan kepada ${target.name}. Akun aktif sekarang pengguna biasa.`);
+      navigate('dashboard');
       break;
     }
     case 'adm-toggle-user': {
@@ -1475,5 +1491,9 @@ window.addEventListener('hashchange', () => {
 });
 
 const initialHash = window.location.hash.replace(/^#/, '');
-if (PAGE_TITLES[initialHash]) ui.page = initialHash;
+if (PAGE_TITLES[initialHash]) {
+  ui.page = (initialHash.startsWith('admin-') && store.currentUser().role !== 'administrator')
+    ? 'dashboard'
+    : initialHash;
+}
 render();

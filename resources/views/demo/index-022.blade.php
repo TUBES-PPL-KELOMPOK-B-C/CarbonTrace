@@ -154,40 +154,42 @@
                 @endforeach
             </ul>
 
-            <p class="ap-menu__kelompok-judul">Administrator</p>
-            <ul class="ap-menu">
-                @foreach ($adminMenu as [$label, $halaman, $kunciIkon, $sub])
-                    <li>
-                        @if ($sub)
-                            <details class="ap-kelompok" data-dm-kelompok="admin-{{ $kunciIkon }}" open>
-                                <summary class="ap-menu__tautan" title="{{ $label }}">
+            <div id="dm-admin-section">
+                <p class="ap-menu__kelompok-judul">Administrator</p>
+                <ul class="ap-menu">
+                    @foreach ($adminMenu as [$label, $halaman, $kunciIkon, $sub])
+                        <li>
+                            @if ($sub)
+                                <details class="ap-kelompok" data-dm-kelompok="admin-{{ $kunciIkon }}" open>
+                                    <summary class="ap-menu__tautan" title="{{ $label }}">
+                                        <svg class="ap-ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{!! $ikon[$kunciIkon] !!}</svg>
+                                        <span class="ap-menu__label">{{ $label }}</span>
+                                        <svg class="ap-ikon ap-kelompok__panah" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+                                    </summary>
+                                    <ul class="ap-submenu">
+                                        @foreach ($sub as [$subLabel, $subHalaman, $subIkon])
+                                            <li>
+                                                <a href="#{{ $subHalaman }}" class="ap-menu__tautan" data-dm-nav="{{ $subHalaman }}" title="{{ $subLabel }}">
+                                                    <svg class="ap-ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{!! $ikon[$subIkon] !!}</svg>
+                                                    <span class="ap-menu__label">{{ $subLabel }}</span>
+                                                    @if ($subHalaman === 'admin-balasan')
+                                                        <span class="dm-nav-badge" id="dm-badge-balasan" hidden>0</span>
+                                                    @endif
+                                                </a>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </details>
+                            @else
+                                <a href="#{{ $halaman }}" class="ap-menu__tautan" data-dm-nav="{{ $halaman }}" title="{{ $label }}">
                                     <svg class="ap-ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{!! $ikon[$kunciIkon] !!}</svg>
                                     <span class="ap-menu__label">{{ $label }}</span>
-                                    <svg class="ap-ikon ap-kelompok__panah" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
-                                </summary>
-                                <ul class="ap-submenu">
-                                    @foreach ($sub as [$subLabel, $subHalaman, $subIkon])
-                                        <li>
-                                            <a href="#{{ $subHalaman }}" class="ap-menu__tautan" data-dm-nav="{{ $subHalaman }}" title="{{ $subLabel }}">
-                                                <svg class="ap-ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{!! $ikon[$subIkon] !!}</svg>
-                                                <span class="ap-menu__label">{{ $subLabel }}</span>
-                                                @if ($subHalaman === 'admin-balasan')
-                                                    <span class="dm-nav-badge" id="dm-badge-balasan" hidden>0</span>
-                                                @endif
-                                            </a>
-                                        </li>
-                                    @endforeach
-                                </ul>
-                            </details>
-                        @else
-                            <a href="#{{ $halaman }}" class="ap-menu__tautan" data-dm-nav="{{ $halaman }}" title="{{ $label }}">
-                                <svg class="ap-ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{!! $ikon[$kunciIkon] !!}</svg>
-                                <span class="ap-menu__label">{{ $label }}</span>
-                            </a>
-                        @endif
-                    </li>
-                @endforeach
-            </ul>
+                                </a>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
         </nav>
 
         <div class="ap-keluar">

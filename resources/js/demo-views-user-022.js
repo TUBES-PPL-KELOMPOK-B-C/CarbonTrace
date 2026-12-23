@@ -224,7 +224,7 @@ export function renderDashboard(store, ui) {
             <h3 class="dm-card__title">Rekomendasi aksi untukmu</h3>
             <p class="dm-help">Otomatis muncul ketika emisi kategori melewati ambang pemicu (maksimal 3 kartu).</p>
           </div>
-          <a href="#admin-rekomendasi" class="dm-btn dm-btn--ghost dm-btn--sm" data-dm-nav="admin-rekomendasi">Kelola Pemicu</a>
+          ${user.role === 'administrator' ? '<a href="#admin-rekomendasi" class="dm-btn dm-btn--ghost dm-btn--sm" data-dm-nav="admin-rekomendasi">Kelola Pemicu</a>' : ''}
         </div>
         ${rekoms.length ? `
           <div class="dm-rekom-grid">
@@ -1020,7 +1020,7 @@ export function renderEdukasi(store, ui) {
       return `
         <div class="dm-head">
           <button type="button" class="dm-btn dm-btn--secondary" data-action="close-article">← Kembali ke Edukasi</button>
-          <a href="#admin-balasan" class="dm-btn dm-btn--ghost dm-btn--sm" data-dm-nav="admin-balasan">Buka Antrean Moderasi Balasan (${store.pendingRepliesCount()})</a>
+          ${store.currentUser().role === 'administrator' ? `<a href="#admin-balasan" class="dm-btn dm-btn--ghost dm-btn--sm" data-dm-nav="admin-balasan">Buka Antrean Moderasi Balasan (${store.pendingRepliesCount()})</a>` : ''}
         </div>
 
         <article class="dm-card dm-prose">
