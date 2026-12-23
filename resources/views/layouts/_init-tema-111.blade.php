@@ -3,7 +3,8 @@
     (function () {
         try {
             var t = localStorage.getItem('ct-tema');
-            if (t === 'emerald' || t === 'terang' || t === 'ungu' || t === 'samudra') {
+            var sah = ['emerald', 'terang', 'ungu', 'samudra', 'cyan', 'merah', 'senja'];
+            if (sah.indexOf(t) !== -1) {
                 document.documentElement.dataset.tema = t;
             } else {
                 document.documentElement.dataset.tema = 'emerald';

@@ -57,7 +57,9 @@
   top: calc(100% + 10px);
   right: 0;
   z-index: 160;
-  width: 236px;
+  width: 256px;
+  max-height: min(76vh, 460px);
+  overflow-y: auto;
   padding: 10px;
   border-radius: 18px;
   border: 1px solid var(--ct-border);
@@ -66,7 +68,7 @@
   box-shadow: 0 20px 42px -12px rgb(0 0 0 / .65);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 .tm-menu[hidden] { display: none !important; }
 
@@ -555,3 +557,309 @@ html[data-tema="samudra"] .dm-reply,
 html[data-tema="samudra"] .dm-cat-btn { background: rgb(5 16 27 / .68); border-color: rgb(56 189 248 / .24); }
 html[data-tema="samudra"] .dm-calc-box { background: linear-gradient(135deg, rgb(2 132 199 / .2), rgb(5 16 27 / .8)); border-color: rgb(56 189 248 / .42); }
 html[data-tema="samudra"] .dm-toast { background: linear-gradient(180deg, rgb(13 41 69 / .96), rgb(5 16 27 / .98)); border-color: rgb(56 189 248 / .5); }
+
+/* ==========================================================================
+   TEMA 5: CYAN NEON (CYBER AQUA)
+   ========================================================================== */
+html[data-tema="cyan"] {
+  color-scheme: dark;
+  --ct-bg:             #041316;
+  --ct-bg-alt:         #061C21;
+  --ct-surface:        #0A252C;
+  --ct-surface-raised: #10343D;
+  --ct-border:         #1B5260;
+
+  --ct-primary:        #06B6D4;
+  --ct-accent:         #22D3EE;
+  --ct-warning:        #F59E0B;
+  --ct-danger:         #FB7185;
+  --ct-info:           #38BDF8;
+
+  --ct-text:           #E8FBFF;
+  --ct-text-muted:     #8DC5D0;
+}
+
+html[data-tema="cyan"] .lp {
+  --lp-hijau-dalam: #062229;
+  --lp-hijau-muda:  #67E8F9;
+  --lp-cahaya:      rgb(6 182 212 / .42);
+}
+html[data-tema="cyan"] .ct-tombol--utama,
+html[data-tema="cyan"] .lp-pelat-tombol--isi,
+html[data-tema="cyan"] .dm-btn--primary,
+html[data-tema="cyan"] .dm-tab.is-active {
+  background: linear-gradient(90deg, #06B6D4, #22D3EE);
+  color: #031B20;
+}
+html[data-tema="cyan"] .ap {
+  --ap-me-deep:   #041316;
+  --ap-me-base:   #0A313A;
+  --ap-me-mid:    #104652;
+  --ap-me-accent: #0891B2;
+  --ap-me-bright: #22D3EE;
+  --ap-me-mint:   #CFFAFE;
+  --ap-kaca:
+    linear-gradient(135deg, rgb(207 250 254 / .09), rgb(34 211 238 / .04) 40%, rgb(255 255 255 / 0) 64%),
+    linear-gradient(180deg, rgb(10 49 58 / .78), rgb(4 19 22 / .86));
+  --ap-kaca-pekat: linear-gradient(180deg, rgb(10 49 58 / .96), rgb(4 19 22 / .98));
+  --ap-garis:      rgb(34 211 238 / .26);
+}
+html[data-tema="cyan"] .ap-latar {
+  filter: hue-rotate(24deg) saturate(1.26);
+}
+html[data-tema="cyan"] .ap-sisi {
+  border-color: rgb(34 211 238 / .26);
+  background:
+    linear-gradient(180deg, rgb(207 250 254 / .08), transparent 28%),
+    radial-gradient(120% 35% at 0% 0%, rgb(6 182 212 / .22), transparent 72%),
+    linear-gradient(180deg, rgb(10 49 58 / .94), rgb(4 19 22 / .97));
+}
+html[data-tema="cyan"] .ap-atas {
+  border-color: rgb(34 211 238 / .26);
+  background:
+    linear-gradient(180deg, rgb(207 250 254 / .08), transparent 42%),
+    linear-gradient(135deg, rgb(10 49 58 / .94), rgb(4 19 22 / .97));
+}
+html[data-tema="cyan"] .ap-menu__tautan { color: rgb(207 250 254 / .78); }
+html[data-tema="cyan"] .ap-menu__tautan:hover { background: rgb(14 116 144 / .48); color: #FFFFFF; }
+html[data-tema="cyan"] .ap-menu__tautan[aria-current="page"] {
+  background: linear-gradient(135deg, #22D3EE, #06B6D4 70%, #0891B2);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .38), 0 8px 20px -10px rgb(34 211 238 / .9);
+  color: #031B20;
+}
+html[data-tema="cyan"] .ap-menu__tautan[aria-current="page"] .ap-ikon { color: #031B20; }
+html[data-tema="cyan"] .ap-menu__tautan[aria-current="page"]::before { background: #031B20; }
+html[data-tema="cyan"] .ap-menu__tautan[aria-current="page"]:hover { color: #031B20; }
+html[data-tema="cyan"] .ap-lonceng,
+html[data-tema="cyan"] .tm-tombol {
+  background: rgb(14 78 92 / .72);
+  border-color: rgb(34 211 238 / .34);
+  color: #CFFAFE;
+}
+html[data-tema="cyan"] .ds-stat--sorot {
+  --ds-teks-sorot: #FFFFFF;
+  background:
+    repeating-linear-gradient(135deg, rgb(255 255 255 / .07) 0 2px, transparent 2px 12px),
+    linear-gradient(150deg, #06B6D4 0%, #0891B2 55%, #0E7490 100%);
+  color: #FFFFFF;
+}
+html[data-tema="cyan"] .ds-stat--sorot .ds-stat__label,
+html[data-tema="cyan"] .ds-stat--sorot .ds-stat__satuan,
+html[data-tema="cyan"] .ds-stat--sorot .ds-stat__ket { color: rgb(255 255 255 / .88); }
+html[data-tema="cyan"] .ds-stat--sorot .ds-stat__ikon { color: #FFFFFF; }
+html[data-tema="cyan"] .dm-modal { background: linear-gradient(180deg, #0E3A44, #04161A); border-color: rgb(34 211 238 / .38); }
+html[data-tema="cyan"] .dm-input,
+html[data-tema="cyan"] .dm-select,
+html[data-tema="cyan"] .dm-textarea { background: rgb(4 19 22 / .84); border-color: rgb(34 211 238 / .28); }
+html[data-tema="cyan"] .dm-select option,
+html[data-tema="cyan"] .gd-pilih option { background: #0A252C; color: #E8FBFF; }
+html[data-tema="cyan"] .dm-badge-card,
+html[data-tema="cyan"] .dm-rekom-item,
+html[data-tema="cyan"] .dm-reply,
+html[data-tema="cyan"] .dm-cat-btn { background: rgb(4 19 22 / .68); border-color: rgb(34 211 238 / .24); }
+html[data-tema="cyan"] .dm-calc-box { background: linear-gradient(135deg, rgb(6 182 212 / .2), rgb(4 19 22 / .82)); border-color: rgb(34 211 238 / .42); }
+html[data-tema="cyan"] .dm-toast { background: linear-gradient(180deg, rgb(10 49 58 / .96), rgb(4 19 22 / .98)); border-color: rgb(34 211 238 / .5); }
+
+/* ==========================================================================
+   TEMA 6: MERAH KRIMSON (CRIMSON VELVET)
+   ========================================================================== */
+html[data-tema="merah"] {
+  color-scheme: dark;
+  --ct-bg:             #16070B;
+  --ct-bg-alt:         #1F0A10;
+  --ct-surface:        #290F17;
+  --ct-surface-raised: #381520;
+  --ct-border:         #5C2334;
+
+  --ct-primary:        #F43F5E;
+  --ct-accent:         #FB7185;
+  --ct-warning:        #F59E0B;
+  --ct-danger:         #FDA4AF;
+  --ct-info:           #38BDF8;
+
+  --ct-text:           #FFF1F3;
+  --ct-text-muted:     #D6A8B2;
+}
+
+html[data-tema="merah"] .lp {
+  --lp-hijau-dalam: #2B0B14;
+  --lp-hijau-muda:  #FDA4AF;
+  --lp-cahaya:      rgb(244 63 94 / .4);
+}
+html[data-tema="merah"] .ct-tombol--utama,
+html[data-tema="merah"] .lp-pelat-tombol--isi,
+html[data-tema="merah"] .dm-btn--primary,
+html[data-tema="merah"] .dm-tab.is-active {
+  background: linear-gradient(90deg, #E11D48, #F43F5E);
+  color: #FFFFFF;
+}
+html[data-tema="merah"] .ap {
+  --ap-me-deep:   #16070B;
+  --ap-me-base:   #3B111E;
+  --ap-me-mid:    #52182A;
+  --ap-me-accent: #E11D48;
+  --ap-me-bright: #FB7185;
+  --ap-me-mint:   #FFE4E6;
+  --ap-kaca:
+    linear-gradient(135deg, rgb(255 228 230 / .08), rgb(251 113 133 / .04) 40%, rgb(255 255 255 / 0) 64%),
+    linear-gradient(180deg, rgb(59 17 30 / .78), rgb(22 7 11 / .88));
+  --ap-kaca-pekat: linear-gradient(180deg, rgb(59 17 30 / .96), rgb(22 7 11 / .98));
+  --ap-garis:      rgb(251 113 133 / .26);
+}
+html[data-tema="merah"] .ap-latar {
+  filter: hue-rotate(196deg) saturate(1.26);
+}
+html[data-tema="merah"] .ap-sisi {
+  border-color: rgb(251 113 133 / .26);
+  background:
+    linear-gradient(180deg, rgb(255 228 230 / .07), transparent 28%),
+    radial-gradient(120% 35% at 0% 0%, rgb(244 63 94 / .22), transparent 72%),
+    linear-gradient(180deg, rgb(59 17 30 / .94), rgb(22 7 11 / .97));
+}
+html[data-tema="merah"] .ap-atas {
+  border-color: rgb(251 113 133 / .26);
+  background:
+    linear-gradient(180deg, rgb(255 228 230 / .07), transparent 42%),
+    linear-gradient(135deg, rgb(59 17 30 / .94), rgb(22 7 11 / .97));
+}
+html[data-tema="merah"] .ap-menu__tautan { color: rgb(255 228 230 / .78); }
+html[data-tema="merah"] .ap-menu__tautan:hover { background: rgb(136 19 55 / .52); color: #FFFFFF; }
+html[data-tema="merah"] .ap-menu__tautan[aria-current="page"] {
+  background: linear-gradient(135deg, #FB7185, #E11D48 70%, #9F1239);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 8px 20px -10px rgb(244 63 94 / .9);
+  color: #FFFFFF;
+}
+html[data-tema="merah"] .ap-menu__tautan[aria-current="page"] .ap-ikon { color: #FFFFFF; }
+html[data-tema="merah"] .ap-menu__tautan[aria-current="page"]::before { background: #FFFFFF; }
+html[data-tema="merah"] .ap-menu__tautan[aria-current="page"]:hover { color: #FFFFFF; }
+html[data-tema="merah"] .ap-lonceng,
+html[data-tema="merah"] .tm-tombol {
+  background: rgb(88 22 42 / .74);
+  border-color: rgb(251 113 133 / .35);
+  color: #FFE4E6;
+}
+html[data-tema="merah"] .ds-stat--sorot {
+  --ds-teks-sorot: #FFFFFF;
+  background:
+    repeating-linear-gradient(135deg, rgb(255 255 255 / .07) 0 2px, transparent 2px 12px),
+    linear-gradient(150deg, #F43F5E 0%, #E11D48 55%, #9F1239 100%);
+  color: #FFFFFF;
+}
+html[data-tema="merah"] .ds-stat--sorot .ds-stat__label,
+html[data-tema="merah"] .ds-stat--sorot .ds-stat__satuan,
+html[data-tema="merah"] .ds-stat--sorot .ds-stat__ket { color: rgb(255 255 255 / .88); }
+html[data-tema="merah"] .ds-stat--sorot .ds-stat__ikon { color: #FFFFFF; }
+html[data-tema="merah"] .dm-modal { background: linear-gradient(180deg, #421423, #19070D); border-color: rgb(251 113 133 / .38); }
+html[data-tema="merah"] .dm-input,
+html[data-tema="merah"] .dm-select,
+html[data-tema="merah"] .dm-textarea { background: rgb(22 7 11 / .84); border-color: rgb(251 113 133 / .28); }
+html[data-tema="merah"] .dm-select option,
+html[data-tema="merah"] .gd-pilih option { background: #290F17; color: #FFF1F3; }
+html[data-tema="merah"] .dm-badge-card,
+html[data-tema="merah"] .dm-rekom-item,
+html[data-tema="merah"] .dm-reply,
+html[data-tema="merah"] .dm-cat-btn { background: rgb(22 7 11 / .7); border-color: rgb(251 113 133 / .24); }
+html[data-tema="merah"] .dm-calc-box { background: linear-gradient(135deg, rgb(225 29 72 / .2), rgb(22 7 11 / .82)); border-color: rgb(251 113 133 / .42); }
+html[data-tema="merah"] .dm-toast { background: linear-gradient(180deg, rgb(59 17 30 / .96), rgb(22 7 11 / .98)); border-color: rgb(251 113 133 / .5); }
+
+/* ==========================================================================
+   TEMA 7: EMAS SENJA (SUNSET AMBER — REKOMENDASI HANGAT)
+   ========================================================================== */
+html[data-tema="senja"] {
+  color-scheme: dark;
+  --ct-bg:             #140E06;
+  --ct-bg-alt:         #1C1408;
+  --ct-surface:        #261B0C;
+  --ct-surface-raised: #352611;
+  --ct-border:         #573E1C;
+
+  --ct-primary:        #F59E0B;
+  --ct-accent:         #FCD34D;
+  --ct-warning:        #FBBF24;
+  --ct-danger:         #FB7185;
+  --ct-info:           #38BDF8;
+
+  --ct-text:           #FFFBEB;
+  --ct-text-muted:     #D6C09A;
+}
+
+html[data-tema="senja"] .lp {
+  --lp-hijau-dalam: #261907;
+  --lp-hijau-muda:  #FDE68A;
+  --lp-cahaya:      rgb(245 158 11 / .38);
+}
+html[data-tema="senja"] .ct-tombol--utama,
+html[data-tema="senja"] .lp-pelat-tombol--isi,
+html[data-tema="senja"] .dm-btn--primary,
+html[data-tema="senja"] .dm-tab.is-active {
+  background: linear-gradient(90deg, #F59E0B, #FCD34D);
+  color: #1A1104;
+}
+html[data-tema="senja"] .ap {
+  --ap-me-deep:   #140E06;
+  --ap-me-base:   #38250B;
+  --ap-me-mid:    #4F3410;
+  --ap-me-accent: #D97706;
+  --ap-me-bright: #FBBF24;
+  --ap-me-mint:   #FEF3C7;
+  --ap-kaca:
+    linear-gradient(135deg, rgb(254 243 199 / .08), rgb(251 191 36 / .04) 40%, rgb(255 255 255 / 0) 64%),
+    linear-gradient(180deg, rgb(56 37 11 / .78), rgb(20 14 6 / .88));
+  --ap-kaca-pekat: linear-gradient(180deg, rgb(56 37 11 / .96), rgb(20 14 6 / .98));
+  --ap-garis:      rgb(251 191 36 / .26);
+}
+html[data-tema="senja"] .ap-latar {
+  filter: hue-rotate(-118deg) saturate(1.18);
+}
+html[data-tema="senja"] .ap-sisi {
+  border-color: rgb(251 191 36 / .26);
+  background:
+    linear-gradient(180deg, rgb(254 243 199 / .07), transparent 28%),
+    radial-gradient(120% 35% at 0% 0%, rgb(245 158 11 / .22), transparent 72%),
+    linear-gradient(180deg, rgb(56 37 11 / .94), rgb(20 14 6 / .97));
+}
+html[data-tema="senja"] .ap-atas {
+  border-color: rgb(251 191 36 / .26);
+  background:
+    linear-gradient(180deg, rgb(254 243 199 / .07), transparent 42%),
+    linear-gradient(135deg, rgb(56 37 11 / .94), rgb(20 14 6 / .97));
+}
+html[data-tema="senja"] .ap-menu__tautan { color: rgb(254 243 199 / .78); }
+html[data-tema="senja"] .ap-menu__tautan:hover { background: rgb(120 53 15 / .52); color: #FFFFFF; }
+html[data-tema="senja"] .ap-menu__tautan[aria-current="page"] {
+  background: linear-gradient(135deg, #FCD34D, #F59E0B 70%, #D97706);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 8px 20px -10px rgb(245 158 11 / .9);
+  color: #1A1104;
+}
+html[data-tema="senja"] .ap-menu__tautan[aria-current="page"] .ap-ikon { color: #1A1104; }
+html[data-tema="senja"] .ap-menu__tautan[aria-current="page"]::before { background: #1A1104; }
+html[data-tema="senja"] .ap-menu__tautan[aria-current="page"]:hover { color: #1A1104; }
+html[data-tema="senja"] .ap-lonceng,
+html[data-tema="senja"] .tm-tombol {
+  background: rgb(79 52 16 / .74);
+  border-color: rgb(251 191 36 / .35);
+  color: #FEF3C7;
+}
+html[data-tema="senja"] .ds-stat--sorot {
+  --ds-teks-sorot: #FFFFFF;
+  background:
+    repeating-linear-gradient(135deg, rgb(255 255 255 / .07) 0 2px, transparent 2px 12px),
+    linear-gradient(150deg, #D97706 0%, #B45309 55%, #92400E 100%);
+  color: #FFFFFF;
+}
+html[data-tema="senja"] .ds-stat--sorot .ds-stat__label,
+html[data-tema="senja"] .ds-stat--sorot .ds-stat__satuan,
+html[data-tema="senja"] .ds-stat--sorot .ds-stat__ket { color: rgb(255 255 255 / .9); }
+html[data-tema="senja"] .ds-stat--sorot .ds-stat__ikon { color: #FFFFFF; }
+html[data-tema="senja"] .dm-modal { background: linear-gradient(180deg, #422B0D, #191005); border-color: rgb(251 191 36 / .38); }
+html[data-tema="senja"] .dm-input,
+html[data-tema="senja"] .dm-select,
+html[data-tema="senja"] .dm-textarea { background: rgb(20 14 6 / .84); border-color: rgb(251 191 36 / .28); }
+html[data-tema="senja"] .dm-select option,
+html[data-tema="senja"] .gd-pilih option { background: #261B0C; color: #FFFBEB; }
+html[data-tema="senja"] .dm-badge-card,
+html[data-tema="senja"] .dm-rekom-item,
+html[data-tema="senja"] .dm-reply,
+html[data-tema="senja"] .dm-cat-btn { background: rgb(20 14 6 / .7); border-color: rgb(251 191 36 / .24); }
+html[data-tema="senja"] .dm-calc-box { background: linear-gradient(135deg, rgb(217 119 6 / .22), rgb(20 14 6 / .82)); border-color: rgb(251 191 36 / .42); }
+html[data-tema="senja"] .dm-toast { background: linear-gradient(180deg, rgb(56 37 11 / .96), rgb(20 14 6 / .98)); border-color: rgb(251 191 36 / .5); }

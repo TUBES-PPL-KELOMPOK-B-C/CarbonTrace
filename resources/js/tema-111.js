@@ -1,6 +1,6 @@
 // Pengendali pemilih tema tombol lampu (disinkronkan lewat localStorage "ct-tema" lintas halaman & tab).
 const KUNCI_TEMA = 'ct-tema';
-const TEMA_SAH = ['emerald', 'terang', 'ungu', 'samudra'];
+const TEMA_SAH = ['emerald', 'terang', 'ungu', 'samudra', 'cyan', 'merah', 'senja'];
 
 function bacaTema() {
   try {

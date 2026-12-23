@@ -4,8 +4,11 @@
     $daftarTema = [
         ['emerald', 'Hijau Zamrud', 'Bawaan CarbonTrace', 'linear-gradient(135deg, #0E3B2E 45%, #A3E635)'],
         ['terang', 'Putih Bersih', 'Mode terang nyaman dibaca', 'linear-gradient(135deg, #FFFFFF 52%, #059669)'],
+        ['cyan', 'Cyan Neon', 'Segar futuristik bernuansa aqua', 'linear-gradient(135deg, #0A313A 45%, #22D3EE)'],
+        ['merah', 'Merah Krimson', 'Tegas elegan bernuansa rubi', 'linear-gradient(135deg, #3B111E 45%, #FB7185)'],
         ['ungu', 'Ungu Malam', 'Elegan gelap keunguan', 'linear-gradient(135deg, #1E1142 45%, #E879F9)'],
         ['samudra', 'Biru Samudra', 'Tenang bernuansa laut', 'linear-gradient(135deg, #082038 45%, #38BDF8)'],
+        ['senja', 'Emas Senja', 'Hangat mewah bernuansa amber', 'linear-gradient(135deg, #38250B 45%, #FCD34D)'],
     ];
 @endphp
 <div class="tm-wadah" data-tema-wadah>

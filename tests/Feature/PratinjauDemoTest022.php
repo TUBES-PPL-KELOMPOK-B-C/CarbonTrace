@@ -16,7 +16,10 @@ class PratinjauDemoTest022 extends TestCase
             ->assertSee(route('demo.presentasi'), false)
             ->assertSee('data-tema-tombol', false)
             ->assertSee('Putih Bersih')
-            ->assertSee('Ungu Malam');
+            ->assertSee('Ungu Malam')
+            ->assertSee('Cyan Neon')
+            ->assertSee('Merah Krimson')
+            ->assertSee('Emas Senja');
 
         $this->get('/pratinjau-demo')
             ->assertOk()
