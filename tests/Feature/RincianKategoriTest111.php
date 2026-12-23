@@ -153,11 +153,14 @@ class RincianKategoriTest111 extends TestCase
     {
         $this->catat('Listrik', '2026-11-02', 4);
 
-        // Sebelum kolom color dari modul Renaya ada: palet tetap menurut urutan id
-        $this->assertSame('#38BDF8', $this->perNama($this->rincian())['Listrik']['warna']);
+        if (! Schema::hasColumn('categories', 'color')) {
+            // Sebelum kolom color dari modul Renaya ada: palet tetap menurut urutan id
+            $this->assertSame('#38BDF8', $this->perNama($this->rincian())['Listrik']['warna']);
+            Schema::table('categories', fn (Blueprint $t) => $t->string('color', 7)->default('#22C55E'));
+        }
 
         // Kolom color dari skema Renaya (README-Renaya-154: categories.color, heksadesimal enam digit)
-        Schema::table('categories', fn (Blueprint $t) => $t->string('color', 7)->default('#22C55E'));
+        DB::table('categories')->where('id', $this->kategori['Sampah'])->update(['color' => '#22C55E']);
         DB::table('categories')->where('id', $this->kategori['Listrik'])->update(['color' => '#F59E0B']);
         $this->assertSame('#F59E0B', $this->perNama($this->rincian())['Listrik']['warna']);
 

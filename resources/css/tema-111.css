@@ -4,8 +4,15 @@
    Seluruh warna teks & permukaan dijaga kontras tinggi agar selalu terbaca.
    ========================================================================== */
 
-/* Jaga tautan navbar tidak turun dua baris saat tombol lampu ikut hadir */
-.lp-nav__tautan a { white-space: nowrap; }
+/* Jaga tautan navbar & tombol lampu tidak meluber di layar 1024px–1366px */
+.lp-nav__pelat { gap: 14px; }
+.lp-nav__tautan a { white-space: nowrap; padding: 8px 10px; }
+
+/* Jaga legenda donat Rincian per kategori tidak terpotong di layar laptop */
+@media (max-width: 1280px) {
+  .gd-isi { grid-template-columns: 1fr; justify-items: center; }
+  .gd-isi > ul, .gd-isi .ct-legenda { width: 100%; }
+}
 
 /* ---------- Komponen Tombol Lampu & Menu Popover ---------- */
 .tm-wadah {
